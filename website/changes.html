@@ -44,28 +44,55 @@
     <div class="wrap">
     <!-- releases:start -->
     <div class="filters reveal" role="group" aria-label="Show">
-      <button type="button" aria-pressed="true" data-filter="all">All <span>71</span></button>
-      <button type="button" aria-pressed="false" data-filter="new"><i class="dot-new"></i>New <span>66</span></button>
-      <button type="button" aria-pressed="false" data-filter="fix"><i class="dot-fix"></i>Fixes <span>3</span></button>
-      <button type="button" aria-pressed="false" data-filter="security"><i class="dot-security"></i>Security <span>2</span></button>
+      <button type="button" aria-pressed="true" data-filter="all">All <span>86</span></button>
+      <button type="button" aria-pressed="false" data-filter="new"><i class="dot-new"></i>New <span>79</span></button>
+      <button type="button" aria-pressed="false" data-filter="fix"><i class="dot-fix"></i>Fixes <span>4</span></button>
+      <button type="button" aria-pressed="false" data-filter="security"><i class="dot-security"></i>Security <span>3</span></button>
     </div>
     <div class="timeline" id="timeline">
-    <article class="rel rel-next reveal" id="next">
+    <article class="rel reveal" id="v0.24.0">
       <header class="rel-side">
-        <time>In the works</time>
-        <div class="rel-tags"><span class="ver mono">next</span></div>
-        <p class="rel-count mono">Comes with the next update</p>
+        <time datetime="2026-12-08">December 8, 2026</time>
+        <div class="rel-tags"><a class="ver mono" href="#v0.24.0">v0.24.0</a><span class="latest">Latest</span></div>
+        <p class="rel-count mono">15 changes</p>
       </header>
       <div class="rel-card">
-        <ul>
-          <li data-type="new"><strong>A new look that matches the Operecs website</strong> — Tabs, the address bar and the toolbar buttons sit in thin-outlined capsules, main buttons are solid white (dark on the light theme), and Settings, the new tab page, Welcome, History and the other built-in pages are calmer, with sections divided by thin lines instead of boxes. The dark theme is a deeper black</li>
-        </ul>
+        <div class="grp" data-type="new">
+          <h3 class="grp-h"><i></i>New and improved<span>13</span></h3>
+          <ul>
+            <li><strong>A new look that matches the Operecs website</strong> — Tabs, the address bar and the toolbar buttons sit in thin-outlined capsules, main buttons are solid white (dark on the light theme), and Settings, the new tab page, Welcome, History and the other built-in pages are calmer, with sections divided by thin lines instead of boxes. The dark theme is a deeper black</li>
+            <li>Questions like &quot;Close 5 tabs?&quot;, &quot;Leave site?&quot; and &quot;Resubmit the form?&quot; now appear in Operecs’ own design inside the window instead of a system alert (Enter answers, Esc cancels)</li>
+            <li><strong>Save for later</strong> — The glasses button at the end of the address bar (or ⇧⌘L) keeps pages to read later, apart from your bookmarks. Its list shows what’s still to read; opening a page marks it read</li>
+            <li>Warnings before known phishing and malware sites, using free lists (OpenPhish, PhishTank, URLhaus) checked on your computer; the addresses you open are never sent anywhere. Settings → Privacy turns them off</li>
+            <li><strong>Reopen a closed window with all its tabs</strong> — History → Reopen Closed Window (⌥⇧⌘T), or ⇧⌘T when a window was the last thing you closed. Recently Closed lists windows too</li>
+            <li><strong>Command palette (⌘K, or View → Command Palette)</strong> — One box for every command, your open tabs, bookmarks, pages saved for later, settings sections and history. Shortcuts are shown next to each command</li>
+            <li><strong>Dark mode for websites (Settings → Appearance)</strong> — Light pages are darkened automatically; sites with their own dark theme keep it</li>
+            <li><strong>Send a page to your other devices</strong> — Right-click a tab or the page and choose Send to Device (with sync on). It opens there as a background tab with a notification, within about 2 minutes</li>
+            <li><strong>Device mode</strong> — See any page as it looks on an iPhone, Pixel, Galaxy or iPad (View → Device Mode, ⇧⌘M, or the optional toolbar button). The page gets the device’s screen size, sharpness, touch input and browser identity; rotate it or type any size</li>
+            <li>The collapsed vertical tabs sidebar is slimmer</li>
+            <li><strong>Welcome</strong> — Importing from another browser on this computer brings its history along with its bookmarks</li>
+            <li>Import from Chrome, Arc, Brave, Edge, Vivaldi, Firefox or Safari: bookmarks, history and sign-ins (so you stay logged in to your sites). Find it on Welcome, in File → Import from Another Browser, or in Settings. Everything is read from this computer; nothing is sent anywhere</li>
+            <li><strong>Device mode</strong> — Show up to four devices side by side (the + button in the device bar). Scrolling, taps and typing in one are repeated in the others, and they all follow the page you open</li>
+          </ul>
+        </div>
+        <div class="grp" data-type="fix">
+          <h3 class="grp-h"><i></i>Fixed<span>1</span></h3>
+          <ul>
+            <li>Install Site as App and right-clicking the empty tab strip did nothing</li>
+          </ul>
+        </div>
+        <div class="grp" data-type="security">
+          <h3 class="grp-h"><i></i>Security<span>1</span></h3>
+          <ul>
+            <li>The browser engine is updated with the latest fixes (Electron 44.11.6)</li>
+          </ul>
+        </div>
       </div>
     </article>
     <article class="rel reveal" id="v0.23.0">
       <header class="rel-side">
         <time datetime="2026-10-24">October 24, 2026</time>
-        <div class="rel-tags"><a class="ver mono" href="#v0.23.0">v0.23.0</a><span class="latest">Latest</span></div>
+        <div class="rel-tags"><a class="ver mono" href="#v0.23.0">v0.23.0</a></div>
         <p class="rel-count mono">7 changes</p>
       </header>
       <div class="rel-card">
