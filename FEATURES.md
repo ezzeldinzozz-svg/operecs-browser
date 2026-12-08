@@ -67,6 +67,10 @@ Edit freely: move lines between sections, delete what you don't want, add your o
 - [ ] Built-in AI features — moved to "Later" below (2026-10-11)
 - [x] QR code for the current page
 - [x] Encrypted sync — built 2026-10-15 (see "Later" → 7)
+- [x] In-window dialogs in Operecs' design instead of system alerts ("Close 5 tabs?", "Leave site?"…) (2026-12-08)
+- [x] Save for later: pages to read later, apart from bookmarks; glasses button at the end of the address bar, ⇧⌘L (2026-12-08)
+- [x] Reopen a closed window with all its tabs (⌥⇧⌘T; History → Recently Closed) (2026-12-08)
+- [x] Dark mode for websites (Settings → Appearance; after a restart) (2026-12-08)
 
 ## Later — after 1.0 (from the browser study, 2026-10-11)
 
@@ -106,7 +110,7 @@ first, because most of the rest sits on it.
 - [ ] Tasks written the way you say them ("call Anna tomorrow at 3"), with the page you were on linked; a plan becomes tasks in one click
 - [ ] Time: time per site (on this Mac only) and focus sessions that block chosen sites
 - [ ] Launcher anywhere on the desktop (⌘⇧Space): tabs, history, notes, commands, new task
-- [ ] Command palette in the browser (⌘K): tabs, bookmarks, settings, actions
+- [x] Command palette in the browser (⌘K): tabs, bookmarks, settings, actions, saved-for-later pages, history (2026-12-08)
 - [ ] PDF editor: highlight, draw, type, sign
 - [ ] New tab extras: daily wallpaper, weather, clock, notes; News and Finance pages (optional)
 
@@ -119,7 +123,8 @@ first, because most of the rest sits on it.
 
 **7. Put off earlier**
 - [x] Encrypted sync of settings, bookmarks, history, open tabs, addresses, site settings and the extension list (Settings → Sync; server at https://browser.operecs.com)
-- [ ] Send a tab to another device; sync on phones
+- [x] Send a tab to another device (tab or page right-click → Send to Device; 2026-12-08)
+- [ ] Sync on phones
 - [ ] Mobile view: see a page as it looks on a phone (device sizes, touch)
 
 **8. Website**
@@ -132,7 +137,7 @@ first, because most of the rest sits on it.
 - [ ] Passkeys / Touch ID / security keys (needs Developer ID + entitlements)
 - [ ] iCloud Passwords (needs Developer ID + Apple's web-browser entitlement)
 - [ ] Netflix / Disney+ (DRM): castlabs Electron with Widevine is in (2026-10-23, `scripts/drm-test.js`); Netflix-class services also need the VMP signature, waiting for the owner's free EVS account (`~/.browser-release/evs/bin/python -m castlabs_evs.account signup`)
-- [ ] Safe Browsing / phishing and malware warnings (Google Web Risk is paid)
+- [x] Phishing and malware warnings — done 2026-12-08 with free lists (OpenPhish, PhishTank, URLhaus) checked on the Mac; Google Safe Browsing itself (Web Risk) stays paid
 - [ ] Later: opt-in crash reporting (Sentry). Built in and hidden (Settings → Privacy, off by default); needs a Sentry project's DSN in `SENTRY_DSN` (main.js). Parked by the owner 2026-10-23
 
 ## Parked until we go public
