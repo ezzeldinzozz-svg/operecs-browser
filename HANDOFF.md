@@ -3,7 +3,7 @@
 Everything needed to pick this project up on any device. **Keep this file current:** update it
 in the same commit as any change to features, architecture, setup, or plans.
 
-_Last updated: 2026-11-02 · Current release: v0.23.0 (all platforms: Apple silicon + Intel Mac, Windows, Linux)_
+_Last updated: 2026-12-08 · Current release: v0.23.0 (all platforms: Apple silicon + Intel Mac, Windows, Linux)_
 
 **v0.21.8 added:** balanced outer card frame in vertical tabs mode — restored even 8px insets and rounded 12px corners with border outline and shadow around the webpage view, matching horizontal tabs mode.
 
@@ -148,7 +148,7 @@ it: must have / should have / nice to have / blocked / parked); the old all-plat
 
 After 1.0: the "Later" section of `FEATURES.md` (AI layer first, then Claude Code/Codex in the browser, Notes, Work canvas, built-in tools, browsing ideas, sync, website), from the browser study in `research/browser-study-2026-10.md`.
 
-**DRM (switched 2026-10-23):** Electron is castlabs' build `github:castlabs/electron-releases#v44.9.3+wvcus` (same Chromium as Electron 44.9.3, plus Widevine); `build.electronDownload.mirror` points electron-builder at castlabs' releases, and the weekly `electron-patch.yml` watches castlabs' releases of our major. `startWidevine()` runs castlabs `components.whenReady()` at startup (first download can take a minute), `mediaKeySystem` is always allowed, `scripts/drm-test.js` checks it. **VMP signing** (needed by Netflix, Disney+…): `scripts/vmp-sign.js` in afterPack, using EVS in `~/.browser-release/evs` (installed). Waiting on the owner's EVS account: `~/.browser-release/evs/bin/python -m castlabs_evs.account signup`; until then builds are unsigned for VMP and `release.js` warns. Tests on a new Electron build: the Mac keychain prompts once per binary, so `sync-test.js` uses `--use-mock-keychain`
+**DRM (switched 2026-10-23):** Electron is castlabs' build `github:castlabs/electron-releases#v44.11.6+wvcus` (same Chromium as Electron 44.11.6, plus Widevine); `build.electronDownload.mirror` points electron-builder at castlabs' releases, and the weekly `electron-patch.yml` watches castlabs' releases of our major. `startWidevine()` runs castlabs `components.whenReady()` at startup (first download can take a minute), `mediaKeySystem` is always allowed, `scripts/drm-test.js` checks it. **VMP signing** (needed by Netflix, Disney+…): `scripts/vmp-sign.js` in afterPack, using EVS in `~/.browser-release/evs` (installed). Waiting on the owner's EVS account: `~/.browser-release/evs/bin/python -m castlabs_evs.account signup`; until then builds are unsigned for VMP and `release.js` warns. Tests on a new Electron build: the Mac keychain prompts once per binary, so `sync-test.js` uses `--use-mock-keychain`
 
 Blocked or decided against (don't pick up without the user):
 - Passkeys, Developer ID signing/notarization, iCloud Passwords: need the paid Apple Developer Program (the user's enrollment was under review on 2026-10-09). iCloud Passwords also needs Apple to grant `com.apple.developer.web-browser.public-key-credential`
@@ -248,7 +248,7 @@ export GH_TOKEN=$(gh auth token --user ezzeldinzozz-svg)
 gh release upload vX.Y.Z dist/Operecs-X.Y.Z-arm64-mac.zip dist/Operecs-X.Y.Z-arm64.dmg dist/latest-mac.json --repo ezzeldinzozz-svg/operecs-browser --clobber
 gh release edit vX.Y.Z --repo ezzeldinzozz-svg/operecs-browser --draft=false --latest
 ```
- Electron is pinned (currently castlabs 44.9.3+wvcus): bump patch versions
+ Electron is pinned (currently castlabs 44.11.6+wvcus): bump patch versions
 regularly for security fixes, then release.
 
 ## CI (GitHub Actions)
