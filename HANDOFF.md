@@ -3,7 +3,7 @@
 Everything needed to pick this project up on any device. **Keep this file current:** update it
 in the same commit as any change to features, architecture, setup, or plans.
 
-_Last updated: 2026-12-08 · Current release: v0.23.0 (all platforms: Apple silicon + Intel Mac, Windows, Linux)_
+_Last updated: 2026-12-08 · Current release: v0.24.0 (Apple silicon + Intel Mac, Windows; Linux stays on v0.23.0)_
 
 **Since v0.23.0 (unreleased, in `next` of pages/changelog.json; release from the Mac):** Electron 44.11.6, in-window dialogs instead of system message boxes, Save for later, phishing/malware warnings, reopen closed windows, command palette (⌘K), dark mode for websites, send a tab to another device, device mode (phone/tablet emulation), slimmer collapsed sidebar (32px), history import on Welcome, and main.js split into `lib/`.
 
@@ -253,6 +253,7 @@ macOS DMG needs a Mac (Apple Silicon builds are arm64).
 | `npm run release -- 0.3.0 --critical` | Security fix: installed copies ask to restart now and restart by themselves within 10 minutes |
 | `npm run release -- 0.3.0 --all-platforms` | Also Intel Mac + Windows/Linux from CI (parked; default is Apple silicon only) |
 | (release page) | `release.js` writes the notes itself (`releaseNotes`): a Download table (which file for which computer) and the version's changelog entries |
+| `npm run release -- X.Y.Z --all-platforms --no-linux` | Mac (Apple silicon + Intel) and Windows only; Linux installs keep their version (no `latest-linux.json` in that release) |
 | `npm run release -- --resume` | Finish a release whose tag is pushed but that stopped before publishing (e.g. a flaky smoke test). Refuses if app files changed since the tag; add `--all-platforms` if the original run had it |
 
 Release needs a clean git tree. Uploading the DMG and zip (~130 MB each) can take 10+ minutes;

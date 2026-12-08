@@ -5,6 +5,7 @@
 //   npm run release            -> bumps the patch version (0.2.0 -> 0.2.1)
 //   npm run release -- 0.3.0   -> releases that exact version (Apple silicon Mac)
 //   npm run release -- 0.3.0 --all-platforms -> also Intel Mac, Windows (CI) and Linux (CI)
+//   npm run release -- 0.3.0 --all-platforms --no-linux -> Mac (both) and Windows, no Linux
 //   npm run release -- --resume [--all-platforms] -> finishes a release whose tag is already
 //                                pushed but that stopped before publishing (e.g. a failed build)
 //
@@ -152,6 +153,8 @@ function main() {
   const args = process.argv.slice(2);
   // Focus is Apple silicon Mac (see CLAUDE.md); --all-platforms also ships Intel Mac, Windows and Linux.
   const ALL = args.includes('--all-platforms');
+  // --no-linux (with --all-platforms): Mac and Windows only; Linux copies keep their version
+  const LINUX = ALL && !args.includes('--no-linux');
   // --critical: a security fix; installed copies ask to restart now and restart by themselves soon
   const CRITICAL = args.includes('--critical');
   const RESUME = args.includes('--resume');
@@ -192,8 +195,8 @@ function main() {
     dmgX64: ALL && find(dist, (f) => f.endsWith(`${version}.dmg`) && !f.includes('arm64'), 'Intel Mac dmg'),
   };
   const win = ALL && find(path.join(ciDir, 'browser-windows'), (f) => f.endsWith('.exe') && f.includes(version), 'Windows installer');
-  const appImage = ALL && find(path.join(ciDir, 'browser-linux'), (f) => f.endsWith('.AppImage') && f.includes(version), 'AppImage');
-  const deb = ALL && find(path.join(ciDir, 'browser-linux'), (f) => f.endsWith('.deb') && f.includes(version), '.deb');
+  const appImage = LINUX && find(path.join(ciDir, 'browser-linux'), (f) => f.endsWith('.AppImage') && f.includes(version), 'AppImage');
+  const deb = LINUX && find(path.join(ciDir, 'browser-linux'), (f) => f.endsWith('.deb') && f.includes(version), '.deb');
 
   // 4. update manifests, signed here
   const manifests = [
