@@ -918,6 +918,8 @@ body.vertical #toolbar {
   -webkit-app-region: drag;
 }
 body.mac.vertical:not(.fullscreen) #toolbar { padding-left: 82px; }
+/* vertical tabs on Windows: the toolbar is the top row, so it leaves room for the window buttons */
+body.win.vertical #toolbar { padding-right: 144px; }
 body.compact.vertical #toolbar, body.compact-toolbar.vertical #toolbar { height: 36px; padding-bottom: 2px; }
 body.vertical #toolbar > *, body.vertical #toolbar #omnibox { -webkit-app-region: no-drag; }
 body.vertical #sidebar-toggle { display: flex; }
