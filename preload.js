@@ -175,6 +175,8 @@ if (location.protocol === 'browser:' && window === window.top) {
     downloadAction: call('downloads:action'),
     chooseScreen: call('screen:choose'),
     chooseDevice: call('device:choose'),
+    onDialog: on('dialog'),
+    answerDialog: call('dialog:answer'),
     getDefaultBrowser: call('default:status'),
     setDefaultBrowser: call('default:set'),
     tabPreview: call('tab:preview'),

@@ -593,7 +593,7 @@ function setOverlay() {
   const open =
     document.body.classList.contains('sidebar-hover') ||
     document.body.classList.contains('bmbar-hovered') ||
-    ['suggest', 'sitepopup', 'screenpicker', 'devicepicker', 'dlpanel', 'bmpopup', 'tabpreview'].some((id) => !$(id).hidden);
+    ['suggest', 'sitepopup', 'screenpicker', 'devicepicker', 'dialog', 'dlpanel', 'bmpopup', 'tabpreview'].some((id) => !$(id).hidden);
   if (open !== overlayOpen) {
     overlayOpen = open;
     api.setOverlay(open);
@@ -1676,5 +1676,79 @@ $('dp-connect').addEventListener('click', () => deviceChoice && closeDevicePicke
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && devicePick) closeDevicePicker(null);
 });
+
+// ---- in-window dialogs: the main process's message boxes ("Close 5 tabs?", "Leave site?", …)
+// drawn here in our own design. Enter = the default button, Esc = the cancel button.
+
+const DIALOG_ICONS = {
+  question: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.5a2.4 2.4 0 0 1 4.6.9c0 1.6-2.3 2-2.3 3.4M12 17h.01"/></svg>',
+  warning: '<svg viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.2M12 17h.01"/></svg>',
+  info: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/></svg>',
+};
+DIALOG_ICONS.error = DIALOG_ICONS.warning;
+DIALOG_ICONS.none = DIALOG_ICONS.info;
+let openDialog = null;
+function answerOpenDialog(response) {
+  if (!openDialog) return;
+  const { id } = openDialog;
+  openDialog = null;
+  $('dialog').hidden = true;
+  setOverlay();
+  api.answerDialog(id, response, $('dlg-check').checked);
+}
+api.onDialog((d) => {
+  openDialog = d;
+  const badge = $('dlg-badge');
+  badge.className = 'dlg-badge ' + d.kind;
+  badge.innerHTML = DIALOG_ICONS[d.kind] || DIALOG_ICONS.info; // our own fixed markup
+  $('dlg-message').textContent = d.message;
+  $('dlg-detail').textContent = d.detail;
+  $('dlg-check-row').hidden = !d.checkboxLabel;
+  $('dlg-check-label').textContent = d.checkboxLabel;
+  $('dlg-check').checked = d.checkboxChecked;
+  const actions = $('dlg-actions');
+  actions.textContent = '';
+  // the default action sits on the right, like the platform's own dialogs
+  const order = d.buttons.map((label, i) => ({ label, i })).sort((a, b) => (a.i === d.defaultId) - (b.i === d.defaultId));
+  for (const { label, i } of order) {
+    const b = el('button', i === d.defaultId ? 'primary' : '', label);
+    b.dataset.index = i;
+    b.addEventListener('click', () => answerOpenDialog(i));
+    actions.append(b);
+  }
+  $('dialog').hidden = false;
+  setOverlay();
+  requestAnimationFrame(() => actions.querySelector('.primary')?.focus());
+});
+$('dialog').addEventListener('mousedown', (e) => {
+  // a click outside the box doesn't dismiss it (it may be a question with consequences); nudge instead
+  if (e.target === $('dialog')) {
+    e.preventDefault();
+    const box = $('dialog').firstElementChild;
+    box.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.02)' }, { transform: 'scale(1)' }], { duration: 160 });
+  }
+});
+document.addEventListener(
+  'keydown',
+  (e) => {
+    if (!openDialog) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      answerOpenDialog(openDialog.cancelId);
+    } else if (e.key === 'Enter' && !(document.activeElement && document.activeElement.closest('#dlg-actions'))) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      answerOpenDialog(openDialog.defaultId);
+    } else if (e.key === 'Tab') {
+      // keep focus inside the dialog
+      const items = [...document.querySelectorAll('#dialog input:not([hidden]), #dlg-actions button')].filter((x) => x.offsetParent);
+      const at = items.indexOf(document.activeElement);
+      e.preventDefault();
+      items[(at + (e.shiftKey ? -1 : 1) + items.length) % items.length]?.focus();
+    }
+  },
+  true,
+);
 
 $('profile').addEventListener('click', () => api.profileMenu());

@@ -514,7 +514,13 @@ function setupUiLanguage() {
         : o;
     for (const name of ['showMessageBox', 'showMessageBoxSync']) {
       const original = dialog[name].bind(dialog);
-      dialog[name] = (win, options) => (options === undefined && win && !win.contentView ? original(tr(win)) : original(win, tr(options)));
+      dialog[name] = (win, options) => {
+        if (options === undefined && win && !win.contentView) [win, options] = [undefined, win];
+        // async message boxes are drawn in the window in our own design (see inWindowDialog)
+        const drawn = name === 'showMessageBox' && inWindowDialog(win, tr(options));
+        if (drawn) return drawn;
+        return win ? original(win, tr(options)) : original(tr(options));
+      };
     }
   }
 }
@@ -1163,6 +1169,66 @@ function restoredBounds(saved) {
   return visible ? b : { width: b.width, height: b.height };
 }
 
+// ---------------------------------------------------------------- in-window dialogs
+
+// dialog.showMessageBox is routed here (setupUiLanguage): the toolbar view (#dialog in ui/ui.js)
+// draws the message in Operecs' design over the window, instead of the system's alert. Returns
+// null (so the native box is used) when there is no browser window to draw in, e.g. app or popup
+// windows. One dialog per window at a time; the rest wait their turn.
+let nextDialogId = 1;
+function inWindowDialog(win, options) {
+  if (!options) return null;
+  const w = win ? windows.find((x) => x.win === win) : focusedWindow();
+  if (!w || !liveWindow(w) || w.chromeView.webContents.isDestroyed()) return null;
+  const buttons = options.buttons && options.buttons.length ? options.buttons.map(String) : ['OK'];
+  const named = buttons.findIndex((b) => /^(cancel|no)$/i.test(b));
+  const cancelId = Number.isInteger(options.cancelId) ? options.cancelId : named >= 0 ? named : buttons.length - 1;
+  const defaultId = Number.isInteger(options.defaultId) ? options.defaultId : 0;
+  return new Promise((resolve) => {
+    const d = {
+      id: nextDialogId++,
+      cancelId,
+      resolve,
+      payload: {
+        kind: options.type || 'none',
+        message: options.message || '',
+        detail: options.detail || '',
+        buttons,
+        defaultId,
+        cancelId,
+        checkboxLabel: options.checkboxLabel || '',
+        checkboxChecked: !!options.checkboxChecked,
+      },
+    };
+    d.payload.id = d.id;
+    (w.dialogs ||= []).push(d);
+    if (w.dialogs.length === 1) showNextDialog(w);
+  });
+}
+
+function showNextDialog(w) {
+  const d = w.dialogs && w.dialogs[0];
+  if (!d) return;
+  if (w.win.isMinimized()) w.win.restore();
+  w.win.focus();
+  w.chromeView.webContents.focus();
+  w.chromeView.webContents.send('dialog', d.payload);
+}
+
+function answerDialog(w, id, response, checkboxChecked) {
+  const d = w.dialogs && w.dialogs[0];
+  if (!d || d.id !== id) return;
+  w.dialogs.shift();
+  const valid = Number.isInteger(response) && response >= 0 && response < d.payload.buttons.length;
+  d.resolve({ response: valid ? response : d.cancelId, checkboxChecked: !!checkboxChecked });
+  if (liveWindow(w)) showNextDialog(w);
+}
+
+// a window that closes answers its waiting dialogs with their cancel button
+function cancelDialogs(w) {
+  for (const d of (w.dialogs || []).splice(0)) d.resolve({ response: d.cancelId, checkboxChecked: false });
+}
+
 // Resolves true to go ahead. "Don't ask again" turns the confirmation off in Settings.
 async function confirmClosing(parent, message, action) {
   const { response, checkboxChecked } = await dialog.showMessageBox(parent, {
@@ -1193,6 +1259,7 @@ function onWindowClose(w) {
 }
 
 function onWindowClosed(w) {
+  cancelDialogs(w);
   windows.splice(windows.indexOf(w), 1);
   if (lastFocused === w) lastFocused = windows[windows.length - 1] || null;
   // Views don't take their pages down with the window; close them explicitly.
@@ -1636,7 +1703,30 @@ function createTab(w, url, { background = false, after = null, history = null, l
     if (response === 1 && !wc.isDestroyed()) wc.forcefullyCrashRenderer();
   });
   wc.on('will-prevent-unload', (e) => {
-    if (tab.closing && tab.w.activeId !== tab.id) selectTab(tab.w, tab.id); // show which tab is asking
+    if (tab.closing) {
+      // Closing the tab: ask in our own dialog. Not calling preventDefault keeps the page open
+      // meanwhile; "Leave" then closes it without asking the page again.
+      if (tab.w.activeId !== tab.id) selectTab(tab.w, tab.id); // show which tab is asking
+      tab.askingUnload = true;
+      dialog
+        .showMessageBox(tab.w.win, {
+          type: 'question',
+          message: 'Leave site?',
+          detail: 'Changes you made may not be saved.',
+          buttons: ['Leave', 'Stay'],
+          defaultId: 0,
+          cancelId: 1,
+        })
+        .then(({ response }) => {
+          tab.askingUnload = false;
+          if (response === 0 && !tab.wc.isDestroyed()) tab.wc.close();
+          else tab.closing = false; // staying: the tab can be closed again later
+        })
+        .catch(() => (tab.askingUnload = false));
+      return;
+    }
+    // Leaving the page for another one: the answer is needed right away (Electron can't resume
+    // that navigation later), so this one stays the system's dialog.
     const choice = dialog.showMessageBoxSync(tab.w.win, {
       type: 'question',
       message: 'Leave site?',
@@ -1892,7 +1982,7 @@ function closeTab(w, id) {
   tab.wc.close({ waitForBeforeUnload: true });
   // Safety net: a page that neither closes nor asks (hung renderer) mustn't leave a stuck tab.
   setTimeout(() => {
-    if (tab.closing && !tab.wc.isDestroyed()) finishCloseTab(tab, history);
+    if (tab.closing && !tab.askingUnload && !tab.wc.isDestroyed()) finishCloseTab(tab, history);
   }, 4000);
 }
 
@@ -4972,6 +5062,7 @@ function setupIpc() {
   handle('tab:move', fromChrome, (w, id, index) => moveTab(w, id, index));
   handle('tab:tear-off', fromChrome, (w, id) => tearOffTab(w, id));
   handle('device:choose', fromChrome, (w, pickId, deviceId) => finishDeviceChooser(w, pickId, deviceId || null));
+  handle('dialog:answer', fromChrome, (w, id, response, checked) => answerDialog(w, id, response, checked));
   handle('profile:menu', fromChrome, (w) => showProfileMenu(w));
   const profileList = () => ({ list: readProfiles(), current: currentProfile, colors: PROFILE_COLORS });
   handle('profiles:list', fromInternal, () => profileList());
