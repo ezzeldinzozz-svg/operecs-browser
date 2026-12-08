@@ -125,7 +125,9 @@ first, because most of the rest sits on it.
 - [x] Encrypted sync of settings, bookmarks, history, open tabs, addresses, site settings and the extension list (Settings → Sync; server at https://browser.operecs.com)
 - [x] Send a tab to another device (tab or page right-click → Send to Device; 2026-12-08)
 - [ ] Sync on phones
-- [ ] Mobile view: see a page as it looks on a phone (device sizes, touch)
+- [x] Mobile view: see a page as it looks on a phone or tablet (device sizes, touch, user agent, rotate) — Device Mode, 2026-12-08
+- [ ] Several devices side by side with mirrored scrolling and clicks (Polypane/Responsively; see `research/browser-study-2026-12.md`)
+- [ ] Import from Arc (it shuts down December 2026) and from Safari/Firefox without exporting a file first; sign-ins (cookies) from Chromium browsers
 
 **8. Website**
 - [x] A landing page (`website/`, 2026-11-01): hero with download buttons, the browser window drawn in HTML, numbered feature panels, privacy, shortcuts, closing download section

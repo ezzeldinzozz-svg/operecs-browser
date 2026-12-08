@@ -145,16 +145,121 @@ function renderPageFrames(frames) {
   const container = $('page-frames');
   if (!container) return;
   container.textContent = '';
+  renderDeviceBars((frames || []).filter((f) => f.device));
   if (!frames || !frames.length) return;
   for (const f of frames) {
     const el = document.createElement('div');
-    el.className = 'page-frame';
+    el.className = 'page-frame' + (f.device ? ' device-stage' : '');
     el.style.left = `${f.x}px`;
     el.style.top = `${f.y}px`;
     el.style.width = `${f.width}px`;
     el.style.height = `${f.height}px`;
     container.append(el);
+    if (f.device) {
+      // a hairline ring around the device's screen (the page view sits inside it)
+      const d = f.device;
+      const ring = document.createElement('div');
+      ring.className = 'device-ring ' + d.kind;
+      ring.style.left = `${d.rect.x - 1}px`;
+      ring.style.top = `${d.rect.y - 1}px`;
+      ring.style.width = `${d.rect.width + 2}px`;
+      ring.style.height = `${d.rect.height + 2}px`;
+      ring.style.borderRadius = `${d.radius + 1}px`;
+      container.append(ring);
+    }
   }
+}
+
+// ---- device mode bar (lib/devices.js): one per tab shown as a device, kept while it stays so a
+// focused size field isn't rebuilt under the cursor
+let deviceList = null;
+const deviceBars = new Map(); // tabId -> element
+async function renderDeviceBars(list) {
+  if (list.length && !deviceList) deviceList = await api.deviceList();
+  const keep = new Set(list.map((f) => f.tabId));
+  for (const [id, el] of deviceBars) if (!keep.has(id)) { el.remove(); deviceBars.delete(id); }
+  for (const f of list) {
+    let bar = deviceBars.get(f.tabId);
+    if (!bar) {
+      bar = buildDeviceBar(f.tabId);
+      deviceBars.set(f.tabId, bar);
+      $('devicebars').append(bar);
+    }
+    const d = f.device;
+    bar.style.left = `${f.x}px`;
+    bar.style.top = `${f.y}px`;
+    bar.style.width = `${f.width}px`;
+    bar.querySelector('select').value = d.id;
+    const [wIn, hIn] = bar.querySelectorAll('input');
+    if (document.activeElement !== wIn) wIn.value = d.width;
+    if (document.activeElement !== hIn) hIn.value = d.height;
+    bar.querySelector('.dev-zoom').textContent = d.zoom < 100 ? `${d.zoom}%` : '';
+    bar.querySelector('.dev-rotate').setAttribute('aria-pressed', String(d.rotated));
+  }
+}
+
+function buildDeviceBar(tabId) {
+  const bar = document.createElement('div');
+  bar.className = 'devicebar';
+  bar.setAttribute('role', 'toolbar');
+  bar.setAttribute('aria-label', 'Device mode');
+  const set = (spec) => api.setDevice(tabId, spec);
+  const select = document.createElement('select');
+  select.title = 'Device';
+  const groups = { phone: 'Phones', tablet: 'Tablets', responsive: 'Other' };
+  for (const [kind, label] of Object.entries(groups)) {
+    const og = document.createElement('optgroup');
+    og.label = label;
+    for (const d of deviceList.filter((x) => x.kind === kind)) {
+      const o = document.createElement('option');
+      o.value = d.id;
+      o.textContent = d.kind === 'responsive' ? 'Responsive (any size)' : d.name;
+      og.append(o);
+    }
+    select.append(og);
+  }
+  select.addEventListener('change', () => set({ id: select.value }));
+  const size = document.createElement('span');
+  size.className = 'dev-size';
+  const field = (label) => {
+    const i = document.createElement('input');
+    i.type = 'number';
+    i.min = '200';
+    i.max = '4000';
+    i.setAttribute('aria-label', label);
+    i.title = `${label} in CSS pixels`;
+    return i;
+  };
+  const wIn = field('Width');
+  const hIn = field('Height');
+  const applySize = () => set({ width: Number(wIn.value), height: Number(hIn.value) });
+  for (const i of [wIn, hIn]) {
+    i.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { applySize(); i.blur(); }
+      if (e.key === 'Escape') i.blur();
+    });
+    i.addEventListener('change', applySize);
+  }
+  const times = document.createElement('span');
+  times.textContent = '×';
+  times.className = 'dev-times';
+  size.append(wIn, times, hIn);
+  const zoom = document.createElement('span');
+  zoom.className = 'dev-zoom';
+  zoom.title = 'Scaled down to fit the window';
+  const btn = (cls, title, path, onClick) => {
+    const b = document.createElement('button');
+    b.className = cls;
+    b.title = title;
+    b.setAttribute('aria-label', title);
+    b.innerHTML = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
+    b.addEventListener('click', onClick);
+    return b;
+  };
+  const rotate = btn('dev-rotate', 'Rotate', '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 9a9 9 0 0 1 4-5M21 15a9 9 0 0 1-4 5"/>', () => set({ rotate: true }));
+  const close = btn('dev-close', 'Exit device mode (⇧⌘M)', '<path d="M6 6l12 12M18 6L6 18"/>', () => set(null));
+  bar.append(select, size, zoom, rotate, close);
+  return bar;
 }
 if (api.onPageFrames) api.onPageFrames(renderPageFrames);
 
@@ -407,6 +512,8 @@ function render(state) {
   $('split-btn').hidden = !tb.split;
   $('split-btn').classList.toggle('on', !!state.splitId);
   $('screenshot-btn').hidden = !tb.screenshot;
+  $('device-btn').hidden = !tb.device;
+  $('device-btn').classList.toggle('on', !!state.deviceMode);
   $('translate-btn').hidden = !tb.translate;
   $('readaloud-btn').hidden = !tb.readAloud;
   $('bookmarks-btn').hidden = !tb.bookmarks;
@@ -579,6 +686,7 @@ $('star').addEventListener('click', () => api.starPage());
 $('reader').addEventListener('click', () => api.toggleReader());
 $('split-btn').addEventListener('click', () => api.toggleSplit());
 $('screenshot-btn').addEventListener('click', () => api.takeScreenshot('ask'));
+$('device-btn').addEventListener('click', () => api.toggleDevice());
 $('translate-btn').addEventListener('click', () => api.translatePage());
 $('readaloud-btn').addEventListener('click', () => api.readAloud());
 $('bookmarks-btn').addEventListener('click', () => api.openPage('bookmarks'));

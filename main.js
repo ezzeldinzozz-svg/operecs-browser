@@ -47,6 +47,7 @@ const sync = require('./sync');
 const agent = require('./agent');
 const adblock = require('./adblock');
 const badware = require('./badware');
+const devices = require('./lib/devices');
 const i18n = require('./i18n');
 const historyDb = require('./history-db');
 const bookmarks = require('./bookmarks');
@@ -244,7 +245,7 @@ const COMPACT_CHROME_H = 68; // compact tab strip (32) + compact toolbar (36)
 const TOOLBAR_ONLY_H = 42;
 const COMPACT_TOOLBAR_ONLY_H = 36;
 const SIDEBAR_W = 200; // vertical tabs sidebar width
-const SIDEBAR_COLLAPSED_W = 40; // collapsed (icons-only) vertical tabs sidebar width, slim like Brave's
+const SIDEBAR_COLLAPSED_W = 32; // collapsed (icons-only) vertical tabs sidebar width; keep in sync with ui/style.css
 // Pages sit in a rounded card inset from the window edge (matches the brand's card look).
 const PAGE_INSET = 8;
 const PAGE_RADIUS = 12;
@@ -325,6 +326,7 @@ const TOOLBAR_BUTTON_DEFAULTS = {
   later: true,
   split: false,
   screenshot: false,
+  device: false,
   translate: false,
   readAloud: false,
   bookmarks: false,
@@ -343,6 +345,7 @@ const TOOLBAR_BUTTON_LABELS = {
   later: 'Save for Later',
   split: 'Split View',
   screenshot: 'Take Screenshot',
+  device: 'Device Mode',
   translate: 'Translate Page',
   readAloud: 'Read Aloud',
   bookmarks: 'Bookmarks',
@@ -755,6 +758,7 @@ function sendTabs(w) {
     bookmarkBar: store.data.settings.showBookmarksBar ? bookmarks.tree().bar.children.map(bookmarks.summary) : null,
     canBookmark: isWeb(currentUrl),
     savedForLater: !w.private && isSavedForLater(currentUrl),
+    deviceMode: !!(current && current.device),
     canSaveForLater: !w.private && isWeb(currentUrl),
     reader: current ? (internalName(currentUrl) === 'reader' ? 'on' : current.readerable ? 'available' : null) : null,
     prompt: prompt
@@ -999,13 +1003,18 @@ function pageFrames(w) {
   const splitTab = w.splitId && w.splitId !== w.activeId && !(activeTab(w) && activeTab(w).fullscreen) ? getTab(w, w.splitId) : null;
   const pair = splitTab ? (w.splitOrder && w.splitOrder.includes(w.activeId) && w.splitOrder.includes(w.splitId) ? w.splitOrder : [w.activeId, w.splitId]) : null;
   const halfW = splitTab ? Math.max(0, Math.floor((availW - PAGE_INSET) / 2)) : availW;
+  // a tab in device mode gets its device bar drawn in its frame
+  const withDevice = (id, box) => {
+    const t = getTab(w, id);
+    return t && t.device ? { ...box, device: devices.deviceInfo(t, box), tabId: t.id } : box;
+  };
   if (pair) {
     return [
-      { x: x0, y: top, width: halfW, height: availH },
-      { x: x0 + halfW + PAGE_INSET, y: top, width: Math.max(0, availW - halfW - PAGE_INSET), height: availH },
+      withDevice(pair[0], { x: x0, y: top, width: halfW, height: availH }),
+      withDevice(pair[1], { x: x0 + halfW + PAGE_INSET, y: top, width: Math.max(0, availW - halfW - PAGE_INSET), height: availH }),
     ];
   }
-  return [{ x: x0, y: top, width: availW, height: availH }];
+  return [withDevice(w.activeId, { x: x0, y: top, width: availW, height: availH })];
 }
 
 function layout(w) {
@@ -1027,14 +1036,23 @@ function layout(w) {
   for (const t of w.tabs) {
     const visible = t.id === w.activeId || (splitTab && t.id === splitTab.id);
     t.view.setVisible(!!visible);
+    let box;
     if (pair && t.id === pair[0]) {
-      t.view.setBounds({ x: x0, y: top, width: halfW, height: availH });
+      box = { x: x0, y: top, width: halfW, height: availH };
     } else if (pair && t.id === pair[1]) {
-      t.view.setBounds({ x: x0 + halfW + splitGap, y: top, width: Math.max(0, availW - halfW - splitGap), height: availH });
+      box = { x: x0 + halfW + splitGap, y: top, width: Math.max(0, availW - halfW - splitGap), height: availH };
     } else {
-      t.view.setBounds({ x: x0, y: top, width: availW, height: availH });
+      box = { x: x0, y: top, width: availW, height: availH };
     }
-    t.view.setBorderRadius(inset ? PAGE_RADIUS : 0);
+    if (t.device && visible && inset) {
+      // device mode (lib/devices.js): the view is the device's screen, centered in the page card
+      const { rect, radius } = devices.layoutDevice(t, box);
+      t.view.setBounds(rect);
+      t.view.setBorderRadius(radius);
+    } else {
+      t.view.setBounds(box);
+      t.view.setBorderRadius(inset ? PAGE_RADIUS : 0);
+    }
   }
   if (!w.chromeView.webContents.isDestroyed()) {
     w.chromeView.webContents.send('page:frames', pageFrames(w));

@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "ui/index.html"
+        ],
+        "createdAt": "2026-12-08T01:54:12.714Z",
+        "reason": "Static scan of the empty tab strip; tabs are added at runtime and sit centered in the 38px title bar"
+      },
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          "ui/index.html"
+        ],
+        "createdAt": "2026-12-08T01:54:12.869Z",
+        "reason": "Violet #9b6cff is the Operecs brand accent (owner-approved design system)"
+      }
+    ]
+  }
+}

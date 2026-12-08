@@ -31,6 +31,7 @@ const TOOLBAR_ICONS = {
   star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
   later: '<circle cx="6.8" cy="14.5" r="3.6"/><circle cx="17.2" cy="14.5" r="3.6"/><path d="M10.4 14.2c1-.8 2.2-.8 3.2 0M3.4 13.2 5.2 7.5M20.6 13.2 18.8 7.5"/>',
   split: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M12 4v16"/>',
+  device: '<rect x="7" y="3" width="10" height="18" rx="2.2"/><path d="M11 18h2"/>',
   screenshot: '<path d="M4 8h3l2-2h6l2 2h3a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z"/><circle cx="12" cy="13.5" r="3.2"/>',
   translate: '<path d="M4 5h10M9 3v2M6 5c0 4.5 2.5 8 6.5 9.5M11.5 5C10.5 9 8 12.5 4 14.5"/><path d="M13 19l4-9 4 9M14.3 16h5.4"/>',
   readAloud: '<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4.5 4.5 0 0 1 0 6M18.8 6.5a8 8 0 0 1 0 11"/>',

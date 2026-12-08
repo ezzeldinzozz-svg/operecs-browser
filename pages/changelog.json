@@ -10,6 +10,9 @@
     "Command palette (⌘K, or View → Command Palette): one box for every command, your open tabs, bookmarks, pages saved for later, settings sections and history. Shortcuts are shown next to each command",
     "Dark mode for websites (Settings → Appearance): light pages are darkened automatically; sites with their own dark theme keep it",
     "Send a page to your other devices: right-click a tab or the page and choose Send to Device (with sync on). It opens there as a background tab with a notification, within about 2 minutes",
+    "Device mode: see any page as it looks on an iPhone, Pixel, Galaxy or iPad (View → Device Mode, ⇧⌘M, or the optional toolbar button). The page gets the device’s screen size, sharpness, touch input and browser identity; rotate it or type any size",
+    "The collapsed vertical tabs sidebar is slimmer",
+    "Welcome: importing from another browser on this computer brings its history along with its bookmarks",
     "Fixed: Install Site as App and right-clicking the empty tab strip did nothing"
   ],
   "0.23.0": [
