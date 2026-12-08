@@ -9,7 +9,8 @@
     "Reopen a closed window with all its tabs: History → Reopen Closed Window (⌥⇧⌘T), or ⇧⌘T when a window was the last thing you closed. Recently Closed lists windows too",
     "Command palette (⌘K, or View → Command Palette): one box for every command, your open tabs, bookmarks, pages saved for later, settings sections and history. Shortcuts are shown next to each command",
     "Dark mode for websites (Settings → Appearance): light pages are darkened automatically; sites with their own dark theme keep it",
-    "Send a page to your other devices: right-click a tab or the page and choose Send to Device (with sync on). It opens there as a background tab with a notification, within about 2 minutes"
+    "Send a page to your other devices: right-click a tab or the page and choose Send to Device (with sync on). It opens there as a background tab with a notification, within about 2 minutes",
+    "Fixed: Install Site as App and right-clicking the empty tab strip did nothing"
   ],
   "0.23.0": [
     "The collapsed vertical tabs sidebar is slimmer (icons only, like Brave)",

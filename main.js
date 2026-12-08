@@ -4051,11 +4051,9 @@ function createAppWindow(url, title) {
     minHeight: 320,
     title: title || displayUrl(url) || DISPLAY_NAME,
     backgroundColor: '#121217',
-    icon: WIN_ICON,
   });
   const view = new WebContentsView({
     webPreferences: {
-      preload: CAPTURE_PRELOAD,
       sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,
@@ -5454,6 +5452,7 @@ function setupIpc() {
     buildMenu();
   });
   handle('tabstrip:menu', fromChrome, (w) => {
+    const acc = (aid, fallback) => getShortcutAccelerator(aid, fallback);
     const toggleSetting = (key, defVal = false) => {
       const cur = store.data.settings[key] === undefined ? defVal : !!store.data.settings[key];
       store.data.settings[key] = !cur;
