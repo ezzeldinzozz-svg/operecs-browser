@@ -137,6 +137,22 @@ function launch(name, inspectPort) {
     const bTree2 = await b.main(`return JSON.stringify(B.tree())`);
     check('a deletion on A reaches B', !bTree2.includes('In a folder') && bTree2.includes('Synced folder'));
 
+    // A sends a page to B; it opens there once, and the send is cleared from the server
+    const toB = await a.main(`return S.otherDevices().find((d) => d.name === 'Device B')`);
+    check('A lists device B to send to', !!toB, JSON.stringify(toB));
+    const sent = toB && (await a.main(`return S.sendTab({ to: '${toB.id}', url: 'https://sync-test.example/sent', title: 'Sent page' })`));
+    check('A sends a tab to B', sent && sent.ok, JSON.stringify(sent));
+    await sleep(1500);
+    await b.main('return await S.round()');
+    // the test host doesn't resolve, so the tab may show an error page: count by the URL anywhere in it
+    const countSent = `return E.webContents.getAllWebContents().filter((x) => decodeURIComponent(x.getURL()).includes('sync-test.example/sent')).length`;
+    await sleep(1500);
+    check('the sent tab opens on B', (await b.main(countSent)) === 1);
+    await b.main('return await S.round()');
+    await a.main('return await S.round()');
+    await b.main('return await S.round()');
+    check('a sent tab opens only once', (await b.main(countSent)) === 1);
+
     // B leaves and erases the chain; the server forgets it
     const erased = await b.main(`return await S.stop({ erase: true })`);
     check('B deletes the chain from the server', erased && erased.ok, JSON.stringify(erased));

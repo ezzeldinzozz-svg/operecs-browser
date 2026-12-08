@@ -17,6 +17,8 @@
 // apply records newer than what we know (last writer wins per key). Per-device records (open
 // tabs, extension list, device name) are owned by one device each and never conflict.
 // History is append-only: new visits since the last pushed row id, plus deletion events.
+// Sent tabs ('st', on whenever sync is): a page sent to one device; that device opens it once,
+// then deletes the record.
 
 const crypto = require('crypto');
 const os = require('os');
@@ -157,7 +159,7 @@ function secret() {
 
 const enabledTypes = () => {
   const s = state();
-  const out = new Set(['dev']);
+  const out = new Set(['dev', 'st']);
   for (const [group, on] of Object.entries(s.types)) if (on) (TYPES[group] || []).forEach((t) => out.add(t));
   return out;
 };
@@ -224,7 +226,19 @@ function applyRecords(list) {
   let settingsChanged = false;
   let changed = false;
   const visits = [];
+  const received = [];
   for (const { r, key } of list) {
+    if (r.t === 'st') {
+      // a tab sent to this device: open it once, then delete it from the server
+      const got = (s.receivedSends ||= []);
+      if (!r.d && r.v && r.v.to === s.deviceId && typeof r.v.url === 'string' && !got.includes(r.k)) {
+        got.push(r.k);
+        if (got.length > 200) got.splice(0, got.length - 200);
+        received.push({ url: r.v.url, title: String(r.v.title || ''), from: String(r.v.from || 'Another device') });
+        (s.pendingSendAcks ||= []).push(r.k);
+      }
+      continue;
+    }
     if (PER_DEVICE.has(r.t)) {
       if (r.k === s.deviceId) continue;
       const bucket = (s.remote[r.t] ||= {});
@@ -297,7 +311,7 @@ function applyRecords(list) {
     // remote visits shouldn't be sent back; local ones made meanwhile still go out next round
     if (!unpushedLocal) s.historyPushedId = ctx.historyDb.maxVisitId();
   }
-  return { changed: changed || settingsChanged, settingsChanged };
+  return { changed: changed || settingsChanged, settingsChanged, received };
 }
 
 function applyHistoryDeletion(v) {
@@ -430,9 +444,16 @@ async function push() {
     const k = guid();
     out.push({ id: recordId('hx', k), blob: seal(recordId('hx', k), { t: 'hx', k, m: now, v }) });
   }
+  // tabs sent to other devices, and sent tabs this device has opened (deleted)
+  const sends = s.pendingSends || [];
+  for (const { k, v } of sends) out.push({ id: recordId('st', k), blob: seal(recordId('st', k), { t: 'st', k, m: now, v }) });
+  const acks = s.pendingSendAcks || [];
+  for (const k of acks) out.push({ id: recordId('st', k), blob: seal(recordId('st', k), { t: 'st', k, m: now, d: true }) });
   if (out.length) await putAll(out);
   for (const [key, val] of sent) s.known[key] = val;
   s.pendingHistoryDeletes = [];
+  s.pendingSends = (s.pendingSends || []).filter((x) => !sends.includes(x));
+  s.pendingSendAcks = (s.pendingSendAcks || []).filter((k) => !acks.includes(k));
   return out.length;
 }
 
@@ -456,6 +477,7 @@ async function pull() {
       try {
         const res = applyRecords(list);
         if (res.changed) ctx.changed(res);
+        if (res.received.length && ctx.tabsReceived) ctx.tabsReceived(res.received);
       } finally {
         suspended = false;
       }
@@ -649,6 +671,25 @@ function historyDeleted(v) {
   localChanged();
 }
 
+// Sends a page to another device of the chain (otherDevices()); it opens there on that device's
+// next sync round (within about 2 minutes).
+function sendTab({ to, url, title }) {
+  const s = ctx.store.data.sync;
+  if (!keys || !s) return { error: 'Sync is off.' };
+  if (!s.remote.dev || !s.remote.dev[to]) return { error: 'That device is not in your sync chain.' };
+  if (!/^https?:\/\//i.test(String(url))) return { error: 'Only web pages can be sent.' };
+  (s.pendingSends ||= []).push({ k: guid(), v: { to, url: String(url), title: String(title || '').slice(0, 300), from: s.deviceName, at: Date.now() } });
+  ctx.store.save();
+  round();
+  return { ok: true };
+}
+
+const otherDevices = () => {
+  const s = ctx.store.data.sync;
+  if (!keys || !s) return [];
+  return Object.entries(s.remote.dev || {}).map(([id, d]) => ({ id, name: d.name || 'Another device', platform: d.platform, seen: d.m }));
+};
+
 const otherTabs = () => {
   const s = ctx.store.data.sync;
   if (!keys || !s) return [];
@@ -664,4 +705,4 @@ const otherExtensions = () => {
   return [...out.values()];
 };
 
-module.exports = { init, start, stop, round, code, status, setTypes, setDeviceName, localChanged, historyDeleted, otherTabs, otherExtensions, validServer, _test: { encodeCode, decodeCode, deriveKeys, stable, store: () => ctx.store } };
+module.exports = { init, start, stop, round, code, status, setTypes, setDeviceName, localChanged, historyDeleted, sendTab, otherDevices, otherTabs, otherExtensions, validServer, _test: { encodeCode, decodeCode, deriveKeys, stable, store: () => ctx.store } };

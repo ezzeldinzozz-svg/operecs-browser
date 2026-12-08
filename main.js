@@ -14,6 +14,7 @@ const {
   dialog,
   ipcMain,
   Menu,
+  Notification,
   ShareMenu,
   nativeTheme,
   nativeImage,
@@ -2510,6 +2511,7 @@ function showTabMenu(w, id) {
       : []),
     { type: 'separator' },
     { label: 'Move to New Window', accelerator: acc('move-tab-window', ''), enabled: w.tabs.length > 1, click: () => moveTabToNewWindow(tab) },
+    ...sendToDeviceMenu(w, tab),
     { type: 'separator' },
     { label: 'Close', accelerator: acc('close-tab', 'CmdOrCtrl+W'), click: () => closeTab(w, tab.id) },
     {
@@ -3844,6 +3846,7 @@ function showPageMenu(tab, params) {
     groups.push([
       { label: 'Print…', click: () => printTab(tab) },
       ...(isMac && isWeb(wc.getURL()) ? [{ label: 'Share…', click: () => sharePage(w, tab) }] : []),
+      ...sendToDeviceMenu(w, tab),
       ...(isWeb(wc.getURL())
         ? [
             {
@@ -7306,7 +7309,46 @@ function setupSync() {
       sendAll();
     },
     statusChanged: () => {},
+    tabsReceived: (list) => receiveSentTabs(list),
   });
+}
+
+// Pages another device sent here (sync.sendTab): each opens as a background tab in a normal window,
+// with a notification that brings it to the front.
+function receiveSentTabs(list) {
+  let w = focusedWindow();
+  if (!liveWindow(w) || w.private || w.agent) w = windows.find((x) => liveWindow(x) && !x.private && !x.agent);
+  if (!w) w = createWindow();
+  for (const item of list) {
+    if (!isWeb(item.url)) continue;
+    const tab = createTab(w, item.url, { background: true });
+    try {
+      if (!Notification.isSupported()) continue;
+      const n = new Notification({ title: `Tab from ${item.from}`, body: item.title || item.url, silent: true });
+      n.on('click', () => {
+        if (!liveWindow(w) || !w.tabs.includes(tab)) return;
+        if (w.win.isMinimized()) w.win.restore();
+        w.win.focus();
+        selectTab(w, tab.id);
+      });
+      n.show();
+    } catch {}
+  }
+}
+
+// "Send to <device>" items for a page, when sync is on and the chain has other devices.
+function sendToDeviceMenu(w, tab) {
+  const devices = w.private || !isWeb(tab.wc.getURL()) ? [] : sync.otherDevices();
+  if (!devices.length) return [];
+  return [
+    {
+      label: 'Send to Device',
+      submenu: devices.map((d) => ({
+        label: d.name,
+        click: () => sync.sendTab({ to: d.id, url: tab.wc.getURL(), title: tab.wc.getTitle() }),
+      })),
+    },
+  ];
 }
 
 function extensionList() {
