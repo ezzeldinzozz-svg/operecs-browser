@@ -149,7 +149,8 @@
     "electron-chrome-web-store": "0.13.0"
   },
   "overrides": {
-    "adm-zip": "0.6.1"
+    "adm-zip": "0.6.1",
+    "tar": "8.1.5"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,
