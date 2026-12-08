@@ -27,6 +27,7 @@
     "copyright": "Copyright © 2026 ezzeddinmagdy",
     "files": [
       "main.js",
+      "lib/**",
       "gen/preload.js",
       "gen/licenses.json",
       "capture-preload.js",
