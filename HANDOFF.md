@@ -3,7 +3,7 @@
 Everything needed to pick this project up on any device. **Keep this file current:** update it
 in the same commit as any change to features, architecture, setup, or plans.
 
-_Last updated: 2026-12-08 · Current release: v0.24.0 (Apple silicon + Intel Mac, Windows; Linux stays on v0.23.0)_
+_Last updated: 2026-12-08 · Current release: v0.24.1 (Apple silicon + Intel Mac, Windows; Linux stays on v0.23.0)_
 
 **Since v0.23.0 (unreleased, in `next` of pages/changelog.json; release from the Mac):** Electron 44.11.6, in-window dialogs instead of system message boxes, Save for later, phishing/malware warnings, reopen closed windows, command palette (⌘K), dark mode for websites, send a tab to another device, device mode (phone/tablet emulation), slimmer collapsed sidebar (32px), history import on Welcome, and main.js split into `lib/`.
 
