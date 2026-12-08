@@ -3,7 +3,8 @@
   "next": [
     "A new look that matches the Operecs website: tabs, the address bar and the toolbar buttons sit in thin-outlined capsules, main buttons are solid white (dark on the light theme), and Settings, the new tab page, Welcome, History and the other built-in pages are calmer, with sections divided by thin lines instead of boxes. The dark theme is a deeper black",
     "Security: the browser engine is updated with the latest fixes (Electron 44.11.6)",
-    "Questions like \"Close 5 tabs?\", \"Leave site?\" and \"Resubmit the form?\" now appear in Operecs’ own design inside the window instead of a system alert (Enter answers, Esc cancels)"
+    "Questions like \"Close 5 tabs?\", \"Leave site?\" and \"Resubmit the form?\" now appear in Operecs’ own design inside the window instead of a system alert (Enter answers, Esc cancels)",
+    "Save for later: the glasses button at the end of the address bar (or ⇧⌘L) keeps pages to read later, apart from your bookmarks. Its list shows what’s still to read; opening a page marks it read"
   ],
   "0.23.0": [
     "The collapsed vertical tabs sidebar is slimmer (icons only, like Brave)",

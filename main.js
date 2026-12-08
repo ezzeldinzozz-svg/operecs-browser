@@ -137,6 +137,7 @@ const TOOLBAR_BUTTON_DEFAULTS = {
   reader: false,
   media: true,
   star: true,
+  later: true,
   split: false,
   screenshot: false,
   translate: false,
@@ -154,6 +155,7 @@ const TOOLBAR_BUTTON_LABELS = {
   reader: 'Reader Mode',
   media: 'Media Controls',
   star: 'Bookmark Star',
+  later: 'Save for Later',
   split: 'Split View',
   screenshot: 'Take Screenshot',
   translate: 'Translate Page',
@@ -728,6 +730,8 @@ function sendTabs(w) {
     bookmarked: !!bookmarks.findByUrl(currentUrl),
     bookmarkBar: store.data.settings.showBookmarksBar ? bookmarks.tree().bar.children.map(bookmarks.summary) : null,
     canBookmark: isWeb(currentUrl),
+    savedForLater: !w.private && isSavedForLater(currentUrl),
+    canSaveForLater: !w.private && isWeb(currentUrl),
     reader: current ? (internalName(currentUrl) === 'reader' ? 'on' : current.readerable ? 'available' : null) : null,
     prompt: prompt
       ? {
@@ -2548,6 +2552,62 @@ function bookmarkEditInfo(id, isNew = false) {
     parentId: f.parent ? f.parent.id : null,
     folders: bookmarks.folders().filter((x) => f.node.type !== 'folder' || x.id !== id),
   };
+}
+
+// ---------------------------------------------------------------- save for later
+
+// A reading list kept apart from bookmarks: pages saved to read later (store.data.later, newest
+// first). The clock button at the end of the address bar saves the page and lists the rest;
+// opening one marks it read. Private windows can't save.
+const laterList = () => (store.data.later ||= []);
+const isSavedForLater = (url) => !!url && laterList().some((x) => x.url === url);
+
+function laterSummary() {
+  return laterList().map(({ id, url, title, icon, added, read }) => ({ id, url, title, icon, added, read: !!read, host: siteOf(url) || url }));
+}
+
+function laterIcon(tab, url) {
+  if (tab && tab.favicon && tab.favicon.length < 24000) {
+    const img = nativeImage.createFromDataURL(tab.favicon);
+    if (!img.isEmpty()) return img.resize({ width: 32, height: 32, quality: 'best' }).toDataURL();
+  }
+  try {
+    return historyDb.siteIcon(siteOf(url)) || '';
+  } catch {
+    return '';
+  }
+}
+
+// Saves the active tab's page, or removes it when it's already saved. Returns the new state.
+function toggleSaveForLater(w) {
+  const tab = activeTab(w);
+  if (!tab || w.private || tab.wc.isDestroyed()) return { saved: false, list: laterSummary() };
+  const url = tab.wc.getURL();
+  if (!isWeb(url)) return { saved: false, list: laterSummary() };
+  const list = laterList();
+  const at = list.findIndex((x) => x.url === url);
+  if (at >= 0) list.splice(at, 1);
+  else list.unshift({ id: crypto.randomUUID(), url, title: tab.wc.getTitle() || url, icon: laterIcon(tab, url), added: Date.now(), read: false });
+  if (list.length > 500) list.length = 500;
+  store.save();
+  sendAll();
+  return { saved: at < 0, list: laterSummary() };
+}
+
+function openSavedForLater(w, id, where) {
+  const item = laterList().find((x) => x.id === id);
+  if (!item) return;
+  item.read = true;
+  store.save();
+  openBookmarkUrl(w, item.url, where);
+  sendAll();
+}
+
+function removeSavedForLater(id) {
+  store.data.later = laterList().filter((x) => (id === 'read' ? !x.read : x.id !== id));
+  store.save();
+  sendAll();
+  return laterSummary();
 }
 
 function openBookmarkUrl(w, url, where) {
@@ -5736,6 +5796,10 @@ function setupIpc() {
   handle('history:import', fromInternal, (_tab, source) => importHistory(String(source)));
   handle('bm:export', fromInternal, (tab) => exportBookmarks(tab.w));
   handle('bm:star', fromChrome, (w) => starPage(w));
+  handle('later:toggle', fromChrome, (w) => toggleSaveForLater(w));
+  handle('later:list', fromChrome, () => laterSummary());
+  handle('later:open', fromChrome, (w, id, where) => openSavedForLater(w, String(id), where));
+  handle('later:remove', fromChrome, (_w, id) => removeSavedForLater(String(id)));
   handle('bm:open', fromChrome, (w, id, where) => {
     const f = bookmarks.find(String(id));
     if (f && f.node.type === 'bookmark') openBookmarkUrl(w, f.node.url, where);
@@ -5932,6 +5996,8 @@ const SHORTCUT_GROUPS = [
     category: 'Bookmarks, Downloads & Window',
     items: [
       { id: 'bookmark', label: 'Bookmark This Page', defaultAcc: 'CmdOrCtrl+D', keywords: ['star page', 'save bookmark'] },
+      { id: 'save-later', label: 'Save Page for Later', defaultAcc: 'CmdOrCtrl+Shift+L', keywords: ['reading list', 'read later', 'save for later'] },
+      { id: 'show-later', label: 'Show Saved for Later', defaultAcc: '', keywords: ['reading list', 'read later', 'saved pages'] },
       { id: 'bookmark-all', label: 'Bookmark All Tabs', defaultAcc: 'CmdOrCtrl+Shift+D', keywords: ['save all tabs', 'folder'] },
       { id: 'bookmarks-bar', label: 'Show or Hide Bookmarks Bar', defaultAcc: 'CmdOrCtrl+Shift+B', keywords: ['favorites bar', 'toggle bookmarks'] },
       { id: 'bookmarks', label: 'Bookmark Manager', defaultAcc: 'CmdOrCtrl+Shift+O', keywords: ['organize bookmarks', 'library'] },
@@ -6277,6 +6343,10 @@ function runShortcutAction(id, targetWin = null) {
       return openClearBrowsingData(w);
     case 'bookmark':
       return starPage(w);
+    case 'save-later':
+      return toggleSaveForLater(w);
+    case 'show-later':
+      return w.chromeView.webContents.send('later:show');
     case 'bookmark-all':
       return bookmarkAllTabs(w);
     case 'bookmarks':
@@ -6532,6 +6602,9 @@ function buildMenu() {
         },
         { label: 'Bookmark All Tabs…', accelerator: acc('bookmark-all', 'CmdOrCtrl+Shift+D'), click: act('bookmark-all') },
         { label: 'Bookmark Manager', accelerator: acc('bookmarks', 'CmdOrCtrl+Shift+O'), click: act('bookmarks') },
+        { type: 'separator' },
+        { label: 'Save Page for Later', accelerator: acc('save-later', 'CmdOrCtrl+Shift+L'), click: act('save-later') },
+        { label: 'Show Saved for Later', accelerator: acc('show-later', ''), click: act('show-later') },
         ...bookmarkMenuItems(inWindow),
       ],
     },

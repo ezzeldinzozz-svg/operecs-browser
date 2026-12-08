@@ -26,6 +26,7 @@
       <div id="addrview" aria-hidden="true"></div>
       <button id="capture" hidden title="Stop sharing"></button>
       <button id="zoom" hidden title="Reset zoom"></button>
+      <button id="later" title="Save for later (⇧⌘L)" aria-label="Save for later" aria-haspopup="dialog"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.8" cy="14.5" r="3.6"/><circle cx="17.2" cy="14.5" r="3.6"/><path d="M10.4 14.2c1-.8 2.2-.8 3.2 0M3.4 13.2 5.2 7.5M20.6 13.2 18.8 7.5"/></svg></button>
       <div id="suggest" role="listbox" aria-label="Suggestions" hidden></div>
     </div>
     <div class="cluster" id="toolcluster">
@@ -93,6 +94,14 @@
   <div id="backdrop" hidden></div>
   <div id="sitepopup" role="dialog" aria-label="Site information" hidden></div>
   <div id="dlpanel" role="dialog" aria-label="Downloads" hidden></div>
+  <div id="laterpopup" role="dialog" aria-labelledby="later-heading" hidden>
+    <div class="later-head">
+      <div class="later-title" id="later-heading">Saved for later</div>
+      <button id="later-save" class="primary"></button>
+    </div>
+    <div id="later-list" role="list"></div>
+    <div class="later-foot"><button id="later-clear" class="link" hidden>Clear read pages</button></div>
+  </div>
   <form id="bmpopup" role="dialog" aria-labelledby="bm-heading" hidden>
     <div class="bm-title" id="bm-heading"></div>
     <label>Name <input id="bm-name" type="text" spellcheck="false" autocomplete="off"></label>

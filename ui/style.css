@@ -308,6 +308,27 @@ body.win #tabstrip { padding-right: 144px; }
 #omnibox.has-site #address { padding-left: 36px; }
 #omnibox.has-site.insecure #address { padding-left: 100px; }
 
+/* Save for later: its own button at the very end of the address bar (reading glasses, so it is
+   never taken for the bookmark star) */
+#toolbar #later {
+  position: absolute; right: 5px; top: 5px; z-index: 1;
+  width: 26px; height: 24px; padding: 0; border: 1px solid transparent; border-radius: 999px;
+  display: grid; place-items: center; color: var(--quiet); background: transparent;
+  transition: color 0.15s, background-color 0.15s, border-color 0.15s, transform 0.12s;
+}
+#toolbar #later .ico { width: 17px; height: 17px; }
+#toolbar #later:hover:not(:disabled) { color: var(--fg); background: var(--surface-hover); }
+#toolbar #later:active:not(:disabled) { transform: scale(0.92); }
+#toolbar #later:disabled { opacity: 0.35; }
+#toolbar #later[hidden] { display: none; }
+#toolbar #later.on { color: var(--violet-text); background: var(--violet-soft); border-color: var(--violet-line); }
+#toolbar #later.on .ico circle { fill: currentColor; fill-opacity: 0.22; }
+#toolbar #later.pop { animation: later-pop 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.4); }
+@keyframes later-pop { 40% { transform: scale(1.25); } }
+#omnibox:has(#later:not([hidden])) #address { padding-right: 40px; }
+#omnibox:has(#later:not([hidden])) #addrview { padding-right: 40px; }
+#omnibox:has(#later:not([hidden])) #zoom, #omnibox:has(#later:not([hidden])) #capture { right: 36px; }
+
 #toolbar #zoom, #toolbar #capture {
   position: absolute; right: 6px; top: 6px; z-index: 1;
   height: 22px; padding: 0 9px; border-radius: 999px;
@@ -506,7 +527,7 @@ body.bmbar-hover-mode.bmbar-hovered #bmbar {
 #backdrop { position: fixed; inset: 0; z-index: 5; }
 #backdrop[hidden] { display: none; }
 
-#suggest, #sitepopup, #dlpanel, #bmpopup, .sp-box {
+#suggest, #sitepopup, #dlpanel, #bmpopup, #laterpopup, .sp-box {
   border: 1px solid var(--capsule-line);
   border-radius: 20px;
   background:
@@ -642,6 +663,35 @@ body.bmbar-hover-mode.bmbar-hovered #bmbar {
 .dp-item:hover { background: var(--surface-hover); }
 .dp-item.sel { border-color: var(--violet); background: var(--violet-soft); box-shadow: 0 0 0 3px var(--violet-soft); }
 .dp-status { margin-top: 10px; color: var(--quiet); font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+
+/* Save for later list */
+#laterpopup { position: fixed; top: 84px; right: 60px; z-index: 20; width: 372px; padding: 16px 8px 8px; }
+#laterpopup[hidden] { display: none; }
+.later-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 8px 12px; }
+.later-title { font-size: 17px; font-weight: 500; letter-spacing: -0.03em; }
+#later-save { height: 28px; padding: 0 14px; border-radius: 999px; font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+#later-save:disabled { opacity: 0.4; box-shadow: none; }
+#later-save.saved { background: transparent; color: var(--fg); border: 1px solid var(--line-strong); box-shadow: none; }
+#later-list { max-height: min(420px, calc(100vh - 190px)); overflow-y: auto; }
+.later-sec { padding: 10px 10px 6px; }
+.later-item { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 34px 8px 10px; border: 0; border-radius: 14px; background: transparent; color: var(--fg); text-align: left; cursor: pointer; }
+.later-item:hover, .later-item:focus-visible { background: var(--surface-hover); }
+.later-item img, .later-item .ph { width: 18px; height: 18px; flex: none; border-radius: 5px; }
+.later-item .ph { background: var(--violet-soft); border: 1px solid var(--violet-line); }
+.later-item .txt { min-width: 0; flex: 1; }
+.later-item .t { font-size: 13px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.later-item .u { margin-top: 2px; color: var(--quiet); font-family: var(--mono); font-size: 10px; letter-spacing: 0.02em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.later-item.read .t { color: var(--fg-dim); }
+.later-item.read img { opacity: 0.6; }
+.later-item .x { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border: 0; border-radius: 999px; background: transparent; color: var(--quiet); display: grid; place-items: center; opacity: 0; }
+.later-item:hover .x, .later-item:focus-within .x { opacity: 1; }
+.later-item .x:hover { background: var(--surface-hover); color: var(--fg); }
+.later-empty { padding: 26px 16px 30px; text-align: center; color: var(--fg-dim); font-size: 13px; line-height: 1.5; }
+.later-empty b { display: block; margin-bottom: 4px; color: var(--fg); font-weight: 500; }
+.later-foot { display: flex; justify-content: flex-end; padding: 4px 8px 2px; }
+.later-foot:has(#later-clear[hidden]) { display: none; }
+#later-clear { border: 0; background: none; color: var(--quiet); font-size: 12px; padding: 4px 6px; border-radius: 8px; }
+#later-clear:hover { color: var(--fg); }
 
 /* in-window dialogs (replace the system's message boxes: "Close 5 tabs?", "Leave site?", …) */
 #dialog { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: rgba(5, 2, 11, 0.55); backdrop-filter: blur(6px); animation: dlg-fade 0.12s ease-out; }

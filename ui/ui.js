@@ -399,6 +399,11 @@ function render(state) {
   $('star').hidden = tb.star === false;
   $('star').disabled = !state.canBookmark;
   $('star').classList.toggle('on', state.bookmarked);
+  laterState = { saved: !!state.savedForLater, can: !!state.canSaveForLater };
+  $('later').hidden = tb.later === false || state.private;
+  $('later').disabled = false; // on pages that can't be saved it still opens the list
+  $('later').classList.toggle('on', laterState.saved);
+  $('later').title = laterState.saved ? 'Saved for later — show the list' : laterState.can ? 'Save for later (⇧⌘L)' : 'Saved for later';
   $('split-btn').hidden = !tb.split;
   $('split-btn').classList.toggle('on', !!state.splitId);
   $('screenshot-btn').hidden = !tb.screenshot;
@@ -593,7 +598,7 @@ function setOverlay() {
   const open =
     document.body.classList.contains('sidebar-hover') ||
     document.body.classList.contains('bmbar-hovered') ||
-    ['suggest', 'sitepopup', 'screenpicker', 'devicepicker', 'dialog', 'dlpanel', 'bmpopup', 'tabpreview'].some((id) => !$(id).hidden);
+    ['suggest', 'sitepopup', 'screenpicker', 'devicepicker', 'dialog', 'dlpanel', 'bmpopup', 'laterpopup', 'tabpreview'].some((id) => !$(id).hidden);
   if (open !== overlayOpen) {
     overlayOpen = open;
     api.setOverlay(open);
@@ -1550,6 +1555,123 @@ $('backdrop').addEventListener('mousedown', () => {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !$('bmpopup').hidden) closeBookmarkPopup(false);
 });
+
+// ---- Save for later: the glasses button at the end of the address bar. A click saves the page
+// (or shows the list when it's already saved, or when there's nothing to save); the list opens
+// with the page's save button on top.
+
+let laterState = { saved: false, can: false };
+const LATER_X = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" width="14" height="14"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+
+function laterAgo(t) {
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m} min ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h} h ago`;
+  const d = Math.round(h / 24);
+  return d < 30 ? `${d} d ago` : new Date(t).toLocaleDateString();
+}
+
+function renderLater(list) {
+  const save = $('later-save');
+  save.disabled = !laterState.can;
+  save.classList.toggle('saved', laterState.saved);
+  save.classList.toggle('primary', !laterState.saved);
+  save.textContent = laterState.saved ? 'Remove this page' : 'Save this page';
+  const box = $('later-list');
+  box.textContent = '';
+  if (!list.length) {
+    const empty = el('div', 'later-empty');
+    empty.append(el('b', '', 'Nothing saved yet'), document.createTextNode('Save pages you want to read later. They stay here until you remove them.'));
+    box.append(empty);
+  }
+  const unread = list.filter((x) => !x.read);
+  const read = list.filter((x) => x.read);
+  const section = (label, items) => {
+    if (!items.length) return;
+    if (read.length && unread.length) box.append(el('div', 'later-sec section-label', label));
+    for (const item of items) {
+      const row = el('div', 'later-item' + (item.read ? ' read' : ''));
+      row.setAttribute('role', 'listitem');
+      row.tabIndex = 0;
+      row.title = item.url;
+      if (item.icon) {
+        const img = el('img');
+        img.src = item.icon;
+        img.alt = '';
+        row.append(img);
+      } else row.append(el('span', 'ph'));
+      const txt = el('div', 'txt');
+      txt.append(el('div', 't', item.title || item.url), el('div', 'u', `${item.host} · ${laterAgo(item.added)}`));
+      const x = el('button', 'x');
+      x.title = 'Remove';
+      x.setAttribute('aria-label', `Remove ${item.title || item.url}`);
+      x.innerHTML = LATER_X; // our own fixed markup
+      x.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        renderLater(await api.removeLater(item.id));
+      });
+      row.append(txt, x);
+      const open = (e) => {
+        const where = e.metaKey || e.ctrlKey || e.button === 1 ? (e.shiftKey ? 'tab' : 'background') : null;
+        api.openLater(item.id, where);
+        if (!where) closeLater();
+        else api.laterList().then(renderLater);
+      };
+      row.addEventListener('click', open);
+      row.addEventListener('auxclick', (e) => e.button === 1 && open(e));
+      row.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') open(e);
+        if (e.key === 'Delete' || e.key === 'Backspace') x.click();
+      });
+      box.append(row);
+    }
+  };
+  section('To read', unread);
+  section('Read', read);
+  $('later-clear').hidden = !read.length;
+}
+
+async function openLater() {
+  renderLater(await api.laterList());
+  anchorPopup($('laterpopup'), $('later'));
+  $('laterpopup').hidden = false;
+  $('backdrop').hidden = false;
+  setOverlay();
+  $('later-save').focus();
+}
+
+function closeLater() {
+  if ($('laterpopup').hidden) return;
+  $('laterpopup').hidden = true;
+  $('backdrop').hidden = $('sitepopup').hidden && $('dlpanel').hidden && $('bmpopup').hidden;
+  setOverlay();
+}
+
+$('later').addEventListener('click', async () => {
+  if (!$('laterpopup').hidden) return closeLater();
+  if (laterState.can && !laterState.saved) {
+    // first click saves right away, with a little confirmation, and shows the list
+    const r = await api.toggleLater();
+    laterState.saved = r.saved;
+    $('later').classList.remove('pop');
+    void $('later').offsetWidth;
+    $('later').classList.add('pop');
+  }
+  openLater();
+});
+$('later-save').addEventListener('click', async () => {
+  const r = await api.toggleLater();
+  laterState.saved = r.saved;
+  renderLater(r.list);
+});
+$('later-clear').addEventListener('click', async () => renderLater(await api.removeLater('read')));
+$('backdrop').addEventListener('mousedown', closeLater);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('laterpopup').hidden) closeLater();
+});
+api.onLaterShow(() => openLater());
 
 // ---- keyboard: arrows move between tabs, Enter/Space selects, Delete closes
 
