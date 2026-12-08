@@ -598,7 +598,7 @@ function setOverlay() {
   const open =
     document.body.classList.contains('sidebar-hover') ||
     document.body.classList.contains('bmbar-hovered') ||
-    ['suggest', 'sitepopup', 'screenpicker', 'devicepicker', 'dialog', 'dlpanel', 'bmpopup', 'laterpopup', 'tabpreview'].some((id) => !$(id).hidden);
+    ['suggest', 'sitepopup', 'screenpicker', 'devicepicker', 'dialog', 'palette', 'dlpanel', 'bmpopup', 'laterpopup', 'tabpreview'].some((id) => !$(id).hidden);
   if (open !== overlayOpen) {
     overlayOpen = open;
     api.setOverlay(open);
@@ -1555,6 +1555,234 @@ $('backdrop').addEventListener('mousedown', () => {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !$('bmpopup').hidden) closeBookmarkPopup(false);
 });
+
+// ---- command palette (⌘K): commands, open tabs, bookmarks, saved for later, settings, history
+
+const PAL_ICONS = {
+  command: '<path d="M5 7l5 5-5 5M12 17h7"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
+  tab: '<rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M3.5 9.5h17"/>',
+  bookmark: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
+  later: '<circle cx="6.8" cy="14.5" r="3.6"/><circle cx="17.2" cy="14.5" r="3.6"/><path d="M10.4 14.2c1-.8 2.2-.8 3.2 0M3.4 13.2 5.2 7.5M20.6 13.2 18.8 7.5"/>',
+  history: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+};
+const PAL_GROUPS = [
+  ['search', ''],
+  ['command', 'Commands'],
+  ['tab', 'Open tabs'],
+  ['later', 'Saved for later'],
+  ['bookmark', 'Bookmarks'],
+  ['history', 'History'],
+];
+const PAL_LIMIT = { command: 7, tab: 6, later: 4, bookmark: 6, history: 8 };
+let pal = null; // { items, results, sel, seq, history }
+
+// how well `q` matches `text`: 0 = not at all; whole-start > word-start > inside > initials
+function palScore(text, q) {
+  const t = String(text || '').toLowerCase();
+  if (!q) return 1;
+  if (t.startsWith(q)) return 100 - Math.min(40, t.length - q.length) / 2;
+  const at = t.indexOf(q);
+  if (at > 0 && /[\s\-:/.(]/.test(t[at - 1])) return 70;
+  if (at > 0) return 45;
+  // the words' first letters ("rct" → "Reopen Closed Tab")
+  const initials = t.split(/[\s\-:/.()&]+/).filter(Boolean).map((w) => w[0]).join('');
+  if (q.length >= 2 && initials.startsWith(q)) return 65;
+  // all of the query's letters in order, close together (typos and abbreviations)
+  if (q.length < 3) return 0;
+  let i = 0;
+  let first = -1;
+  let last = -1;
+  for (let k = 0; k < t.length && i < q.length; k++) {
+    if (t[k] === q[i]) {
+      if (first < 0) first = k;
+      last = k;
+      i++;
+    }
+  }
+  return i === q.length && last - first < q.length * 3 ? 15 : 0;
+}
+
+function palAccKeys(acc, mac) {
+  if (!acc) return [];
+  return acc.split('+').map((k) => {
+    if (k === 'CmdOrCtrl' || k === 'CommandOrControl') return mac ? '⌘' : 'Ctrl';
+    if (k === 'Cmd' || k === 'Command') return '⌘';
+    if (k === 'Shift') return mac ? '⇧' : 'Shift';
+    if (k === 'Alt' || k === 'Option') return mac ? '⌥' : 'Alt';
+    if (k === 'Ctrl' || k === 'Control') return mac ? '⌃' : 'Ctrl';
+    if (k === 'Plus') return '+';
+    if (k === 'Backspace') return mac ? '⌫' : 'Backspace';
+    if (k === 'Left') return '←';
+    if (k === 'Right') return '→';
+    return k;
+  });
+}
+
+function palRank() {
+  const q = $('pal-input').value.trim().toLowerCase();
+  const { items } = pal;
+  const scored = (list, extra = () => 0) =>
+    list
+      .map((it) => {
+        let score = Math.max(palScore(it.title, q), palScore(it.sub, q) * 0.6, ...(it.keywords || []).map((k) => palScore(k, q) * 0.8));
+        if (score) score += extra(it);
+        return { it, score };
+      })
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .map((x) => ({ ...x.it, score: x.score }));
+  let groups;
+  if (!q) {
+    // nothing typed yet: other open tabs, what's waiting to be read, and handy commands
+    const handy = ['new-tab', 'reopen-tab', 'save-later', 'find', 'bookmarks', 'history', 'downloads', 'clear-data', 'settings'];
+    groups = {
+      tab: items.tabs.slice(0, 5),
+      later: items.later.slice(0, 3),
+      command: handy.map((id) => items.commands.find((c) => c.id === id)).filter(Boolean),
+    };
+  } else {
+    groups = {
+      command: scored(items.commands),
+      tab: scored(items.tabs),
+      later: scored(items.later),
+      bookmark: scored(items.bookmarks),
+      history: (pal.history || []).filter((h) => !items.bookmarks.some((b) => b.id === h.id)),
+      search: [{ kind: 'search', id: q, title: looksLikeAddress($('pal-input').value.trim()) ? `Go to ${$('pal-input').value.trim()}` : `Search for “${$('pal-input').value.trim()}”`, sub: 'Address bar' }],
+    };
+  }
+  const results = [];
+  const order = q ? PAL_GROUPS : [PAL_GROUPS[2], PAL_GROUPS[3], PAL_GROUPS[1]];
+  for (const [kind, label] of order) {
+    const list = (groups[kind] || []).slice(0, PAL_LIMIT[kind] || 1);
+    if (list.length) results.push({ label, list });
+  }
+  // a strong command or tab match goes before "Search for …"
+  if (q && results[0] && results[0].list[0].kind === 'search' && results.slice(1).some((r) => r.list[0].score >= 60)) {
+    // strong matches go before "Search for …", the best group first
+    const search = results.shift();
+    results.sort((a, b) => (b.list[0].score || 0) - (a.list[0].score || 0));
+    results.push(search);
+  }
+  return results;
+}
+
+function palMark(text, q) {
+  const span = el('div', 't');
+  const t = String(text || '');
+  const at = q ? t.toLowerCase().indexOf(q) : -1;
+  if (at < 0) span.textContent = t;
+  else {
+    const m = el('mark', '', t.slice(at, at + q.length));
+    span.append(document.createTextNode(t.slice(0, at)), m, document.createTextNode(t.slice(at + q.length)));
+  }
+  return span;
+}
+
+function palRender() {
+  const box = $('pal-list');
+  box.textContent = '';
+  const q = $('pal-input').value.trim().toLowerCase();
+  const sections = palRank();
+  pal.flat = [];
+  for (const sec of sections) {
+    if (sec.label) box.append(el('div', 'pal-sec section-label', sec.label));
+    for (const it of sec.list) {
+      const i = pal.flat.length;
+      pal.flat.push(it);
+      const row = el('div', 'pal-item');
+      row.id = `pal-${i}`;
+      row.setAttribute('role', 'option');
+      const pi = el('span', 'pi');
+      if (it.icon) {
+        const img = el('img');
+        img.src = it.icon;
+        img.alt = '';
+        pi.append(img);
+      } else pi.innerHTML = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${PAL_ICONS[it.kind] || PAL_ICONS.command}</svg>`; // fixed markup
+      const txt = el('div', 'txt');
+      txt.append(palMark(it.title, q));
+      if (it.sub && it.kind !== 'command') txt.append(el('div', 's', it.sub));
+      row.append(pi, txt);
+      if (it.acc) {
+        const acc = el('span', 'acc');
+        for (const k of palAccKeys(it.acc, pal.items.mac)) acc.append(el('kbd', '', k));
+        row.append(acc);
+      }
+      row.addEventListener('mousemove', () => palSelect(i, false));
+      row.addEventListener('click', () => palRun(i));
+      box.append(row);
+    }
+  }
+  if (!pal.flat.length) box.append(el('div', 'pal-empty', 'No matches'));
+  palSelect(0, true);
+}
+
+function palSelect(i, scroll) {
+  if (!pal || !pal.flat.length) return;
+  pal.sel = (i + pal.flat.length) % pal.flat.length;
+  for (const r of $('pal-list').querySelectorAll('.pal-item')) r.classList.toggle('sel', r.id === `pal-${pal.sel}`);
+  $('pal-input').setAttribute('aria-activedescendant', `pal-${pal.sel}`);
+  if (scroll) $(`pal-${pal.sel}`)?.scrollIntoView({ block: 'nearest' });
+}
+
+function palRun(i) {
+  const it = pal && pal.flat[i];
+  if (!it) return;
+  const text = $('pal-input').value.trim();
+  closePalette();
+  api.runPalette(it.kind, it.id, text);
+}
+
+async function openPalette() {
+  if (pal) return $('pal-input').focus();
+  pal = { items: { commands: [], tabs: [], bookmarks: [], later: [], mac: true }, flat: [], sel: 0, seq: 0, history: [] };
+  $('pal-input').value = '';
+  $('palette').hidden = false;
+  setOverlay();
+  $('pal-input').focus();
+  pal.items = await api.paletteItems();
+  if (pal) palRender();
+}
+
+function closePalette() {
+  if (!pal) return;
+  pal = null;
+  $('palette').hidden = true;
+  setOverlay();
+}
+
+$('pal-input').addEventListener('input', async () => {
+  if (!pal) return;
+  palRender();
+  const seq = ++pal.seq;
+  const text = $('pal-input').value;
+  const found = await api.paletteHistory(text);
+  if (pal && seq === pal.seq) {
+    pal.history = found;
+    const keep = pal.flat[pal.sel];
+    palRender();
+    const again = keep ? pal.flat.findIndex((x) => x.kind === keep.kind && x.id === keep.id) : -1;
+    if (again > 0) palSelect(again, true);
+  }
+});
+$('pal-input').addEventListener('keydown', (e) => {
+  if (!pal) return;
+  if (e.key === 'ArrowDown' || (e.key === 'n' && e.ctrlKey)) palSelect(pal.sel + 1, true);
+  else if (e.key === 'ArrowUp' || (e.key === 'p' && e.ctrlKey)) palSelect(pal.sel - 1, true);
+  else if (e.key === 'Enter') palRun(pal.sel);
+  else if (e.key === 'Escape') closePalette();
+  else return;
+  e.preventDefault();
+  e.stopPropagation();
+});
+$('pal-input').addEventListener('blur', () => setTimeout(() => pal && !$('palette').contains(document.activeElement) && closePalette(), 120));
+$('palette').addEventListener('mousedown', (e) => {
+  if (e.target === $('palette')) closePalette();
+  else if (e.target !== $('pal-input')) e.preventDefault(); // keep typing focus
+});
+api.onPaletteShow(() => (pal ? closePalette() : openPalette()));
 
 // ---- Save for later: the glasses button at the end of the address bar. A click saves the page
 // (or shows the list when it's already saved, or when there's nothing to save); the list opens

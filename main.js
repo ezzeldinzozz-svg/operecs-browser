@@ -4509,6 +4509,74 @@ function openInternalPage(w, name) {
   else createTab(w, url);
 }
 
+function openSettingsSection(w, section) {
+  const url = `${internalURL('settings')}#${section}`;
+  const existing = w.tabs.find((t) => !t.wc.isDestroyed() && t.wc.getURL().startsWith(internalURL('settings')));
+  if (existing) {
+    selectTab(w, existing.id);
+    existing.wc.loadURL(url).catch(() => {});
+  } else createTab(w, url);
+}
+
+// ---------------------------------------------------------------- command palette
+
+// ⌘K: one search box over the browser's commands, open tabs, bookmarks, saved-for-later pages,
+// settings sections and history. The toolbar view (#palette in ui/ui.js) ranks and shows them;
+// history is searched here as the user types (palette:history).
+const PALETTE_SETTINGS = [
+  ['general', 'General', ['startup', 'search engine', 'downloads', 'default browser']],
+  ['appearance', 'Appearance & Toolbar', ['theme', 'dark mode', 'accent', 'toolbar buttons', 'vertical tabs', 'compact']],
+  ['shortcuts', 'Keyboard Shortcuts', ['hotkeys', 'keys']],
+  ['privacy', 'Privacy & Security', ['cookies', 'trackers', 'https', 'phishing', 'clear data', 'proxy', 'dns']],
+  ['sites', 'Site Settings', ['permissions', 'camera', 'microphone', 'notifications', 'location']],
+  ['profiles', 'Profiles', ['people', 'accounts']],
+  ['sync', 'Sync', ['devices', 'backup']],
+  ['system', 'System & About', ['update', 'version', 'memory', 'energy']],
+];
+const PALETTE_SKIP = new Set(['command-palette']);
+
+function paletteItems(w) {
+  const commands = [];
+  for (const group of SHORTCUT_GROUPS) {
+    for (const item of group.items) {
+      if (PALETTE_SKIP.has(item.id)) continue;
+      commands.push({ kind: 'command', id: item.id, title: item.label, sub: group.category, keywords: item.keywords || [], acc: getShortcutAccelerator(item.id, item.defaultAcc) || '' });
+    }
+  }
+  for (const [id, title, keywords] of PALETTE_SETTINGS) commands.push({ kind: 'settings', id, title: `Settings: ${title}`, sub: 'Settings', keywords });
+  const tabs = [];
+  for (const t of allTabs()) {
+    if (t.w.private !== w.private || t.wc.isDestroyed() || (t.w === w && t.id === w.activeId)) continue;
+    // restored tabs that haven't loaded yet keep their page in tab.pending
+    const entry = t.pending && t.pending.entries ? t.pending.entries[t.pending.index] || {} : null;
+    const url = entry ? entry.url || '' : t.wc.getURL();
+    const title = (entry ? entry.title : t.wc.getTitle()) || displayUrl(url);
+    if (!title) continue;
+    tabs.push({ kind: 'tab', id: t.id, title, sub: displayUrl(url), icon: t.favicon || '' });
+  }
+  const marks = w.private ? [] : bookmarks.all().slice(0, 2000).map((b) => ({ kind: 'bookmark', id: b.url, title: b.title || displayUrl(b.url), sub: displayUrl(b.url), icon: b.icon || '' }));
+  const later = w.private ? [] : laterList().filter((x) => !x.read).map((x) => ({ kind: 'later', id: x.id, title: x.title || displayUrl(x.url), sub: displayUrl(x.url), icon: x.icon || '' }));
+  return { commands, tabs, bookmarks: marks, later, mac: isMac };
+}
+
+function paletteHistory(w, text) {
+  if (w.private || !text || String(text).trim().length < 2) return [];
+  return historyDb.pagesMatching(String(text).trim().slice(0, 200), 8).map((p) => ({ kind: 'history', id: p.url, title: p.title || displayUrl(p.url), sub: displayUrl(p.url) }));
+}
+
+function runPaletteItem(w, kind, id, text) {
+  if (kind === 'command') return runShortcutAction(String(id), w);
+  if (kind === 'settings') return openSettingsSection(w, String(id));
+  if (kind === 'tab') return switchToTab(w, Number(id));
+  if (kind === 'later') return openSavedForLater(w, String(id));
+  if (kind === 'bookmark' || kind === 'history') return isWeb(String(id)) && openBookmarkUrl(w, String(id));
+  if (kind === 'search') {
+    // the typed text: an address or a search, like the address bar
+    const url = resolveInput(String(text || ''));
+    if (url && !isInternalScheme(url)) openBookmarkUrl(w, url);
+  }
+}
+
 // ---------------------------------------------------------------- clear browsing data
 
 const CLEAR_RANGES = { hour: 3600e3, day: 86400e3, week: 7 * 86400e3, month: 28 * 86400e3, all: Infinity };
@@ -5877,6 +5945,9 @@ function setupIpc() {
   handle('history:import', fromInternal, (_tab, source) => importHistory(String(source)));
   handle('bm:export', fromInternal, (tab) => exportBookmarks(tab.w));
   handle('bm:star', fromChrome, (w) => starPage(w));
+  handle('palette:items', fromChrome, (w) => paletteItems(w));
+  handle('palette:history', fromChrome, (w, text) => paletteHistory(w, text));
+  handle('palette:run', fromChrome, (w, kind, id, text) => runPaletteItem(w, String(kind), id, text));
   handle('later:toggle', fromChrome, (w) => toggleSaveForLater(w));
   handle('later:list', fromChrome, () => laterSummary());
   handle('later:open', fromChrome, (w, id, where) => openSavedForLater(w, String(id), where));
@@ -6017,6 +6088,7 @@ const SHORTCUT_GROUPS = [
     items: [
       { id: 'settings', label: 'Settings', defaultAcc: 'CmdOrCtrl+,', keywords: ['preferences', 'options', 'configure'] },
       { id: 'shortcuts-page', label: 'Keyboard Shortcuts', defaultAcc: 'CmdOrCtrl+/', keywords: ['hotkeys', 'keybindings', 'keys'] },
+      { id: 'command-palette', label: 'Command Palette', defaultAcc: 'CmdOrCtrl+K', keywords: ['commands', 'actions', 'search everything', 'quick open'] },
     ],
   },
   {
@@ -6433,9 +6505,13 @@ function runShortcutAction(id, targetWin = null) {
       return openClearBrowsingData(w);
     case 'bookmark':
       return starPage(w);
+    case 'command-palette':
+      w.chromeView.webContents.focus();
+      return w.chromeView.webContents.send('palette:show');
     case 'save-later':
       return toggleSaveForLater(w);
     case 'show-later':
+      w.chromeView.webContents.focus();
       return w.chromeView.webContents.send('later:show');
     case 'bookmark-all':
       return bookmarkAllTabs(w);
@@ -6619,6 +6695,8 @@ function buildMenu() {
     {
       label: 'View',
       submenu: [
+        { label: 'Command Palette…', accelerator: acc('command-palette', 'CmdOrCtrl+K'), click: act('command-palette') },
+        { type: 'separator' },
         { label: 'Stop', accelerator: acc('stop', isMac ? 'Cmd+.' : 'Esc'), click: act('stop') },
         { label: 'Reload', accelerator: acc('reload', 'CmdOrCtrl+R'), click: act('reload') },
         { label: 'Hard Reload', accelerator: acc('hard-reload', 'CmdOrCtrl+Shift+R'), click: act('hard-reload') },

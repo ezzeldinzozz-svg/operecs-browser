@@ -132,6 +132,17 @@
       </div>
     </div>
   </div>
+  <div id="palette" hidden>
+    <div class="pal-box" role="dialog" aria-label="Command palette">
+      <div class="pal-search">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+        <input id="pal-input" type="text" spellcheck="false" autocomplete="off" placeholder="Type a command, or search tabs, bookmarks and history" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-autocomplete="list">
+        <kbd class="pal-esc">esc</kbd>
+      </div>
+      <div id="pal-list" role="listbox" aria-label="Results"></div>
+      <div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>↵</kbd> open</span><span><kbd>esc</kbd> close</span></div>
+    </div>
+  </div>
   <div id="dialog" hidden>
     <div class="dlg-box" role="alertdialog" aria-modal="true" aria-labelledby="dlg-message" aria-describedby="dlg-detail">
       <div class="dlg-badge" id="dlg-badge" aria-hidden="true"></div>
