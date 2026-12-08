@@ -48,6 +48,7 @@ const agent = require('./agent');
 const adblock = require('./adblock');
 const badware = require('./badware');
 const devices = require('./lib/devices');
+const { importSources, importBookmarks, importHistory } = require('./lib/importer');
 const i18n = require('./i18n');
 const historyDb = require('./history-db');
 const bookmarks = require('./bookmarks');
@@ -163,6 +164,7 @@ Object.defineProperties(M, {
   readerArticles: { get: () => readerArticles },
   readerPrefs: { get: () => readerPrefs },
   rebuildMenuSoon: { get: () => rebuildMenuSoon },
+  HISTORY_IMPORT_LIMIT: { get: () => HISTORY_IMPORT_LIMIT },
   recentMenuItems: { get: () => recentMenuItems },
   reloadTab: { get: () => reloadTab },
   removeSavedForLater: { get: () => removeSavedForLater },
@@ -265,7 +267,7 @@ const PRELOAD = path.join(__dirname, 'gen', 'preload.js'); // bundled from prelo
 // The browser's own pages live at browser://<name>/ and are served from pages/<name>.html.
 // The toolbar is browser://ui/. Only these origins may call the privileged IPC API.
 const SCHEME = 'browser';
-const INTERNAL = new Set(['newtab', 'history', 'bookmarks', 'downloads', 'settings', 'error', 'welcome', 'privacy', 'extensions', 'shortcuts', 'licenses', 'tasks', 'reader', 'whatsnew']);
+const INTERNAL = new Set(['newtab', 'history', 'bookmarks', 'downloads', 'settings', 'error', 'welcome', 'privacy', 'extensions', 'shortcuts', 'licenses', 'tasks', 'reader', 'whatsnew', 'import']);
 const UI_URL = `${SCHEME}://ui/`;
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -1046,10 +1048,11 @@ function layout(w) {
     }
     if (t.device && visible && inset) {
       // device mode (lib/devices.js): the view is the device's screen, centered in the page card
-      const { rect, radius } = devices.layoutDevice(t, box);
+      const { rect, radius } = devices.layoutDevice(t, box, w);
       t.view.setBounds(rect);
       t.view.setBorderRadius(radius);
     } else {
+      devices.hideMirrors(t);
       t.view.setBounds(box);
       t.view.setBorderRadius(inset ? PAGE_RADIUS : 0);
     }
@@ -1059,7 +1062,10 @@ function layout(w) {
   }
   if (!w.overlay && top > 0) {
     for (const t of w.tabs) {
-      if (t.id === w.activeId || (splitTab && t.id === splitTab.id)) w.win.contentView.addChildView(t.view);
+      if (t.id === w.activeId || (splitTab && t.id === splitTab.id)) {
+        w.win.contentView.addChildView(t.view);
+        for (const v of devices.mirrorViews(t)) w.win.contentView.addChildView(v); // side-by-side devices
+      }
     }
     if (w.statusView && w.statusText) w.win.contentView.addChildView(w.statusView);
     if (w.autofillView && w.autofillView.getVisible()) w.win.contentView.addChildView(w.autofillView);
@@ -2764,90 +2770,6 @@ function setBookmarksBar(show) {
     sendTabs(w);
   });
   buildMenu();
-}
-
-// Chrome-family browsers keep bookmarks in a JSON file in their profile folder.
-function importSources() {
-  const home = app.getPath('home');
-  const base = isMac
-    ? path.join(home, 'Library', 'Application Support')
-    : process.platform === 'win32'
-      ? process.env.LOCALAPPDATA || path.join(home, 'AppData', 'Local')
-      : path.join(home, '.config');
-  const userData = process.platform === 'win32' ? 'User Data' : '';
-  const candidates = isMac
-    ? [
-        ['Google Chrome', 'Google/Chrome'],
-        ['Brave', 'BraveSoftware/Brave-Browser'],
-        ['Microsoft Edge', 'Microsoft Edge'],
-        ['Vivaldi', 'Vivaldi'],
-        ['Arc', 'Arc/User Data'],
-      ]
-    : process.platform === 'win32'
-      ? [
-          ['Google Chrome', 'Google/Chrome'],
-          ['Brave', 'BraveSoftware/Brave-Browser'],
-          ['Microsoft Edge', 'Microsoft/Edge'],
-          ['Vivaldi', 'Vivaldi'],
-        ]
-      : [
-          ['Google Chrome', 'google-chrome'],
-          ['Chromium', 'chromium'],
-          ['Brave', 'BraveSoftware/Brave-Browser'],
-          ['Microsoft Edge', 'microsoft-edge'],
-          ['Vivaldi', 'vivaldi'],
-        ];
-  return candidates
-    .map(([name, dir]) => ({ name, file: path.join(base, dir, userData, 'Default', 'Bookmarks') }))
-    .filter((c) => fs.existsSync(c.file));
-}
-
-async function importBookmarks(w, source) {
-  if (source === 'html') {
-    const { canceled, filePaths } = await dialog.showOpenDialog(w.win, {
-      title: 'Import bookmarks from an HTML file',
-      filters: [{ name: 'Bookmarks HTML', extensions: ['html', 'htm'] }],
-      properties: ['openFile'],
-    });
-    if (canceled || !filePaths[0]) return null;
-    const html = await fs.promises.readFile(filePaths[0], 'utf8');
-    return { count: bookmarks.importHtml(html, `Imported from ${path.basename(filePaths[0])}`), from: path.basename(filePaths[0]) };
-  }
-  const src = importSources().find((c) => c.name === source);
-  if (!src) return null;
-  const json = JSON.parse(await fs.promises.readFile(src.file, 'utf8'));
-  return { count: bookmarks.importChromeJson(json, `Imported from ${src.name}`), from: src.name };
-}
-
-// History from a Chromium-based browser: its `History` SQLite file next to `Bookmarks`. The
-// browser keeps it locked while running, so we read a copy. Chrome stores times as
-// microseconds since 1601-01-01.
-const CHROME_EPOCH_OFFSET_MS = 11644473600000;
-async function importHistory(source) {
-  const src = importSources().find((c) => c.name === source);
-  if (!src) return null;
-  const file = path.join(path.dirname(src.file), 'History');
-  if (!fs.existsSync(file)) return { count: 0, from: src.name };
-  const copy = path.join(app.getPath('temp'), `operecs-history-import-${Date.now()}.sqlite`);
-  await fs.promises.copyFile(file, copy);
-  let rows = [];
-  try {
-    const { DatabaseSync } = require('node:sqlite');
-    const db = new DatabaseSync(copy, { readOnly: true });
-    rows = db
-      .prepare(
-        // visit_time is too large for a JS number; convert to Unix milliseconds in SQL
-        `SELECT u.url AS url, u.title AS title, (v.visit_time / 1000) - ${CHROME_EPOCH_OFFSET_MS} AS time FROM visits v JOIN urls u ON v.url = u.id
-         WHERE u.url LIKE 'http%' ORDER BY v.visit_time DESC LIMIT ${HISTORY_IMPORT_LIMIT}`,
-      )
-      .all();
-    db.close();
-  } finally {
-    fs.promises.rm(copy, { force: true }).catch(() => {});
-  }
-  const count = historyDb.importVisits(rows.filter((r) => isWeb(r.url)).map((r) => ({ url: r.url, title: r.title || r.url, time: Number(r.time) })));
-  rebuildMenuSoon();
-  return { count, from: src.name };
 }
 
 // Everything worth keeping, as plain files: bookmarks (HTML, importable anywhere) and history,

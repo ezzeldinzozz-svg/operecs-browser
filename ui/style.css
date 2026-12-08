@@ -873,6 +873,27 @@ body.bmbar-hover-mode.bmbar-hovered #bmbar {
 .devicebar button:hover { color: var(--fg); background: var(--surface-hover); }
 .devicebar .dev-rotate[aria-pressed="true"] { color: var(--violet-text); border-color: var(--violet-line); }
 .devicebar .ico { width: 15px; height: 15px; }
+.devicebar .dev-sync[aria-pressed="true"] { color: var(--violet-text); border-color: var(--violet-line); }
+.devicebar .dev-sync[hidden] { display: none; }
+.devicebar button:disabled { opacity: 0.4; }
+/* side by side: a caption above each device */
+.devicecap {
+  position: fixed; height: 30px; display: flex; align-items: center; gap: 6px; padding-bottom: 6px;
+  pointer-events: none; font-size: 12px; color: var(--fg-dim); white-space: nowrap; overflow: hidden;
+}
+.devicecap > * { pointer-events: auto; }
+.devicecap select {
+  min-width: 0; max-width: 160px; height: 24px; padding: 0 22px 0 8px; border: 1px solid var(--capsule-line);
+  border-radius: 999px; background: var(--capsule); color: var(--fg); font: inherit; font-size: 12px;
+}
+.devicecap .dev-cap-name { color: var(--fg); overflow: hidden; text-overflow: ellipsis; }
+.devicecap .dev-cap-size { font-family: var(--mono); font-size: 11px; color: var(--quiet); overflow: hidden; text-overflow: ellipsis; }
+.devicecap button {
+  display: grid; place-items: center; flex: none; width: 24px; height: 24px; margin-left: auto; border: none;
+  border-radius: 999px; background: transparent; color: var(--fg-dim); cursor: default;
+}
+.devicecap button:hover { color: var(--fg); background: var(--surface-hover); }
+.devicecap .ico { width: 13px; height: 13px; }
 
 /* ---------------------------------------------------------------- compact mode & vertical tabs */
 

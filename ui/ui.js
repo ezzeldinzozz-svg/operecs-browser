@@ -155,9 +155,8 @@ function renderPageFrames(frames) {
     el.style.width = `${f.width}px`;
     el.style.height = `${f.height}px`;
     container.append(el);
-    if (f.device) {
-      // a hairline ring around the device's screen (the page view sits inside it)
-      const d = f.device;
+    // a hairline ring around each device's screen (the page views sit inside them)
+    for (const d of f.device ? f.device.panes : []) {
       const ring = document.createElement('div');
       ring.className = 'device-ring ' + d.kind;
       ring.style.left = `${d.rect.x - 1}px`;
@@ -174,10 +173,33 @@ function renderPageFrames(frames) {
 // focused size field isn't rebuilt under the cursor
 let deviceList = null;
 const deviceBars = new Map(); // tabId -> element
+const deviceCaps = new Map(); // `${tabId}:${index}` -> caption above a device shown side by side
 async function renderDeviceBars(list) {
   if (list.length && !deviceList) deviceList = await api.deviceList();
   const keep = new Set(list.map((f) => f.tabId));
   for (const [id, el] of deviceBars) if (!keep.has(id)) { el.remove(); deviceBars.delete(id); }
+  const keepCaps = new Set();
+  for (const f of list) {
+    const panes = f.device.panes.length > 1 ? f.device.panes : [];
+    panes.forEach((p, i) => {
+      const key = `${f.tabId}:${i}`;
+      keepCaps.add(key);
+      let cap = deviceCaps.get(key);
+      if (!cap) {
+        cap = buildDeviceCaption(f.tabId, i);
+        deviceCaps.set(key, cap);
+        $('devicebars').append(cap);
+      }
+      cap.style.left = `${p.rect.x}px`;
+      cap.style.top = `${p.rect.y - 30}px`;
+      cap.style.width = `${p.rect.width}px`;
+      const sel = cap.querySelector('select');
+      if (sel) sel.value = p.id;
+      else cap.querySelector('.dev-cap-name').textContent = p.name;
+      cap.querySelector('.dev-cap-size').textContent = `${p.width}×${p.height}`;
+    });
+  }
+  for (const [key, el] of deviceCaps) if (!keepCaps.has(key)) { el.remove(); deviceCaps.delete(key); }
   for (const f of list) {
     let bar = deviceBars.get(f.tabId);
     if (!bar) {
@@ -195,15 +217,15 @@ async function renderDeviceBars(list) {
     if (document.activeElement !== hIn) hIn.value = d.height;
     bar.querySelector('.dev-zoom').textContent = d.zoom < 100 ? `${d.zoom}%` : '';
     bar.querySelector('.dev-rotate').setAttribute('aria-pressed', String(d.rotated));
+    bar.querySelector('.dev-add').disabled = !d.canAdd;
+    const sync = bar.querySelector('.dev-sync');
+    sync.hidden = d.panes.length < 2;
+    sync.setAttribute('aria-pressed', String(d.sync));
   }
 }
 
-function buildDeviceBar(tabId) {
-  const bar = document.createElement('div');
-  bar.className = 'devicebar';
-  bar.setAttribute('role', 'toolbar');
-  bar.setAttribute('aria-label', 'Device mode');
-  const set = (spec) => api.setDevice(tabId, spec);
+// Device picker, grouped by kind.
+function deviceSelect() {
   const select = document.createElement('select');
   select.title = 'Device';
   const groups = { phone: 'Phones', tablet: 'Tablets', responsive: 'Other' };
@@ -218,6 +240,48 @@ function buildDeviceBar(tabId) {
     }
     select.append(og);
   }
+  return select;
+}
+
+const deviceButton = (cls, title, path, onClick) => {
+  const b = document.createElement('button');
+  b.className = cls;
+  b.title = title;
+  b.setAttribute('aria-label', title);
+  b.innerHTML = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
+  b.addEventListener('click', onClick);
+  return b;
+};
+const ICON_CLOSE = '<path d="M6 6l12 12M18 6L6 18"/>';
+
+// Caption above one of the devices shown side by side: the tab's own (index 0) is changed from the
+// bar; the others get a picker and a remove button.
+function buildDeviceCaption(tabId, index) {
+  const cap = document.createElement('div');
+  cap.className = 'devicecap';
+  if (index === 0) {
+    const name = document.createElement('span');
+    name.className = 'dev-cap-name';
+    cap.append(name);
+  } else {
+    const select = deviceSelect();
+    select.addEventListener('change', () => api.setDevice(tabId, { mirror: index - 1, id: select.value }));
+    cap.append(select);
+  }
+  const size = document.createElement('span');
+  size.className = 'dev-cap-size';
+  cap.append(size);
+  if (index > 0) cap.append(deviceButton('dev-cap-close', 'Remove this device', ICON_CLOSE, () => api.setDevice(tabId, { mirror: index - 1, remove: true })));
+  return cap;
+}
+
+function buildDeviceBar(tabId) {
+  const bar = document.createElement('div');
+  bar.className = 'devicebar';
+  bar.setAttribute('role', 'toolbar');
+  bar.setAttribute('aria-label', 'Device mode');
+  const set = (spec) => api.setDevice(tabId, spec);
+  const select = deviceSelect();
   select.addEventListener('change', () => set({ id: select.value }));
   const size = document.createElement('span');
   size.className = 'dev-size';
@@ -247,18 +311,12 @@ function buildDeviceBar(tabId) {
   const zoom = document.createElement('span');
   zoom.className = 'dev-zoom';
   zoom.title = 'Scaled down to fit the window';
-  const btn = (cls, title, path, onClick) => {
-    const b = document.createElement('button');
-    b.className = cls;
-    b.title = title;
-    b.setAttribute('aria-label', title);
-    b.innerHTML = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
-    b.addEventListener('click', onClick);
-    return b;
-  };
+  const btn = deviceButton;
   const rotate = btn('dev-rotate', 'Rotate', '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 9a9 9 0 0 1 4-5M21 15a9 9 0 0 1-4 5"/>', () => set({ rotate: true }));
-  const close = btn('dev-close', 'Exit device mode (⇧⌘M)', '<path d="M6 6l12 12M18 6L6 18"/>', () => set(null));
-  bar.append(select, size, zoom, rotate, close);
+  const add = btn('dev-add', 'Add a device side by side', '<rect x="3" y="6" width="8" height="14" rx="1.5"/><path d="M17 9v8M13 13h8"/>', () => set({ add: true }));
+  const sync = btn('dev-sync', 'Mirror scrolling, clicks and typing', '<path d="M4 8h13l-3-3M20 16H7l3 3"/>', () => set({ sync: sync.getAttribute('aria-pressed') !== 'true' }));
+  const close = btn('dev-close', 'Exit device mode (⇧⌘M)', ICON_CLOSE, () => set(null));
+  bar.append(select, size, zoom, rotate, add, sync, close);
   return bar;
 }
 if (api.onPageFrames) api.onPageFrames(renderPageFrames);

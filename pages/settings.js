@@ -993,6 +993,9 @@ document.getElementById('proxy-pac').addEventListener('submit', async (e) => {
   proxySaved();
 });
 
+document.getElementById('import-browser').addEventListener('click', () => {
+  location.href = 'browser://import/';
+});
 document.getElementById('export-all').addEventListener('click', async () => {
   const dir = await browserAPI.exportAllData();
   document.getElementById('export-result').textContent = dir ? `Saved to ${dir}` : '';

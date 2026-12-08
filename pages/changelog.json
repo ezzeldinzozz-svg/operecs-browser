@@ -13,6 +13,8 @@
     "Device mode: see any page as it looks on an iPhone, Pixel, Galaxy or iPad (View → Device Mode, ⇧⌘M, or the optional toolbar button). The page gets the device’s screen size, sharpness, touch input and browser identity; rotate it or type any size",
     "The collapsed vertical tabs sidebar is slimmer",
     "Welcome: importing from another browser on this computer brings its history along with its bookmarks",
+    "Import from Chrome, Arc, Brave, Edge, Vivaldi, Firefox or Safari: bookmarks, history and sign-ins (so you stay logged in to your sites). Find it on Welcome, in File → Import from Another Browser, or in Settings. Everything is read from this computer; nothing is sent anywhere",
+    "Device mode: show up to four devices side by side (the + button in the device bar). Scrolling, taps and typing in one are repeated in the others, and they all follow the page you open",
     "Fixed: Install Site as App and right-clicking the empty tab strip did nothing"
   ],
   "0.23.0": [

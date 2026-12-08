@@ -23,6 +23,13 @@ Besides the websites you visit, Operecs itself contacts:
 
 These requests include your IP address and a standard browser user agent, like any web request.
 
+## Importing from another browser
+
+Importing reads the other browser's files on this computer (bookmarks, history and, if you tick
+Sign-ins, its cookies) and copies them into Operecs. Nothing is sent anywhere. On a Mac, reading a
+Chromium browser's sign-ins asks macOS for that browser's "Safe Storage" key in your keychain, and
+reading Safari needs Full Disk Access; both are your choice and only used for the import.
+
 ## Private windows
 
 Private windows keep cookies, site data, history, permissions and the download list in memory

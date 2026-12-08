@@ -126,8 +126,8 @@ first, because most of the rest sits on it.
 - [x] Send a tab to another device (tab or page right-click → Send to Device; 2026-12-08)
 - [ ] Sync on phones
 - [x] Mobile view: see a page as it looks on a phone or tablet (device sizes, touch, user agent, rotate) — Device Mode, 2026-12-08
-- [ ] Several devices side by side with mirrored scrolling and clicks (Polypane/Responsively; see `research/browser-study-2026-12.md`)
-- [ ] Import from Arc (it shuts down December 2026) and from Safari/Firefox without exporting a file first; sign-ins (cookies) from Chromium browsers
+- [x] Several devices side by side with mirrored scrolling, clicks and typing (device bar → +, up to four; 2026-12-08)
+- [x] Import bookmarks, history and sign-ins (cookies) from Chrome/Arc/Brave/Edge/Vivaldi, Firefox and Safari without exporting a file first (browser://import; 2026-12-08). Arc's spaces and pinned tabs aren't imported yet
 
 **8. Website**
 - [x] A landing page (`website/`, 2026-11-01): hero with download buttons, the browser window drawn in HTML, numbered feature panels, privacy, shortcuts, closing download section
@@ -167,9 +167,9 @@ bookmarks, open tabs and (opt-in) the search engine, keyword search and custom e
 page, zoom, reader mode, form resubmit warning, "Leave site?" on closing tabs, session restore,
 reopen closed tabs, History menu with recently closed / visited.
 
-**Bookmarks, history, downloads:** bookmarks bar and manager with folders, import from Chrome-family
-browsers and HTML, export; history grouped by day with search, import from Chrome/Brave/Edge/Vivaldi/
-Arc; downloads panel and page, insecure-download blocking, "download multiple files" prompt; export
+**Bookmarks, history, downloads:** bookmarks bar and manager with folders, import of bookmarks, history and
+sign-ins from Chrome/Arc/Brave/Edge/Vivaldi, Firefox and Safari (browser://import) or an HTML file, export;
+history grouped by day with search; downloads panel and page, insecure-download blocking, "download multiple files" prompt; export
 all data.
 
 **Privacy & security:** ad and tracker blocking with a details popup, third-party cookie blocking,

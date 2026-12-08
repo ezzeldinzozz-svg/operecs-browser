@@ -153,6 +153,19 @@ button.more { margin-top: 16px; }
 .card .check { margin: 10px 0; }
 .card select { margin: 6px 0 0; }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* import from another browser (import-ui.js: browser://import and Welcome) */
+.import-list { display: flex; flex-direction: column; margin-top: 10px; }
+.import-row { padding: 12px 0; border-top: 1px solid var(--border); }
+.import-row:first-child { border-top: none; }
+.import-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.import-name { min-width: 130px; font-weight: 500; }
+.import-parts { display: flex; gap: 16px; flex: 1; flex-wrap: wrap; }
+.import-parts .check, .card .import-parts .check { margin: 0; }
+.import-parts.hint { margin: 0; }
+.import-note, .import-result { margin: 6px 0 0; font-size: 13px; }
+.import-result:empty { display: none; }
+.import-access { margin-top: 8px; }
 button.big { height: 44px; padding: 0 26px; font-size: 15px; margin-top: 10px; }
 
 /* ---- settings */
