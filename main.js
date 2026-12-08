@@ -46,6 +46,7 @@ const updater = require('./updater');
 const sync = require('./sync');
 const agent = require('./agent');
 const adblock = require('./adblock');
+const badware = require('./badware');
 const i18n = require('./i18n');
 const historyDb = require('./history-db');
 const bookmarks = require('./bookmarks');
@@ -214,6 +215,7 @@ function defaultSettings() {
     gpc: true, // Global Privacy Control: Sec-GPC header + navigator.globalPrivacyControl
     autoplay: 'block-audible', // 'block-audible' (until the user interacts) | 'allow'
     httpsOnly: true, // try https:// for http:// sites; warn before using http
+    dangerWarnings: true, // warn before opening known phishing and malware sites (badware.js)
     memorySaver: true, // put background tabs to sleep
     memorySaverMinutes: 30,
     languages: [], // preferred website languages (Accept-Language); empty = the system's
@@ -1750,6 +1752,12 @@ function createTab(w, url, { background = false, after = null, history = null, l
       // the form (fields usually keep what was typed)
       tab.heldForm = null;
       if (tab.wc.getURL() === failedUrl && tab.wc.navigationHistory.canGoBack()) tab.wc.navigationHistory.goBack();
+      return;
+    }
+    const danger = tab.dangerous;
+    tab.dangerous = null;
+    if (danger && code === -20 /* ERR_BLOCKED_BY_CLIENT: stopped by checkDangerous */) {
+      wc.loadURL(internalURL('error', { url: danger.url, desc: `dangerous-${danger.kind}` })).catch(() => {});
       return;
     }
     const upgrade = tab.httpsUpgrade;
@@ -3576,6 +3584,30 @@ async function reloadTab(tab, { ignoreCache = false } = {}) {
       extraHeaders: post.contentType ? `Content-Type: ${post.contentType}` : undefined,
     })
     .catch(() => {});
+}
+
+// Known phishing and malware sites (badware.js lists): a page or frame from one is stopped; for
+// a page, did-fail-load then shows the warning (browser://error?desc=dangerous-…), from which
+// "Continue anyway" allows that host until Operecs restarts.
+const dangerExceptions = new Set();
+function checkDangerous(details) {
+  if (!store.data.settings.dangerWarnings) return null;
+  const type = details.resourceType;
+  if (type !== 'mainFrame' && type !== 'subFrame') return null;
+  const kind = badware.check(details.url);
+  if (!kind) return null;
+  let host;
+  try {
+    host = new URL(details.url).host;
+  } catch {
+    return null;
+  }
+  if (dangerExceptions.has(host)) return null;
+  if (type === 'mainFrame') {
+    const tab = allTabs().find((t) => !t.wc.isDestroyed() && t.wc.id === details.webContentsId);
+    if (tab) tab.dangerous = { url: details.url, kind };
+  }
+  return { cancel: true };
 }
 
 function upgradeToHttps(details) {
@@ -5516,6 +5548,7 @@ function setupIpc() {
         'confirmClose',
         'gpc',
         'httpsOnly',
+        'dangerWarnings',
         'memorySaver',
         'spellcheck',
         'searchSuggestions',
@@ -5667,6 +5700,11 @@ function setupIpc() {
   handle('tasks:end', fromInternal, (_tab, pid) => {
     const target = allTabs().find((t) => !t.wc.isDestroyed() && t.wc.getOSProcessId() === pid);
     if (target) target.wc.forcefullyCrashRenderer(); // the tab shows "This page crashed" with Reload
+  });
+  handle('danger:allow', fromInternal, (tab, url) => {
+    if (!/^https?:\/\//i.test(url) || !badware.check(url)) return;
+    dangerExceptions.add(new URL(url).host);
+    tab.wc.loadURL(url).catch(() => {});
   });
   handle('https:allow', fromInternal, (tab, url) => {
     if (!/^http:\/\//i.test(url)) return;
@@ -6901,6 +6939,7 @@ app.whenReady().then(() => {
   for (const d of store.data.downloads) if (d.state === 'progressing') d.state = 'interrupted';
   nextDownloadId = store.data.downloads.reduce((max, d) => Math.max(max, d.id), 0) + 1;
 
+  badware.init({ cacheFile: path.join(app.getPath('userData'), 'dangerous-sites.json'), enabled: () => store.data.settings.dangerWarnings !== false });
   adblock.init({
     cacheFile: path.join(app.getPath('userData'), 'adblock-engine.bin'),
     shouldBlock,
@@ -6908,7 +6947,7 @@ app.whenReady().then(() => {
     beforeRequest: (details) => {
       rememberMainFrameRequest(details);
       noteMixedContent(details);
-      return checkInsecureForm(details) || upgradeToHttps(details) || stripTrackingParams(details);
+      return checkDangerous(details) || checkInsecureForm(details) || upgradeToHttps(details) || stripTrackingParams(details);
     },
   });
   applyDns();

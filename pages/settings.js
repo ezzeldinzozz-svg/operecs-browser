@@ -278,6 +278,7 @@ async function loadSettings() {
   document.getElementById('gpc').checked = s.gpc;
   document.getElementById('search-suggestions').checked = s.searchSuggestions;
   document.getElementById('https-only').checked = s.httpsOnly;
+  document.getElementById('danger-warnings').checked = s.dangerWarnings !== false;
   document.getElementById('memory-saver').checked = s.memorySaver;
   document.getElementById('memory-saver-minutes').value = String(s.memorySaverMinutes);
   document.getElementById('languages').value = s.languages.join(', ');
@@ -797,6 +798,7 @@ function clearSearchFilter() {
 
 // ---- HTTPS-Only, memory saver, languages
 document.getElementById('https-only').addEventListener('change', (e) => browserAPI.setSetting('httpsOnly', e.target.checked));
+document.getElementById('danger-warnings').addEventListener('change', (e) => browserAPI.setSetting('dangerWarnings', e.target.checked));
 document.getElementById('memory-saver').addEventListener('change', (e) => browserAPI.setSetting('memorySaver', e.target.checked));
 document.getElementById('memory-saver-minutes').addEventListener('change', (e) => browserAPI.setSetting('memorySaverMinutes', Number(e.target.value)));
 document.getElementById('spellcheck').addEventListener('change', (e) => browserAPI.setSetting('spellcheck', e.target.checked));

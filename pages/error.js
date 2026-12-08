@@ -4,7 +4,25 @@ const params = new URLSearchParams(location.search);
 const url = params.get('url') || '';
 const desc = params.get('desc') || '';
 
-if (desc === 'https-only') {
+const danger = /^dangerous-(phishing|malware)$/.exec(desc);
+if (danger) {
+  // a known phishing or malware site (badware.js lists, checked on this computer)
+  const phishing = danger[1] === 'phishing';
+  document.body.classList.add('danger');
+  document.title = phishing ? 'Deceptive site ahead' : 'Dangerous site ahead';
+  document.getElementById('heading').textContent = phishing ? 'Deceptive site ahead' : 'This site may harm your computer';
+  document.getElementById('detail').textContent = phishing
+    ? 'This site is on a list of known phishing pages. It may pretend to be a site you trust to steal your passwords, card details or other personal information.'
+    : 'This site is on a list of sites that spread malware. It may try to install harmful programs on your computer or trick you into downloading them.';
+  document.getElementById('retry').textContent = 'Back to safety';
+  document.getElementById('retry').classList.add('primary');
+  const go = document.getElementById('continue-http');
+  go.textContent = 'Continue anyway';
+  go.classList.add('quiet');
+  go.hidden = false;
+  go.addEventListener('click', () => browserAPI.allowDangerous(url));
+  document.getElementById('danger-source').hidden = false;
+} else if (desc === 'https-only') {
   document.title = 'Secure connection not available';
   document.getElementById('heading').textContent = "This site doesn't support a secure connection";
   document.getElementById('detail').textContent =
@@ -54,7 +72,8 @@ function showNetworkLogin() {
 document.getElementById('network-login').addEventListener('click', () => browserAPI.go('http://neverssl.com/'));
 
 document.getElementById('url').textContent = url;
-if (desc !== 'crashed' && desc !== 'https-only') document.getElementById('desc').textContent = desc;
-document.getElementById('retry').addEventListener('click', () =>
-  desc === 'https-only' || !url ? history.back() : browserAPI.go(url),
-);
+if (desc !== 'crashed' && desc !== 'https-only' && !danger) document.getElementById('desc').textContent = desc;
+document.getElementById('retry').addEventListener('click', () => {
+  if (danger) return history.length > 1 ? history.back() : browserAPI.go('browser://newtab/');
+  return desc === 'https-only' || !url ? history.back() : browserAPI.go(url);
+});

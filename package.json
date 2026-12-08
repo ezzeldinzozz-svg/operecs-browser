@@ -33,6 +33,7 @@
       "updater.js",
       "update-format.js",
       "adblock.js",
+      "badware.js",
       "bookmarks.js",
       "update-public-key.pem",
       "ui/**",

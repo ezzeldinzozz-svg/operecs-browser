@@ -252,6 +252,11 @@ h1 .wordmark { margin-inline-start: 0.14em; } /* headings are tightly tracked; k
 main.error { padding-top: 16vh; }
 main.error h1 { font-size: 30px; }
 .error-url { word-break: break-all; color: var(--dim); }
+body.danger { background-image: radial-gradient(80% 60% at 50% 0%, rgba(240, 98, 122, 0.16), transparent 70%); }
+body.danger main.error h1 { color: #f0627a; }
+body.danger main.error h1::before { content: ''; display: block; width: 44px; height: 44px; margin-bottom: 18px; border-radius: 999px; background: rgba(240, 98, 122, 0.14) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f0627a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l7.5 3v5.8c0 4.7-3.2 8.8-7.5 10.2-4.3-1.4-7.5-5.5-7.5-10.2V6z'/%3E%3Cpath d='M12 8.5v4.5M12 16.2h.01'/%3E%3C/svg%3E") center / 22px no-repeat; border: 1px solid rgba(240, 98, 122, 0.3); }
+#danger-source { margin-top: 22px; max-width: 520px; }
+main.error button.quiet { border-color: transparent; background: none; color: var(--quiet); text-decoration: underline; text-underline-offset: 3px; }
 .error-code { color: var(--quiet); font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; }
 main.welcome { max-width: 660px; }
 main.doc { line-height: 1.6; }

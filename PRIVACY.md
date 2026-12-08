@@ -12,6 +12,7 @@ Besides the websites you visit, Operecs itself contacts:
 |---|---|---|---|
 | Update check | `github.com/ezzeldinzozz-svg/operecs-browser` (GitHub Releases) | At launch and every 6 hours, or when you click Check for updates | A normal web request for the release info and, when there's an update, the update file |
 | Ad and tracker block lists | Ghostery's CDN (`cdn.ghostery.com`) | First launch, then about once a week | A normal web request for the lists |
+| Dangerous-site lists (phishing and malware) | malware-filter on GitLab Pages (`malware-filter.gitlab.io`) | First launch, then every 12 hours (unless turned off in Settings → Privacy) | A normal web request for the lists. Addresses you open are checked on this device and never sent |
 | Your search engine | The one you choose (DuckDuckGo by default) | When you search from the address bar | What you typed |
 | Search suggestions (off by default) | Your search engine's suggestion service | Only if you turn on "Show search suggestions": as you type in the address bar (not in private windows) | What you're typing, without cookies |
 | Page translation (only when you choose Translate) | Google Translate (`translate.googleapis.com`) | When you translate a page; never in private windows | The page's text, without cookies |

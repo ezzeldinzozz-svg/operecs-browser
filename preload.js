@@ -115,6 +115,7 @@ if (location.protocol === 'browser:' && window === window.top) {
     getPrivacyStats: call('newtab:stats'),
     chooseNewtabImage: call('newtab:choose-image'),
     allowHttp: call('https:allow'),
+    allowDangerous: call('danger:allow'),
     getTasks: call('data:tasks'),
     endTask: call('tasks:end'),
     hideTile: call('data:hide-tile'),
