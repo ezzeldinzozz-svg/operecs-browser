@@ -1,3 +1,7 @@
+/* (color-scheme "only light" in light mode: "Dark mode for websites" never darkens the toolbar) */
+:root { color-scheme: only light; }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark; } }
+
 /* Operecs browser chrome. Same design language as ezzeddin.work and the Operecs pages: a
    near-black canvas, hairline capsules like the site's nav, ink-white primary buttons, gray mono
    labels, violet only for focus and state, Outfit for text and Azeret Mono for small labels. */

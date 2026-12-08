@@ -250,6 +250,8 @@ async function loadSettings() {
   document.getElementById('bookmarks-bar-hover').checked = !!s.bookmarksBarHover;
   document.getElementById('bookmarks-bar-hover-wrap').hidden = s.showBookmarksBar === false;
   document.getElementById('theme').value = s.theme || 'system';
+  document.getElementById('force-dark').checked = !!s.forceDarkPages;
+  document.getElementById('force-dark-restart').hidden = !!s.forceDarkPages === !!s.forceDarkNow;
   document.getElementById('compact-mode').checked = !!s.compactMode;
   document.getElementById('compact-toolbar').checked = !!s.compactToolbar;
   document.getElementById('vertical-tabs').checked = !!s.verticalTabs;
@@ -708,6 +710,12 @@ document.getElementById('compact-toolbar').addEventListener('change', (e) =>
   browserAPI.setSetting('compactToolbar', e.target.checked),
 );
 document.getElementById('theme').addEventListener('change', (e) => browserAPI.setSetting('theme', e.target.value));
+document.getElementById('force-dark').addEventListener('change', async (e) => {
+  await browserAPI.setSetting('forceDarkPages', e.target.checked);
+  const s = await browserAPI.getSettings();
+  document.getElementById('force-dark-restart').hidden = !!s.forceDarkPages === !!s.forceDarkNow;
+});
+document.getElementById('force-dark-restart-now').addEventListener('click', () => browserAPI.relaunch());
 document.getElementById('home-page').addEventListener('change', (e) => {
   let v = e.target.value.trim();
   if (v && !/^[a-z]+:\/\//i.test(v)) v = `https://${v}`;

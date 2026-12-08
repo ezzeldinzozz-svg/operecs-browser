@@ -7,7 +7,8 @@
     "Save for later: the glasses button at the end of the address bar (or ⇧⌘L) keeps pages to read later, apart from your bookmarks. Its list shows what’s still to read; opening a page marks it read",
     "Warnings before known phishing and malware sites, using free lists (OpenPhish, PhishTank, URLhaus) checked on your computer; the addresses you open are never sent anywhere. Settings → Privacy turns them off",
     "Reopen a closed window with all its tabs: History → Reopen Closed Window (⌥⇧⌘T), or ⇧⌘T when a window was the last thing you closed. Recently Closed lists windows too",
-    "Command palette (⌘K, or View → Command Palette): one box for every command, your open tabs, bookmarks, pages saved for later, settings sections and history. Shortcuts are shown next to each command"
+    "Command palette (⌘K, or View → Command Palette): one box for every command, your open tabs, bookmarks, pages saved for later, settings sections and history. Shortcuts are shown next to each command",
+    "Dark mode for websites (Settings → Appearance): light pages are darkened automatically; sites with their own dark theme keep it"
   ],
   "0.23.0": [
     "The collapsed vertical tabs sidebar is slimmer (icons only, like Brave)",

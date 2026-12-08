@@ -27,7 +27,7 @@
   --ink: #17141f;
   --on-ink: #ffffff;
   --ink-glow: 0 10px 30px -12px rgba(110, 60, 224, 0.55);
-  color-scheme: light;
+  color-scheme: only light; /* "only": never darkened by "Dark mode for websites" */
   accent-color: #6e3ce0;
 }
 @media (prefers-color-scheme: dark) {

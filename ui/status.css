@@ -1,7 +1,7 @@
 @font-face { font-family: 'Outfit'; font-weight: 100 900; src: url('fonts/outfit.woff2') format('woff2-variations'); }
-:root { --bg: rgba(255, 255, 255, 0.96); --fg: #3d3a45; --border: rgba(30, 16, 60, 0.14); }
+:root { color-scheme: only light; --bg: rgba(255, 255, 255, 0.96); --fg: #3d3a45; --border: rgba(30, 16, 60, 0.14); }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: rgba(22, 19, 29, 0.96); --fg: #d9d5e2; --border: rgba(168, 126, 255, 0.28); }
+  :root { color-scheme: dark; --bg: rgba(22, 19, 29, 0.96); --fg: #d9d5e2; --border: rgba(168, 126, 255, 0.28); }
 }
 html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
 #status {

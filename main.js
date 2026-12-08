@@ -216,6 +216,7 @@ function defaultSettings() {
     autoplay: 'block-audible', // 'block-audible' (until the user interacts) | 'allow'
     httpsOnly: true, // try https:// for http:// sites; warn before using http
     dangerWarnings: true, // warn before opening known phishing and malware sites (badware.js)
+    forceDarkPages: false, // Chromium's automatic dark mode for light websites (after a restart)
     memorySaver: true, // put background tabs to sleep
     memorySaverMinutes: 30,
     languages: [], // preferred website languages (Accept-Language); empty = the system's
@@ -5602,6 +5603,7 @@ function setupIpc() {
     searchEngineName: searchEngine().name,
     thirdPartyCookiesBlockedNow: thirdPartyCookiesBlocked,
     crashReportsNow: crashReportsOn,
+    forceDarkNow: forceDarkPages,
     crashReportsAvailable: !!SENTRY_DSN,
     startupMode: startupMode(),
     downloadDirShown: downloadDir(),
@@ -5652,6 +5654,7 @@ function setupIpc() {
         'askDownloadLocation',
         'blockThirdPartyCookies',
         'crashReports',
+        'forceDarkPages',
         'agentAccess',
         'agentReadTabs',
         'showHomeButton',
@@ -6943,6 +6946,12 @@ function readEarlySettings() {
 // on by default like Safari and Brave. Embedded sites can still ask via the Storage Access API.
 const thirdPartyCookiesBlocked = readEarlySettings().blockThirdPartyCookies !== false;
 if (thirdPartyCookiesBlocked) app.commandLine.appendSwitch('test-third-party-cookie-phaseout');
+
+// Dark mode for websites (Settings → Appearance, off by default; applies after a restart):
+// Chromium's own automatic darkening of light pages. Pages that already have a dark theme are
+// left alone, and Operecs' own pages and toolbar opt out (color-scheme: only light).
+const forceDarkPages = readEarlySettings().forceDarkPages === true;
+if (forceDarkPages) app.commandLine.appendSwitch('enable-features', 'WebContentsForceDark');
 
 // Crash reports: opt-in (Settings → Privacy, off by default; applies after a restart), installed
 // copies only. Crashes and uncaught errors in Operecs itself go to Sentry. Sentry gets no hook
