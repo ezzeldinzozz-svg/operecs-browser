@@ -5,7 +5,8 @@
     "Security: the browser engine is updated with the latest fixes (Electron 44.11.6)",
     "Questions like \"Close 5 tabs?\", \"Leave site?\" and \"Resubmit the form?\" now appear in Operecs’ own design inside the window instead of a system alert (Enter answers, Esc cancels)",
     "Save for later: the glasses button at the end of the address bar (or ⇧⌘L) keeps pages to read later, apart from your bookmarks. Its list shows what’s still to read; opening a page marks it read",
-    "Warnings before known phishing and malware sites, using free lists (OpenPhish, PhishTank, URLhaus) checked on your computer; the addresses you open are never sent anywhere. Settings → Privacy turns them off"
+    "Warnings before known phishing and malware sites, using free lists (OpenPhish, PhishTank, URLhaus) checked on your computer; the addresses you open are never sent anywhere. Settings → Privacy turns them off",
+    "Reopen a closed window with all its tabs: History → Reopen Closed Window (⌥⇧⌘T), or ⇧⌘T when a window was the last thing you closed. Recently Closed lists windows too"
   ],
   "0.23.0": [
     "The collapsed vertical tabs sidebar is slimmer (icons only, like Brave)",

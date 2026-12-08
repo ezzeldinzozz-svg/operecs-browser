@@ -1253,6 +1253,7 @@ async function confirmClosing(parent, message, action) {
 }
 
 function onWindowClose(w) {
+  rememberClosedWindow(w); // now, while the window can still be measured
   if (w.private || quitting || sessionFrozen) return;
   // Closing the last normal window keeps its tabs for next launch (like quitting);
   // closing one of several drops it from the saved session.
@@ -2949,32 +2950,38 @@ function tabHistory(tab) {
   return entries.length ? { entries, index, pinned: tab.pinned, groupId: tab.groupId || null, workspace: tab.workspace || 'Default' } : null;
 }
 
+// A window's tabs (with their back/forward history), size and groups, as session restore and
+// "Reopen Closed Window" bring it back; null for a window with nothing to restore.
+function windowSnapshot(w) {
+  const tabs = [];
+  let active = 0;
+  for (const t of w.tabs) {
+    const h = tabHistory(t);
+    if (!h) continue;
+    if (t.id === w.activeId) active = tabs.length;
+    tabs.push(h);
+  }
+  if (!tabs.length) return null;
+  const bounds = w.win.isMaximized() || w.win.isFullScreen() ? w.win.getNormalBounds() : w.win.getBounds();
+  return {
+    tabs,
+    active,
+    bounds,
+    maximized: w.win.isMaximized(),
+    groups: w.groups || [],
+    workspaces: w.workspaces || ['Default'],
+    activeWorkspace: w.activeWorkspace || 'Default',
+  };
+}
+
 // Saves every open normal window (private windows are never saved).
 function saveSession(exclude = null) {
   if (!store || quitting || sessionFrozen) return;
   const saved = [];
   for (const w of windows) {
     if (w.private || w === exclude || !liveWindow(w)) continue;
-    const tabs = [];
-    let active = 0;
-    for (const t of w.tabs) {
-      const h = tabHistory(t);
-      if (!h) continue;
-      if (t.id === w.activeId) active = tabs.length;
-      tabs.push(h);
-    }
-    if (tabs.length) {
-      const bounds = w.win.isMaximized() || w.win.isFullScreen() ? w.win.getNormalBounds() : w.win.getBounds();
-      saved.push({
-        tabs,
-        active,
-        bounds,
-        maximized: w.win.isMaximized(),
-        groups: w.groups || [],
-        workspaces: w.workspaces || ['Default'],
-        activeWorkspace: w.activeWorkspace || 'Default',
-      });
-    }
+    const snap = windowSnapshot(w);
+    if (snap) saved.push(snap);
   }
   store.data.session = { windows: saved };
   store.save();
@@ -3012,9 +3019,45 @@ function savedWindows() {
 
 function rememberClosedTab(w, tab, index, history = tabHistory(tab)) {
   if (!history) return;
-  w.closedTabs.push({ history, index });
+  w.closedTabs.push({ history, index, at: Date.now() });
   if (w.closedTabs.length > 25) w.closedTabs.shift();
   rebuildMenuSoon();
+}
+
+// Normal windows closed while Operecs runs (most recent last), for "Reopen Closed Window" and
+// for ⇧⌘T when a window was the last thing closed. Kept in memory only, like closed tabs.
+const closedWindows = [];
+function rememberClosedWindow(w) {
+  if (w.private || w.agent || w.app || quitting || !liveWindow(w)) return;
+  let snap;
+  try {
+    snap = windowSnapshot(w);
+  } catch {
+    return; // a window already on its way out
+  }
+  if (!snap) return;
+  const first = snap.tabs[snap.active] || snap.tabs[0];
+  const entry = first.entries[first.index] || first.entries[0];
+  closedWindows.push({ snap, at: Date.now(), title: entry.title || displayUrl(entry.url), count: snap.tabs.length });
+  if (closedWindows.length > 10) closedWindows.shift();
+  rebuildMenuSoon();
+}
+
+function reopenClosedWindow(position = closedWindows.length - 1) {
+  const [closed] = closedWindows.splice(position, 1);
+  if (!closed) return null;
+  rebuildMenuSoon();
+  const w = createWindow({ session: closed.snap });
+  saveSession();
+  return w;
+}
+
+// ⇧⌘T: whichever was closed last, this window's tab or a whole window.
+function reopenLastClosed(w) {
+  const tab = w && w.closedTabs[w.closedTabs.length - 1];
+  const win = closedWindows[closedWindows.length - 1];
+  if (win && (!tab || win.at > tab.at)) return reopenClosedWindow();
+  if (w) reopenClosedTab(w);
 }
 
 // position: index in w.closedTabs (default: the most recently closed)
@@ -5926,10 +5969,16 @@ function recentMenuItems(inWindow) {
           return { label: trimLabel(entry.title || displayUrl(entry.url) || 'Tab', 60), click: () => liveWindow(w) && reopenClosedTab(w, position) };
         })
     : [];
+  const closedWins = closedWindows
+    .map((c, position) => ({ c, position }))
+    .reverse()
+    .map(({ c, position }) => ({ label: trimLabel(`${c.title} ${c.count > 1 ? `and ${c.count - 1} more tab${c.count > 2 ? 's' : ''}` : ''}`.trim(), 60), click: () => reopenClosedWindow(position) }));
   const visited = historyDb.recentPages(10).map((h) => ({ label: trimLabel(h.title || displayUrl(h.url), 60), click: inWindow((win) => createTab(win, h.url)) }));
+  const recent = [...closed, ...(closedWins.length ? [{ type: 'separator' }, { label: 'Windows', enabled: false }, ...closedWins] : [])];
   return [
     { type: 'separator' },
-    { label: 'Recently Closed', enabled: closed.length > 0, submenu: closed.length ? closed : [{ label: 'Nothing yet', enabled: false }] },
+    { label: 'Reopen Closed Window', accelerator: getShortcutAccelerator('reopen-window', 'CmdOrCtrl+Alt+Shift+T'), enabled: closedWindows.length > 0, click: () => reopenClosedWindow() },
+    { label: 'Recently Closed', enabled: recent.length > 0, submenu: recent.length ? recent : [{ label: 'Nothing yet', enabled: false }] },
     ...(visited.length ? [{ type: 'separator' }, { label: 'Recently Visited', enabled: false }, ...visited] : []),
   ];
 }
@@ -5978,6 +6027,7 @@ const SHORTCUT_GROUPS = [
       { id: 'new-window', label: 'New Window', defaultAcc: 'CmdOrCtrl+N', keywords: ['open window'] },
       { id: 'private-window', label: 'New Private Window', defaultAcc: 'CmdOrCtrl+Shift+N', keywords: ['incognito', 'private browsing'] },
       { id: 'reopen-tab', label: 'Reopen Closed Tab', defaultAcc: 'CmdOrCtrl+Shift+T', keywords: ['restore tab', 'undo close tab'] },
+      { id: 'reopen-window', label: 'Reopen Closed Window', defaultAcc: 'CmdOrCtrl+Alt+Shift+T', keywords: ['restore window', 'undo close window'] },
       { id: 'open-file', label: 'Open File…', defaultAcc: 'CmdOrCtrl+O', keywords: ['local file', 'pdf', 'html'] },
       { id: 'focus-address', label: 'Open Location (Focus Address Bar)', defaultAcc: 'CmdOrCtrl+L', keywords: ['omnibox', 'url bar', 'search bar', 'address'] },
       { id: 'close-tab', label: 'Close Tab', defaultAcc: 'CmdOrCtrl+W', keywords: ['close current tab'] },
@@ -6313,7 +6363,9 @@ function runShortcutAction(id, targetWin = null) {
       return;
     }
     case 'reopen-tab':
-      return reopenClosedTab(w);
+      return reopenLastClosed(w);
+    case 'reopen-window':
+      return reopenClosedWindow();
     case 'open-file':
       return openLocalFile(w);
     case 'focus-address':
