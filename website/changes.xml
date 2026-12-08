@@ -7,6 +7,13 @@
   <id>https://browser.operecs.com/changes</id>
   <updated>2026-12-08T12:00:00Z</updated>
   <entry>
+    <title>Operecs 0.24.1</title>
+    <link href="https://browser.operecs.com/changes#v0.24.1"/>
+    <id>https://browser.operecs.com/changes#v0.24.1</id>
+    <updated>2026-12-08T12:00:00Z</updated>
+    <content type="html">&lt;ul&gt;&lt;li&gt;&lt;strong&gt;(Windows)&lt;/strong&gt; — With vertical tabs, the toolbar buttons no longer hide under the minimize, maximize and close buttons&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
+  <entry>
     <title>Operecs 0.24.0</title>
     <link href="https://browser.operecs.com/changes#v0.24.0"/>
     <id>https://browser.operecs.com/changes#v0.24.0</id>
