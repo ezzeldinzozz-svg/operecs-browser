@@ -1004,3 +1004,25 @@ span.site-icon { display: grid; place-items: center; background: var(--card-hove
 .toolbar-btn-card.dragging { opacity: 0.4; }
 .toolbar-btn-card.drop-before { box-shadow: -3px 0 0 var(--accent); }
 .toolbar-btn-card[draggable=true] { cursor: grab; }
+
+/* dropdowns in setting rows: one width, clear of the edge, room for the arrow */
+.settings-card label.dns select, .settings-card .settings-grid-two .dns select { width: 220px; flex: none; margin-right: 2px; padding: 0 34px 0 16px; background-position: right 14px center; }
+.settings-card label.dns, .settings-card .settings-grid-two > .dns { border-bottom: 1px solid var(--border); padding: 12px 0; }
+.settings-card .settings-grid-two > .dns { display: flex; justify-content: space-between; align-items: center; }
+.settings-card .homepage { padding: 0 0 12px 24px; }
+/* toolbar preview */
+.toolbar-preview {
+  display: flex; align-items: center; gap: 10px; margin: 14px 0 6px; padding: 8px 10px;
+  border: 1px solid var(--border-strong); border-radius: 14px; background: var(--card);
+}
+.toolbar-preview svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; display: block; }
+.toolbar-preview .tp-nav, .toolbar-preview .tp-buttons { display: flex; align-items: center; gap: 10px; color: var(--dim); flex: none; }
+.toolbar-preview .tp-buttons span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; color: var(--fg); }
+.toolbar-preview .tp-address { flex: 1; min-width: 80px; height: 28px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); color: var(--quiet); font-size: 12.5px; display: flex; align-items: center; white-space: nowrap; overflow: hidden; }
+.toolbar-preview .tp-address i { margin-left: auto; color: var(--dim); }
+/* Sites & Permissions: all sites, one site */
+.site-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; width: 100%; height: auto; padding: 12px 4px; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; color: var(--fg); text-align: left; }
+.site-row:hover { background: var(--card-hover); }
+.site-row small { color: var(--quiet); font-size: 12px; }
+#sites-search { margin: 4px 0 8px; }
+#site-detail .row-actions { margin-top: 18px; }

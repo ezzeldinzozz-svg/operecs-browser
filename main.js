@@ -88,6 +88,7 @@ Object.defineProperties(M, {
   siteName: { get: () => siteName },
   popupOpeners: { get: () => popupOpeners },
   tabHistory: { get: () => tabHistory },
+  siteKey: { get: () => siteKey },
   openPage: { get: () => openPage },
   captureState: { get: () => captureState },
   unsavedTabs: { get: () => unsavedTabs },
@@ -477,6 +478,8 @@ function defaultSettings() {
     trimReferrer: false, // Strict protection: other sites see which site you came from, not which page
     hideLocalAddress: false, // Strict protection: WebRTC can't show sites this computer's addresses
     hiddenElements: {}, // site -> [{ s: selector, p: path }] hidden by the user (lib/hide.js)
+    tabPreview: true, // pointing at a tab shows a picture of it
+    tabPreviewMemory: true, // …and how much memory it uses
     floatVideo: true, // leaving a tab with a playing video floats it above other windows
     stripTracking: true, // remove utm_ / fbclid / gclid… from addresses you open
     theme: 'system', // 'system' | 'light' | 'dark' (browser UI, internal pages, and sites that follow it)

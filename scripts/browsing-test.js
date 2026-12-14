@@ -61,7 +61,8 @@ function cdp(url, method, params) {
 }
 async function evaluate(port, expression, match) {
   const list = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
-  const t = match ? list.find((x) => x.url.startsWith(match)) : list[0];
+  // an exact address first: browser://ui/ is also the start of browser://ui/status.html
+  const t = match ? list.find((x) => x.url === match) || list.find((x) => x.url.startsWith(match)) : list[0];
   if (!t) throw new Error(`no target ${match}`);
   return cdp(t.webSocketDebuggerUrl, 'Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true });
 }
@@ -105,6 +106,9 @@ const shot = async (name, match) => {
     await inPage(at('a'), 'scrollTo(0, 2000); return 1');
     await sleep(3000); // Chromium records the scroll position a moment later
     const b = await open(at('b', '/writing'));
+    // typing and clicking reach only the window in front
+    await main("E.app.focus({ steal: true }); w.win.focus(); tab.wc.focus(); return 1");
+    await sleep(700);
     await inPage(at('b'), "document.getElementById('name').focus(); return 1");
     await main("tab.wc.focus(); for (const c of 'hello') { tab.wc.sendInputEvent({ type: 'keyDown', keyCode: c }); tab.wc.sendInputEvent({ type: 'char', keyCode: c }); tab.wc.sendInputEvent({ type: 'keyUp', keyCode: c }); } return 1");
     await until(() => inPage(at('b'), "return document.getElementById('name').value === 'hello'"), 3000);
@@ -131,6 +135,7 @@ const shot = async (name, match) => {
     console.log('Hide for good');
     await main(`M.selectTab(w, ${c}); tab.wc.focus(); return 1`);
     await sleep(400);
+    await main("E.app.focus({ steal: true }); w.win.focus(); return 1");
     await main("req('./lib/hide').startPicker(w); return 1");
     await sleep(400);
     const click = (x, y) => main(`for (const type of ['mouseMove', 'mouseDown', 'mouseUp']) tab.wc.sendInputEvent({ type, x: ${x}, y: ${y}, button: 'left', clickCount: 1 }); return 1`);
@@ -253,6 +258,20 @@ const shot = async (name, match) => {
     check('the toolbar follows the order chosen in Settings', (await inPage('browser://ui/', "const c = [...document.querySelectorAll('#toolcluster > button:not([hidden])')].sort((a, b) => getComputedStyle(a).order - getComputedStyle(b).order); return c[0].id + ' ' + c[1].id")) === 'settings-btn downloads');
     check('a made-up button can’t be saved in the order', (await main("return req('./lib/ipc').validSetting('toolbarOrder', ['settings', 'nope'])")) === false);
 
+    console.log('Site settings and tab previews');
+    const preview = await inPage('browser://ui/', `return JSON.stringify(await browserAPI.tabPreview(Number((document.querySelector('.tab:not(.active)') || document.querySelector('.tab')).dataset.id)))`);
+    check('a tab preview has its memory use', /"memoryMB":\d+|"sleeping":true/.test(preview), preview.slice(0, 120));
+    await main("M.store.data.settings.tabPreview = false; return 1");
+    check('previews can be turned off', (await inPage('browser://ui/', `return JSON.stringify(await browserAPI.tabPreview(Number(document.querySelector('.tab').dataset.id)))`)) === 'null');
+    await main("M.store.data.settings.tabPreview = true; M.store.data.permissions['https://e.localhost:${PORT}'] = { camera: 'allow' }; M.store.data.zoom['e.localhost'] = 2; return 1".replace('${PORT}', PORT));
+    await main("M.createTab(w, 'browser://settings/#site=e.localhost'); return 1");
+    await sleep(1500);
+    const sd = () => inPage('browser://settings', "return document.getElementById('sd-body').innerText.replace(/\\s+/g, ' ')");
+    check('a site’s own page lists its permissions and zoom', /Zoom: 144%/.test(await sd()) && (await inPage('browser://settings', "return [...document.querySelectorAll('#sd-body select')].some((x) => x.value === 'allow')")) === true, (await sd()).slice(0, 100));
+    await inPage('browser://settings', "window.confirm = () => true; document.getElementById('sd-reset').click(); return 1");
+    await sleep(1200);
+    check('Reset site forgets them', (await main("return JSON.stringify([M.store.data.permissions['https://e.localhost:" + PORT + "'] || null, M.store.data.zoom['e.localhost'] || null])")) === '[null,null]');
+
     console.log('Translate');
     // Google is replaced by a stand-in: no page text leaves the computer
     await main(`M.store.data.settings.translateConsent = true; M.selectTab(w, ${c});
@@ -262,7 +281,7 @@ const shot = async (name, match) => {
 
     check('the toolbar shows its tabs without errors', Number(await ui("return document.querySelectorAll('.tab').length")) === Number((await where()).split(' ')[1]));
   } catch (err) {
-    check(`test run stopped: ${err.message}`, false);
+    check(`test run stopped: ${err.message}`, false); if (process.env.STACK) console.log(err.stack);
   } finally {
     app.kill('SIGTERM');
     await sleep(1500);

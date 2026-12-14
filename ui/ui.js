@@ -67,7 +67,8 @@ function scheduleTabPreview(tabEl, tabId) {
     try {
       if (/^https?:\/\//i.test(domain)) domain = new URL(domain).hostname.replace(/^www\./, '');
     } catch {}
-    $('tp-domain').textContent = domain + (info.sleeping ? ' · Sleeping' : '');
+    const memory = info.sleeping ? 'Sleeping' : info.memoryMB ? `${info.memoryMB >= 1000 ? (info.memoryMB / 1024).toFixed(1) + ' GB' : info.memoryMB + ' MB'} memory` : '';
+    $('tp-domain').textContent = [domain, memory].filter(Boolean).join(' · ');
     const r = tabEl.getBoundingClientRect();
     if (document.body.classList.contains('vertical')) {
       box.style.left = `${Math.round(r.right + 8)}px`;
@@ -1162,6 +1163,7 @@ async function openSitePopup() {
     addTool('Read aloud', () => api.readAloud());
     addTool('Screenshot', () => api.takeScreenshot('visible'));
     if (!info.private && !document.body.classList.contains('app')) addTool('Install as app', () => api.installSiteAsApp());
+    addTool('Site settings', () => api.openSiteSettings());
     if (info.qr) {
       const qrBtn = el('button', 'btn', 'QR code');
       const qrBox = el('div', 'qr-box');

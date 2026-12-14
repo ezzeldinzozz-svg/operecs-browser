@@ -223,6 +223,9 @@ function handleHashNavigation() {
   if (h === 'clear') {
     selectSettingsTab('privacy', { scrollTop: false });
     setTimeout(() => document.getElementById('clear')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  } else if (h.startsWith('site=')) {
+    selectSettingsTab('sites', { scrollTop: false });
+    showSite(decodeURIComponent(h.slice(5)));
   } else if (h === 'profiles') {
     selectSettingsTab('profiles', { scrollTop: false });
   } else if (TAB_ORDER.includes(h)) {
@@ -270,6 +273,9 @@ async function loadSettings() {
   renderAccentSwatches(s.accentColor || 'violet');
   latestToolbarButtons = s.toolbarButtons || {};
   latestToolbarOrder = s.toolbarOrder || [];
+  document.getElementById('tab-preview').checked = s.tabPreview !== false;
+  document.getElementById('tab-preview-memory').checked = s.tabPreviewMemory !== false;
+  document.getElementById('tab-preview-memory-row').hidden = s.tabPreview === false;
   latestToolbarDefs = s.toolbarButtonDefs || [];
   renderToolbarButtons(latestToolbarDefs, latestToolbarButtons);
   if (s.shortcutGroups) latestShortcutGroups = s.shortcutGroups;
@@ -390,6 +396,17 @@ function renderToolbarButtons(defs, state) {
     const again = grid.querySelector(`[data-id="${id}"]`);
     if (again) again.focus();
   };
+  // what the toolbar looks like with these buttons, in this order
+  const preview = document.getElementById('toolbar-preview');
+  const ico = (id) => `<svg viewBox="0 0 24 24" aria-hidden="true">${TOOLBAR_ICONS[id] || ''}</svg>`;
+  const shown = sorted.filter((d) => state[d.id] && d.id !== 'home' && d.id !== 'later');
+  preview.innerHTML = `<span class="tp-nav">${['M15 18l-6-6 6-6', 'M9 6l6 6-6 6', 'M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4'].map((p) => `<svg viewBox="0 0 24 24"><path d="${p}"/></svg>`).join('')}${state.home ? ico('home') : ''}</span><span class="tp-address">Search or enter address${state.later ? `<i>${ico('later')}</i>` : ''}</span><span class="tp-buttons"></span>`;
+  for (const d of shown) {
+    const b = document.createElement('span');
+    b.title = d.label;
+    b.innerHTML = ico(d.id);
+    preview.querySelector('.tp-buttons').append(b);
+  }
   for (const d of sorted) {
     const isOn = !!state[d.id];
     const card = document.createElement('button');
@@ -1894,3 +1911,108 @@ for (const label of document.querySelectorAll('.settings-card label.check')) {
   name.append(sub);
   text.replaceWith(name);
 }
+
+// ---- tab previews
+document.getElementById('tab-preview').addEventListener('change', (e) => {
+  browserAPI.setSetting('tabPreview', e.target.checked);
+  document.getElementById('tab-preview-memory-row').hidden = !e.target.checked;
+});
+document.getElementById('tab-preview-memory').addEventListener('change', (e) => browserAPI.setSetting('tabPreviewMemory', e.target.checked));
+
+// ---- Sites & Permissions: every site, and one site's own settings
+
+let allSites = [];
+async function loadSites() {
+  allSites = await browserAPI.sitesList();
+  renderSites();
+}
+function renderSites() {
+  const q = document.getElementById('sites-search').value.trim().toLowerCase();
+  const items = allSites.filter((s) => !q || s.site.includes(q));
+  renderPaginatedList(document.getElementById('all-sites'), items, 10, (s) => {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'site-row';
+    const name = document.createElement('span');
+    name.textContent = s.site;
+    const what = document.createElement('small');
+    what.textContent = [s.cookies && `${s.cookies} cookie${s.cookies === 1 ? '' : 's'}`, s.permissions && 'permissions', s.other && 'other settings'].filter(Boolean).join(' · ');
+    row.append(name, what);
+    row.addEventListener('click', () => (location.hash = `site=${encodeURIComponent(s.site)}`));
+    return row;
+  }, q ? 'No sites match.' : 'No sites yet.');
+}
+document.getElementById('sites-search').addEventListener('input', renderSites);
+
+let shownSite = '';
+async function showSite(site) {
+  const d = await browserAPI.siteDetails(site);
+  if (!d) return;
+  shownSite = site;
+  const box = document.getElementById('site-detail');
+  document.getElementById('sd-title').textContent = site;
+  const body = document.getElementById('sd-body');
+  body.textContent = '';
+  const stored = document.createElement('p');
+  stored.className = 'hint';
+  stored.textContent = d.cookies ? `${d.cookies} cookie${d.cookies === 1 ? '' : 's'} stored. Clear data removes them, with the site's storage and cache.` : 'No cookies stored.';
+  body.append(stored);
+  const row = (label, control) => {
+    const r = document.createElement('label');
+    r.className = 'dns';
+    r.append(document.createTextNode(label), control);
+    body.append(r);
+  };
+  for (const { origin, decisions } of d.origins) {
+    if (d.origins.length > 1) {
+      const h = document.createElement('p');
+      h.className = 'hint';
+      h.textContent = origin;
+      body.append(h);
+    }
+    for (const p of d.permissions) {
+      const sel = document.createElement('select');
+      sel.setAttribute('aria-label', `${p.label} for ${origin}`);
+      sel.append(new Option(`Ask (default${p.default === 'block' ? ': block' : ''})`, 'ask'), new Option('Allow', 'allow'), new Option('Block', 'block'));
+      sel.value = decisions[p.key] || 'ask';
+      sel.addEventListener('change', () => browserAPI.setSitePermission(origin, p.key, sel.value));
+      row(p.label.charAt(0).toUpperCase() + p.label.slice(1), sel);
+    }
+  }
+  const action = (label, text, fn) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = text;
+    b.addEventListener('click', async () => {
+      await fn();
+      showSite(site);
+    });
+    row(label, b);
+  };
+  for (const z of d.zoom) action(`Zoom: ${z.percent}%`, 'Reset zoom', () => browserAPI.resetSiteZoom(site));
+  if (d.adblockOff.length) action('Ad blocking is off here', 'Turn on', () => browserAPI.siteAdblockOn(site));
+  if (d.hidden) action(`${d.hidden} hidden part${d.hidden === 1 ? '' : 's'}`, 'Show again', () => browserAPI.clearHiddenElements(site));
+  box.hidden = false;
+  document.getElementById('all-sites-card').hidden = true;
+  box.scrollIntoView({ block: 'start' });
+}
+document.getElementById('sd-back').addEventListener('click', () => {
+  history.replaceState(null, '', '#sites');
+  document.getElementById('site-detail').hidden = true;
+  document.getElementById('all-sites-card').hidden = false;
+  loadSites();
+});
+document.getElementById('sd-clear').addEventListener('click', async (e) => {
+  e.target.disabled = true;
+  await browserAPI.clearSiteData(shownSite);
+  e.target.textContent = 'Data cleared';
+  setTimeout(() => ((e.target.textContent = 'Clear data'), (e.target.disabled = false)), 2000);
+  loadSites();
+});
+document.getElementById('sd-reset').addEventListener('click', async () => {
+  if (!confirm(`Reset ${shownSite}? This signs you out of it and forgets its permissions, zoom and hidden parts.`)) return;
+  await browserAPI.resetSite(shownSite);
+  showSite(shownSite);
+  loadSites();
+});
+loadSites();

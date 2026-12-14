@@ -1,6 +1,10 @@
 {
   "_comment": "Shown on browser://whatsnew after an update. Add user-visible changes to \"next\" as they land; `npm run release` renames \"next\" to the version it releases (and refuses to release without notes).",
-  "next": [],
+  "next": [
+    "Settings for each site (Sites & Permissions, or Site settings in the lock icon panel): see its permissions, change them, clear its cookies, storage and cache, or reset it",
+    "Tab previews show the page again, and how much memory the tab uses. Both can be turned off (Settings, Appearance)",
+    "Settings texts are shorter, dropdowns line up, and the toolbar buttons have a live preview"
+  ],
   "0.26.0": [
     "Phone remote (Settings → Phone remote): scan a QR code and control what's playing, your tabs and the volume from your phone, from anywhere. Nothing to install; encrypted between your phone and your computer",
     "Turn the computer off from your phone: shut down, restart, sleep or lock, now, after a time, at a time, or when the video ends. Off until you allow it, with a countdown on the computer you can cancel",
