@@ -182,7 +182,8 @@ body.win #tabstrip { padding-right: 144px; }
   display: flex;
   align-items: center;
   gap: 7px;
-  flex: 0 1 216px;
+  flex: 0 1 auto;
+  width: 216px; /* a width, not a flex-basis: #tablist sizes itself to its tabs, which ignores flex-basis */
   min-width: 52px;
   height: 30px;
   padding: 0 5px 0 12px;

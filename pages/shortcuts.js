@@ -99,7 +99,7 @@ function formatShortcutBadge(acc) {
   if (mods.has('Shift')) out += '⇧';
   if (mods.has('Cmd')) out += '⌘';
   const keySym = KEY_SYMBOL_MAP[key.toUpperCase()] || key;
-  return out + keySym;
+  return browserAPI.keys(out + keySym);
 }
 
 function eventToShortcutAccelerator(e) {

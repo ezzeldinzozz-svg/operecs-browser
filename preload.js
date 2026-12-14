@@ -12,7 +12,26 @@ if (location.protocol === 'browser:' && window === window.top) {
   const call = (channel) => (...args) => ipcRenderer.invoke(channel, ...args);
   const on = (channel) => (cb) => ipcRenderer.on(channel, (_e, payload) => cb(payload));
 
+  // Shortcuts are written the Mac way (\u21e7\u2318T) in the toolbar, pages and release notes; Windows and Linux
+  // show them as Ctrl+Shift+T.
+  const NAMES = { '\u232b': 'Backspace', '\u2326': 'Delete', '\u21e5': 'Tab', '\u21a9': 'Enter', '\u238b': 'Esc' };
+  const keys = (text) =>
+    process.platform === 'darwin'
+      ? text
+      : String(text)
+          .replace(/[\u2303\u2325\u21e7\u2318]+/g, (m) => [/[\u2303\u2318]/.test(m) && 'Ctrl', m.includes('\u2325') && 'Alt', m.includes('\u21e7') && 'Shift'].filter(Boolean).join('+') + '+')
+          .replace(/[\u232b\u2326\u21e5\u21a9\u238b]/g, (m) => NAMES[m])
+          .replace(/(^|[^/\w])Cmd\+/g, '$1Ctrl+');
+  if (process.platform !== 'darwin') {
+    window.addEventListener('DOMContentLoaded', () => {
+      document.documentElement.dataset.platform = process.platform;
+      for (const e of document.querySelectorAll('[title]')) e.title = keys(e.title);
+      for (const e of document.querySelectorAll('kbd')) e.textContent = keys(e.textContent);
+    });
+  }
+
   contextBridge.exposeInMainWorld('browserAPI', {
+    keys,
     newTab: call('tab:new'),
     closeTab: call('tab:close'),
     selectTab: call('tab:select'),

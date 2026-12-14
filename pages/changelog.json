@@ -1,7 +1,10 @@
 {
   "_comment": "Shown on browser://whatsnew after an update. Add user-visible changes to \"next\" as they land; `npm run release` renames \"next\" to the version it releases (and refuses to release without notes).",
   "next": [
-    "Fixed (Windows): the minimize, maximize and close buttons are now the same height as the top bar, also in compact mode"
+    "Fixed (Windows): the minimize, maximize and close buttons are now the same height as the top bar, also in compact mode",
+    "Tabs keep their full width while there is room, so titles are no longer cut off with only a few tabs open",
+    "The bookmarks bar stays hidden until you add a bookmark to it",
+    "Windows: shortcuts are shown as Ctrl, Alt and Shift instead of Mac symbols, and Operecs' own pages have thin scrollbars that match the design"
   ],
   "0.24.1": [
     "Fixed (Windows): with vertical tabs, the toolbar buttons no longer hide under the minimize, maximize and close buttons"

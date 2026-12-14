@@ -315,7 +315,7 @@ function buildDeviceBar(tabId) {
   const rotate = btn('dev-rotate', 'Rotate', '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 9a9 9 0 0 1 4-5M21 15a9 9 0 0 1-4 5"/>', () => set({ rotate: true }));
   const add = btn('dev-add', 'Add a device side by side', '<rect x="3" y="6" width="8" height="14" rx="1.5"/><path d="M17 9v8M13 13h8"/>', () => set({ add: true }));
   const sync = btn('dev-sync', 'Mirror scrolling, clicks and typing', '<path d="M4 8h13l-3-3M20 16H7l3 3"/>', () => set({ sync: sync.getAttribute('aria-pressed') !== 'true' }));
-  const close = btn('dev-close', 'Exit device mode (⇧⌘M)', ICON_CLOSE, () => set(null));
+  const close = btn('dev-close', api.keys('Exit device mode (⇧⌘M)'), ICON_CLOSE, () => set(null));
   bar.append(select, size, zoom, rotate, add, sync, close);
   return bar;
 }
@@ -566,7 +566,7 @@ function render(state) {
   $('later').hidden = tb.later === false || state.private;
   $('later').disabled = false; // on pages that can't be saved it still opens the list
   $('later').classList.toggle('on', laterState.saved);
-  $('later').title = laterState.saved ? 'Saved for later — show the list' : laterState.can ? 'Save for later (⇧⌘L)' : 'Saved for later';
+  $('later').title = laterState.saved ? 'Saved for later — show the list' : laterState.can ? api.keys('Save for later (⇧⌘L)') : 'Saved for later';
   $('split-btn').hidden = !tb.split;
   $('split-btn').classList.toggle('on', !!state.splitId);
   $('screenshot-btn').hidden = !tb.screenshot;

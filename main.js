@@ -765,7 +765,7 @@ function sendTabs(w) {
     private: w.private,
     agent: !!w.agent,
     bookmarked: !!bookmarks.findByUrl(currentUrl),
-    bookmarkBar: store.data.settings.showBookmarksBar ? bookmarks.tree().bar.children.map(bookmarks.summary) : null,
+    bookmarkBar: bookmarksBarShown() ? bookmarks.tree().bar.children.map(bookmarks.summary) : null,
     canBookmark: isWeb(currentUrl),
     savedForLater: !w.private && isSavedForLater(currentUrl),
     deviceMode: !!(current && current.device),
@@ -931,6 +931,9 @@ async function togglePip(tab) {
 
 const sendAll = () => windows.forEach(sendTabs);
 
+// Turned on, and with something in it: an empty bar would only take up a row.
+const bookmarksBarShown = () => !!(store && store.data.settings.showBookmarksBar && bookmarks.tree().bar.children.length);
+
 function chromeHeight(w) {
   const compact = !!(store && store.data.settings.compactMode);
   const compactTb = compact || !!(store && store.data.settings.compactToolbar);
@@ -938,7 +941,7 @@ function chromeHeight(w) {
   const tbH = compactTb ? COMPACT_TOOLBAR_ONLY_H : TOOLBAR_ONLY_H;
   const baseH = vertical ? tbH : (compact ? COMPACT_CHROME_H : (compactTb ? (38 + COMPACT_TOOLBAR_ONLY_H) : CHROME_H));
   // In hover mode, the bookmarks bar is a smooth floating overlay and does not push the webpage down
-  const showBm = store && store.data.settings.showBookmarksBar && !store.data.settings.bookmarksBarHover;
+  const showBm = bookmarksBarShown() && !store.data.settings.bookmarksBarHover;
   const bmH = showBm ? BOOKMARKS_BAR_H : 0;
   const tab = activeTab(w);
   if (!tab) return baseH + bmH;
@@ -4574,6 +4577,7 @@ app.whenReady().then(() => {
   });
   bookmarks.init(store.data, () => {
     store.save();
+    windows.forEach(layout); // the bookmarks bar comes and goes with its first and last bookmark
     sendAll();
     rebuildMenuSoon(); // the Bookmarks menu lists them
   });
@@ -4806,6 +4810,7 @@ function setupSync() {
     extensions: () => ({ list: extensionList().map((e) => ({ id: e.id, name: e.name })) }),
     changed: () => {
       store.save();
+      windows.forEach(layout); // synced bookmarks can bring the bookmarks bar in or out
       rebuildMenuSoon();
       sendAll();
     },

@@ -16,7 +16,7 @@
     const ul = document.createElement('ul');
     for (const line of log[v]) {
       const li = document.createElement('li');
-      li.textContent = line;
+      li.textContent = browserAPI.keys(line);
       ul.append(li);
     }
     card.append(h, ul);
