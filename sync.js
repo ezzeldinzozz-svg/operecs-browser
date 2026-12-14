@@ -705,4 +705,4 @@ const otherExtensions = () => {
   return [...out.values()];
 };
 
-module.exports = { init, start, stop, round, code, status, setTypes, setDeviceName, localChanged, historyDeleted, sendTab, otherDevices, otherTabs, otherExtensions, validServer, _test: { encodeCode, decodeCode, deriveKeys, stable, store: () => ctx.store } };
+module.exports = { keychainReady, init, start, stop, round, code, status, setTypes, setDeviceName, localChanged, historyDeleted, sendTab, otherDevices, otherTabs, otherExtensions, validServer, _test: { encodeCode, decodeCode, deriveKeys, stable, store: () => ctx.store } };
