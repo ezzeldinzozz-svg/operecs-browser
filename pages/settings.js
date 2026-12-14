@@ -37,6 +37,7 @@ const TOOLBAR_ICONS = {
   readAloud: '<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4.5 4.5 0 0 1 0 6M18.8 6.5a8 8 0 0 1 0 11"/>',
   bookmarks: '<path d="M6 4h12a1 1 0 0 1 1 1v15l-7-4-7 4V5a1 1 0 0 1 1-1z"/>',
   history: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  notifications: '<path d="M6 10a6 6 0 0 1 12 0v4.5l1.5 2.5h-15L6 14.5z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/>',
   downloads: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
   profile: '<circle cx="12" cy="8.5" r="3.8"/><path d="M5 20c0-3.8 3.1-6.5 7-6.5s7 2.7 7 6.5"/>',
   settings: '<circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
@@ -258,8 +259,7 @@ async function loadSettings() {
   document.getElementById('theme').value = s.theme || 'system';
   document.getElementById('force-dark').checked = !!s.forceDarkPages;
   document.getElementById('force-dark-restart').hidden = !!s.forceDarkPages === !!s.forceDarkNow;
-  document.getElementById('compact-mode').checked = !!s.compactMode;
-  document.getElementById('compact-toolbar').checked = !!s.compactToolbar;
+  document.getElementById('density').value = s.compactMode ? 'all' : s.compactToolbar ? 'toolbar' : 'normal';
   document.getElementById('vertical-tabs').checked = !!s.verticalTabs;
   document.getElementById('vertical-tabs-collapsed').checked = !!s.verticalTabsCollapsed;
   document.getElementById('vertical-tabs-hover').checked = s.verticalTabsExpandOnHover !== false;
@@ -786,9 +786,11 @@ document.getElementById('show-bookmarks-bar').addEventListener('change', (e) => 
 document.getElementById('bookmarks-bar-hover').addEventListener('change', (e) =>
   browserAPI.setSetting('bookmarksBarHover', e.target.checked),
 );
-document.getElementById('compact-toolbar').addEventListener('change', (e) =>
-  browserAPI.setSetting('compactToolbar', e.target.checked),
-);
+// (two switches underneath, where compact mode included the other, which then did nothing)
+document.getElementById('density').addEventListener('change', async (e) => {
+  await browserAPI.setSetting('compactMode', e.target.value === 'all');
+  await browserAPI.setSetting('compactToolbar', e.target.value !== 'normal');
+});
 document.getElementById('theme').addEventListener('change', (e) => browserAPI.setSetting('theme', e.target.value));
 document.getElementById('force-dark').addEventListener('change', async (e) => {
   await browserAPI.setSetting('forceDarkPages', e.target.checked);
@@ -1214,7 +1216,6 @@ document.getElementById('strip-tracking').addEventListener('change', (e) => brow
 document.getElementById('energy-saver').addEventListener('change', (e) => browserAPI.setSetting('energySaver', e.target.checked));
 document.getElementById('start-at-login').addEventListener('change', (e) => browserAPI.setSetting('startAtLogin', e.target.checked));
 document.getElementById('run-in-background').addEventListener('change', (e) => browserAPI.setSetting('runInBackground', e.target.checked));
-document.getElementById('compact-mode').addEventListener('change', (e) => browserAPI.setSetting('compactMode', e.target.checked));
 document.getElementById('vertical-tabs').addEventListener('change', (e) => browserAPI.setSetting('verticalTabs', e.target.checked));
 document.getElementById('vertical-tabs-collapsed').addEventListener('change', (e) => browserAPI.setSetting('verticalTabsCollapsed', e.target.checked));
 document.getElementById('vertical-tabs-hover').addEventListener('change', (e) => browserAPI.setSetting('verticalTabsExpandOnHover', e.target.checked));

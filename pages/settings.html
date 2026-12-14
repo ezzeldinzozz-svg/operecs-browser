@@ -153,8 +153,13 @@
               <div id="accent-swatches" class="accent-swatches" role="radiogroup" aria-label="Accent color"></div>
             </div>
           </div>
-          <label class="check"><input id="compact-mode" type="checkbox"> Compact mode (slim tab strip and toolbar)</label>
-          <label class="check"><input id="compact-toolbar" type="checkbox"> Compact toolbar (slim buttons and address bar)</label>
+          <label class="dns">Size of the top bar
+            <select id="density">
+              <option value="normal">Normal</option>
+              <option value="toolbar">Compact toolbar</option>
+              <option value="all">Compact toolbar and tabs</option>
+            </select>
+          </label>
           <label class="check"><input id="force-dark" type="checkbox"> Dark mode for websites (darkens light pages; sites with their own dark theme keep it)</label>
           <p id="force-dark-restart" class="hint" hidden>Takes effect after restarting Operecs. <button id="force-dark-restart-now">Restart now</button></p>
           <label class="check"><input id="show-bookmarks-bar" type="checkbox"> Show Bookmarks bar once it has a bookmark (<kbd>⇧⌘B</kbd>)</label>
@@ -179,7 +184,7 @@
             <h2>Toolbar buttons</h2>
             <button type="button" id="toolbar-reset">Reset to defaults</button>
           </div>
-          <p class="hint">Choose which buttons appear in the browser toolbar. You can also right-click anywhere on the toolbar to toggle buttons on the fly.</p>
+          <p class="hint">Choose which buttons appear in the browser toolbar. Click a button below to add or remove it. You can also right-click the toolbar.</p>
           <div id="toolbar-buttons-grid" class="toolbar-buttons-grid"></div>
         </div>
 

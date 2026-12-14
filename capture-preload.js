@@ -269,6 +269,31 @@ if (/^https?:$/.test(location.protocol) && typeof window.Notification === 'funct
   }
 }
 
+// ---- Camera, microphone, location…: "denied" is what Chromium reports until the user decides;
+// tell the page "prompt", so it asks.
+if (/^https?:$/.test(location.protocol)) {
+  try {
+    contextBridge.executeInMainWorld({
+      func: (undecided) => {
+        const query = Permissions.prototype.query;
+        Permissions.prototype.query = { query(desc) {
+          return query.call(this, desc).then(async (status) => {
+            if (status.state !== 'denied' || !(await undecided(String(desc.name)))) return status;
+            return new Proxy(status, {
+              get: (t, k) => { if (k === 'state') return 'prompt'; const v = Reflect.get(t, k, t); return typeof v === 'function' ? v.bind(t) : v; },
+              set: (t, k, v) => Reflect.set(t, k, v, t),
+            });
+          });
+        } }.query;
+        (window[Symbol.for('operecs.native')] || ((f) => f))(Permissions.prototype.query, 'query');
+      },
+      args: [(name) => ipcRenderer.invoke('permission:undecided', name)],
+    });
+  } catch {
+    // page world not available
+  }
+}
+
 // ---- Unsaved changes: Electron can only run a page's beforeunload by actually closing it, so
 // on quit / window close the browser asks this instead: would the page's beforeunload handlers
 // warn? (Same idea as Chrome's check; only after the user has interacted with the page.)

@@ -966,3 +966,20 @@ span.site-icon { display: grid; place-items: center; background: var(--card-hove
 .protection input.custom { opacity: 0.45; }
 .protection-stops { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; opacity: 0.75; }
 .protection .hint { margin-top: 12px; min-height: 4.5em; } /* room for the longest note: the switches below stay put */
+
+[hidden] { display: none !important; } /* also what a class shows as flex or grid (the proxy forms) */
+/* dropdowns line up with their labels */
+.settings-card .dns select, .settings-card .perm-grid select, .settings-card .perm-add select { margin-bottom: 0; }
+/* on/off settings look like switches */
+.settings-card .check input[type=checkbox] {
+  appearance: none; position: relative; width: 34px; height: 20px; border-radius: 999px; cursor: pointer;
+  background: var(--border-strong); transition: background-color 0.15s;
+}
+.settings-card .check input[type=checkbox]::after {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform 0.15s;
+}
+.settings-card .check input[type=checkbox]:checked { background: var(--accent); }
+.settings-card .check input[type=checkbox]:checked::after { transform: translateX(14px); }
+.settings-card .check input[type=checkbox]:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.settings-card .check input[type=checkbox]:disabled { opacity: 0.45; cursor: default; }
+.protection input { accent-color: var(--accent); }

@@ -225,6 +225,23 @@ const shot = async (name, match) => {
     await sleep(400);
     check('nothing before the first one', (await where()) === before);
 
+    console.log('Microphone and accent color');
+    const state = () => inPage(at('e'), "return (await navigator.permissions.query({ name: 'microphone' })).state");
+    await main(`M.selectTab(w, ${c}); return 1`);
+    check('undecided: the site is told it can ask', (await state()) === 'prompt', await state());
+    await inPage(at('e'), "navigator.mediaDevices.getUserMedia({ audio: true }).catch(() => {}); return 1");
+    check('asking shows the question', (await until(() => main("return tab.prompts.length === 1 && tab.prompts[0].keys.join() === 'microphone'"))) === true);
+    await main(`M.resolvePrompt(w, tab.prompts[0].id, 'block'); return 1`);
+    check('blocked by the user: the site is told so', (await state()) === 'denied', await state());
+    await main("M.createTab(w, 'browser://newtab/'); return 1");
+    await sleep(1000);
+    await main("M.store.data.settings.accentColor = 'emerald'; M.applySettingEffects('accentColor', 'emerald'); return 1");
+    await sleep(300);
+    check('open pages follow the accent color', (await inPage('browser://newtab', 'return document.documentElement.dataset.accent')) === 'emerald');
+    await main("M.createTab(w, 'browser://history/'); return 1");
+    await sleep(1000);
+    check('and new ones start with it', (await inPage('browser://history', 'return document.documentElement.dataset.accent')) === 'emerald');
+
     console.log('Translate');
     // Google is replaced by a stand-in: no page text leaves the computer
     await main(`M.store.data.settings.translateConsent = true; M.selectTab(w, ${c});
@@ -232,7 +249,7 @@ const shot = async (name, match) => {
       M.toggleTranslatePage(w); return 1`);
     check('the page’s text is replaced', (await until(() => inPage(at('e'), "return document.querySelector('main p').textContent === 'Ligne 0'"), 4000)) === true);
 
-    check('the toolbar shows its tabs without errors', Number(await ui("return document.querySelectorAll('.tab').length")) === Number(before.split(' ')[1]));
+    check('the toolbar shows its tabs without errors', Number(await ui("return document.querySelectorAll('.tab').length")) === Number((await where()).split(' ')[1]));
   } catch (err) {
     check(`test run stopped: ${err.message}`, false);
   } finally {

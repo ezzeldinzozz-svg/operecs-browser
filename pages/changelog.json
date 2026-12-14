@@ -10,7 +10,10 @@
     "Workspaces: swipe with two fingers on the tab strip or sidebar to move between them, or right-click the tab strip. Each one remembers the tab you were on",
     "Fixed: links opened in a background tab no longer jump to the front",
     "Fixed: opening Settings straight at a section (from the command palette, or Clear Browsing Data) left the page not working",
-    "Fixed: Translate Page did nothing"
+    "Fixed: Translate Page did nothing",
+    "Fixed: calls. Sites now ask for the microphone and camera instead of being told \"blocked\" before you decided, also in pop-up call windows, and Operecs tells you when macOS itself is blocking them",
+    "Fixed: the accent color now applies to the new tab page and every other built-in page, right away",
+    "Settings: switches instead of checkboxes, one \"Size of the top bar\" choice instead of two overlapping compact settings, and the proxy fields only show when you use a proxy"
   ],
   "0.25.0": [
     "Fixed: clearing your whole history asks first, and says when it also clears your synced devices",

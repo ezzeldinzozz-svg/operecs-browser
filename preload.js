@@ -262,6 +262,13 @@ if (location.protocol === 'browser:' && window === window.top) {
 // Arabic. (Runs in this isolated world; the page's DOM is shared.)
 if (location.protocol === 'browser:' && window === window.top) {
   const i18n = require('./i18n');
+  // the accent color, on every built-in page (the toolbar gets it with its state)
+  const accent = (value) => document.documentElement && (document.documentElement.dataset.accent = value);
+  const color = ipcRenderer.sendSync('accent:get');
+  if (document.documentElement) accent(color);
+  else new MutationObserver((_m, o) => document.documentElement && (o.disconnect(), accent(color))).observe(document, { childList: true });
+  ipcRenderer.on('accent', (_e, value) => accent(value));
+
   let locale = null;
   try {
     locale = ipcRenderer.sendSync('i18n:get');

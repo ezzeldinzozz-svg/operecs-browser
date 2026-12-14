@@ -8,6 +8,7 @@ const { pathToFileURL } = require('url');
 const {
   app,
   BaseWindow,
+  BrowserWindow,
   WebContentsView,
   clipboard,
   desktopCapturer,
@@ -21,6 +22,7 @@ const {
   screen,
   session,
   shell,
+  systemPreferences,
   webContents,
   webFrameMain,
 } = require('electron');
@@ -84,6 +86,7 @@ Object.defineProperties(M, {
   UI_LANGUAGES: { get: () => UI_LANGUAGES },
   openFromOutside: { get: () => openFromOutside },
   siteName: { get: () => siteName },
+  popupOpeners: { get: () => popupOpeners },
   tabHistory: { get: () => tabHistory },
   openPage: { get: () => openPage },
   captureState: { get: () => captureState },
@@ -392,6 +395,7 @@ function applySettingEffects(key, value) {
   if (key === 'dns' || key === 'dnsCustom') applyDns();
   if (key === 'theme') nativeTheme.themeSource = value;
   if (key === 'historyKeepDays') pruneOldHistory();
+  if (key === 'accentColor') allTabs().forEach((t) => !t.pending && internalName(t.wc.getURL()) && t.wc.send('accent', value));
   if (key === 'agentAccess') agent.setEnabled(!!value);
   if (key === 'remoteControl') remote.apply();
   if (key === 'runInBackground' || key === 'startAtLogin') webapps.applyBackground();
@@ -2014,6 +2018,7 @@ function popupOptions(features, w) {
 function setupPopup(popup, opener) {
   const pwc = popup.webContents;
   protection.applyWebRtc(pwc);
+  popupOpeners.set(pwc, opener);
   syncUserAgent(pwc, pwc.getURL());
   pwc.on('did-start-navigation', (d) => d.isMainFrame && !d.isSameDocument && syncUserAgent(pwc, d.url));
   const titled = () => {
@@ -3310,13 +3315,58 @@ const windowOfSession = (ses) => windows.find((w) => w.ses === ses) || null;
 
 let nextPromptId = 1;
 
+const popupOpeners = new WeakMap(); // a pop-up window's page -> the tab that opened it
+
+// A pop-up has no toolbar for the question, so it's asked in a dialog on the pop-up itself.
+async function askInPopup(wc, w, origin, keys, callback) {
+  const { response } = await dialog.showMessageBox(BrowserWindow.fromWebContents(wc), {
+    type: 'question',
+    message: `${new URL(origin).host} wants to ${keys.map((k) => PERM_LABELS[k]).join(' and ')}`,
+    buttons: ['Allow', 'Not Now', 'Block'],
+    defaultId: 0,
+    cancelId: 1,
+  });
+  if (response !== 1) {
+    const site = (permissionStore(w)[origin] ||= {});
+    for (const k of keys) site[k] = response === 0 ? 'allow' : 'block';
+    if (!w.private) store.save();
+  }
+  callback(response === 0);
+}
+
+// The site may use the camera or microphone; on the Mac, Operecs itself also needs to be allowed.
+// macOS asks once; after a "no" only System Settings can change it, so say that instead of failing silently.
+function withSystemAccess(callback, keys) {
+  if (!isMac) return callback;
+  return async (allowed) => {
+    if (!allowed) return callback(false);
+    for (const key of keys) {
+      if (systemPreferences.getMediaAccessStatus(key) === 'granted' || (await systemPreferences.askForMediaAccess(key))) continue;
+      callback(false);
+      const { response } = await dialog.showMessageBox(focusedWindow()?.win, {
+        type: 'warning',
+        message: `macOS is blocking the ${key} for Operecs`,
+        detail: `Turn Operecs on in System Settings → Privacy & Security → ${key === 'camera' ? 'Camera' : 'Microphone'}, then reload the page.`,
+        buttons: ['Open System Settings', 'Cancel'],
+        defaultId: 0,
+        cancelId: 1,
+      });
+      if (response === 0) shell.openExternal(`x-apple.systempreferences:com.apple.preference.security?Privacy_${key === 'camera' ? 'Camera' : 'Microphone'}`);
+      return;
+    }
+    callback(true);
+  };
+}
+
 function onPermissionRequest(wc, permission, callback, details) {
   if (ALWAYS_ALLOWED.has(permission)) return callback(true);
   if (!PROMPTABLE.has(permission)) return callback(false);
 
-  const tab = tabOfWc(wc);
+  const popup = popupOpeners.get(wc); // calls often open in a pop-up window, which has no tab of its own
+  const tab = tabOfWc(wc) || popup;
   const origin = originOf(details.requestingUrl || wc.getURL());
   if (!tab || !origin) return callback(false);
+  if (permission === 'media') callback = withSystemAccess(callback, permissionKeys(permission, details.mediaTypes));
 
   // Notification prompts only right after the user did something on the page; sites that ask on
   // load are refused quietly this time (nothing remembered), like Chrome's quieter prompts.
@@ -3332,6 +3382,8 @@ function onPermissionRequest(wc, permission, callback, details) {
   if (decisions.includes('block')) return callback(false);
   const pending = keys.filter((_k, i) => decisions[i] !== 'allow');
   if (pending.length === 0) return callback(true);
+
+  if (popup) return askInPopup(wc, tab.w, origin, pending, callback);
 
   // Pages often ask repeatedly; fold duplicates into one prompt.
   const same = tab.prompts.find((p) => p.origin === origin && p.keys.join() === pending.join());
@@ -3354,7 +3406,7 @@ function onPermissionCheck(wc, permission, requestingOrigin, details) {
   if (!PROMPTABLE.has(permission)) return false;
   const origin = originOf(requestingOrigin);
   if (!origin) return false;
-  const tab = tabOfWc(wc);
+  const tab = tabOfWc(wc) || popupOpeners.get(wc);
   const w = tab ? tab.w : null;
   if (!w && wc && wc.session !== session.defaultSession) return false; // unknown private context
   const keys = permission === 'media' ? mediaKeys([details.mediaType || '']) : [permission];
