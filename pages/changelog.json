@@ -1,6 +1,7 @@
 {
   "_comment": "Shown on browser://whatsnew after an update. Add user-visible changes to \"next\" as they land; `npm run release` renames \"next\" to the version it releases (and refuses to release without notes).",
-  "next": [
+  "next": [],
+  "0.24.2": [
     "Fixed (Windows): the minimize, maximize and close buttons are now the same height as the top bar, also in compact mode",
     "Tabs keep their full width while there is room, so titles are no longer cut off with only a few tabs open",
     "The bookmarks bar stays hidden until you add a bookmark to it",
