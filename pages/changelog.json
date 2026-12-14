@@ -13,7 +13,7 @@
     "Fixed: Translate Page did nothing",
     "Fixed: calls. Sites now ask for the microphone and camera instead of being told \"blocked\" before you decided, also in pop-up call windows, and Operecs tells you when macOS itself is blocking them",
     "Fixed: the accent color now applies to the new tab page and every other built-in page, right away",
-    "Settings: switches instead of checkboxes, one \"Size of the top bar\" choice instead of two overlapping compact settings, and the proxy fields only show when you use a proxy"
+    "Settings is easier to read: each setting on its own row with its switch on the right, explanations on a quieter line, and no page numbers. Drag toolbar buttons in Settings to change their order. Switches instead of checkboxes, one \"Size of the top bar\" choice instead of two overlapping compact settings, and the proxy fields only show when you use a proxy"
   ],
   "0.25.0": [
     "Fixed: clearing your whole history asks first, and says when it also clears your synced devices",

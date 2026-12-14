@@ -1,6 +1,12 @@
 'use strict';
 
 const api = window.browserAPI;
+// Settings' toolbar button ids -> the elements in #toolcluster
+const TOOLBAR_ELEMENTS = {
+  shield: 'shield', extensions: ['extensions', 'extensions-btn'], reader: 'reader', media: 'media', notifications: 'bell', star: 'star',
+  split: 'split-btn', screenshot: 'screenshot-btn', device: 'device-btn', translate: 'translate-btn', readAloud: 'readaloud-btn',
+  bookmarks: 'bookmarks-btn', history: 'history-btn', downloads: 'downloads', profile: 'profile', settings: 'settings-btn',
+};
 const $ = (id) => document.getElementById(id);
 const tablist = $('tablist');
 const address = $('address');
@@ -598,6 +604,12 @@ function render(state) {
   $('downloads').hidden = tb.downloads === false;
   $('profile').hidden = tb.profile === false;
   $('settings-btn').hidden = tb.settings === false;
+  // the order chosen in Settings (buttons not in the list keep their place after the others)
+  const order = (state.uiPrefs && state.uiPrefs.toolbarOrder) || [];
+  for (const [id, el] of Object.entries(TOOLBAR_ELEMENTS)) {
+    const i = order.indexOf(id);
+    for (const sel of [].concat(el)) if ($(sel)) $(sel).style.order = i === -1 ? '' : String(i - 100);
+  }
 
   renderBookmarkBar(state.bookmarkBar);
   const cap = state.capture;

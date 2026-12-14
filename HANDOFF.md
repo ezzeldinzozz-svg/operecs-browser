@@ -116,7 +116,8 @@ solid, safe, daily-usable basic browser. Repo: https://github.com/ezzeldinzozz-s
 - Floating video: `selectTab` → `floatVideo(previous)` when the tab plays a video with sound; `tab.floating` is 'auto' or 'asked' (the user's own Picture in Picture). Coming back ends only 'auto'
 - Camera/microphone: `permission:undecided` (capture-preload.js wraps `permissions.query`) tells a site "prompt" until the user decides; pop-up windows ask in a dialog (`askInPopup`, `popupOpeners`); `withSystemAccess` asks macOS too and explains when it refuses
 - The accent color reaches every built-in page through preload.js (`accent:get`, then `accent` on change)
-- **Next (owner, 2026-12-14): Settings still needs a real UI/UX redesign** (label + explanation on the left, control on the right; shorter texts; no page numbers at the bottom; a toolbar editor with a live preview and drag to reorder), then release v0.26.0
+- Settings layout is CSS on the existing page (end of `pages/page.css`): switch rows, and a setting's text in brackets becomes a second line (end of `pages/settings.js`). Toolbar order: `settings.toolbarOrder` → CSS `order` in `ui/ui.js` (`TOOLBAR_ELEMENTS`); drag or Alt+arrows on the cards in Settings
+- Still open in Settings (owner wants more UI/UX work): shorter texts everywhere, a live toolbar preview. Once on this Mac `browsing-test.js` stopped with "Object has been destroyed" (not reproduced in 3 later runs)
 - Workspaces have no button (the owner removed it): two-finger swipe on `#tabstrip` (`stepWorkspace`), the tab strip's right-click menu, and two unassigned shortcuts; `#spacepill` shows the name for a moment
 - Languages: `applyLanguages()` sets Accept-Language (via `setUserAgent`) and spellcheck per session
 - Popups: `window.open` with size features (`disposition: 'new-window'`) becomes a real popup BrowserWindow (keeps `window.opener` for sign-in flows; title shows the site; its links open as tabs); everything else opens as a tab

@@ -242,6 +242,7 @@ handleHashNavigation();
 // ---- Settings loading & rendering
 
 let latestToolbarButtons = {};
+let latestToolbarOrder = [];
 let latestToolbarDefs = [];
 let latestShortcutGroups = [];
 let customShortcuts = {};
@@ -268,6 +269,7 @@ async function loadSettings() {
   document.getElementById('fingerprinting-protection').checked = s.fingerprintingProtection !== false;
   renderAccentSwatches(s.accentColor || 'violet');
   latestToolbarButtons = s.toolbarButtons || {};
+  latestToolbarOrder = s.toolbarOrder || [];
   latestToolbarDefs = s.toolbarButtonDefs || [];
   renderToolbarButtons(latestToolbarDefs, latestToolbarButtons);
   if (s.shortcutGroups) latestShortcutGroups = s.shortcutGroups;
@@ -376,7 +378,19 @@ function renderToolbarButtons(defs, state) {
   const grid = document.getElementById('toolbar-buttons-grid');
   if (!grid) return;
   grid.textContent = '';
-  for (const d of defs) {
+  const order = latestToolbarOrder;
+  const rank = (d) => (order.includes(d.id) ? order.indexOf(d.id) : 100 + defs.indexOf(d));
+  const sorted = [...defs].sort((a, b) => rank(a) - rank(b));
+  const move = async (id, before) => {
+    const ids = sorted.map((d) => d.id).filter((x) => x !== id && x !== 'home');
+    ids.splice(before === null ? ids.length : ids.indexOf(before), 0, id);
+    latestToolbarOrder = ids;
+    await browserAPI.setSetting('toolbarOrder', ids);
+    renderToolbarButtons(latestToolbarDefs, latestToolbarButtons);
+    const again = grid.querySelector(`[data-id="${id}"]`);
+    if (again) again.focus();
+  };
+  for (const d of sorted) {
     const isOn = !!state[d.id];
     const card = document.createElement('button');
     card.type = 'button';
@@ -398,6 +412,35 @@ function renderToolbarButtons(defs, state) {
     meta.append(title, badge);
 
     card.append(iconWrap, meta);
+    card.dataset.id = d.id;
+    if (d.id !== 'home') {
+      // the Home button sits at the start of the toolbar, the rest can be put in any order
+      card.draggable = true;
+      card.title = 'Click to show or hide. Drag (or Alt+arrow keys) to move.';
+      card.addEventListener('dragstart', (e) => {
+        e.dataTransfer.setData('text/x-operecs-button', d.id);
+        card.classList.add('dragging');
+      });
+      card.addEventListener('dragend', () => card.classList.remove('dragging'));
+      card.addEventListener('dragover', (e) => {
+        if (!e.dataTransfer.types.includes('text/x-operecs-button')) return;
+        e.preventDefault();
+        card.classList.add('drop-before');
+      });
+      card.addEventListener('dragleave', () => card.classList.remove('drop-before'));
+      card.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const id = e.dataTransfer.getData('text/x-operecs-button');
+        if (id && id !== d.id) move(id, d.id);
+      });
+      card.addEventListener('keydown', (e) => {
+        if (!e.altKey || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+        e.preventDefault();
+        const ids = sorted.map((x) => x.id).filter((x) => x !== 'home');
+        const i = ids.indexOf(d.id) + (e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 2);
+        if (i >= 0 && i <= ids.length) move(d.id, ids[i] === undefined ? null : ids[i]);
+      });
+    }
     card.addEventListener('click', async () => {
       const next = { ...latestToolbarButtons, [d.id]: !isOn };
       latestToolbarButtons = next;
@@ -413,6 +456,8 @@ document.getElementById('toolbar-reset').addEventListener('click', async () => {
   const defaults = {};
   for (const d of latestToolbarDefs) defaults[d.id] = !!d.defaultOn;
   latestToolbarButtons = defaults;
+  latestToolbarOrder = [];
+  await browserAPI.setSetting('toolbarOrder', []);
   document.getElementById('show-home').checked = !!defaults.home;
   await browserAPI.setSetting('toolbarButtons', defaults);
   renderToolbarButtons(latestToolbarDefs, latestToolbarButtons);
@@ -1834,3 +1879,18 @@ browserAPI.remoteAvailable().then((ready) => {
   if (!ready && at !== -1 && activeTabId !== 'remote') TAB_ORDER.splice(at, 1);
   updateTabPager();
 });
+
+// ---- layout: each switch's explanation, written in brackets, becomes a quieter second line
+for (const label of document.querySelectorAll('.settings-card label.check')) {
+  const text = [...label.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && /\S/.test(n.nodeValue));
+  const m = text && /^(.*?)\s*\(([^()]*(?:\([^()]*\)[^()]*)*)\)\s*$/.exec(text.nodeValue);
+  if (!m || label.querySelector('kbd')) continue;
+  const name = document.createElement('span');
+  name.className = 'check-text';
+  name.textContent = m[1].trim();
+  const sub = document.createElement('span');
+  sub.className = 'check-sub';
+  sub.textContent = m[2].charAt(0).toUpperCase() + m[2].slice(1);
+  name.append(sub);
+  text.replaceWith(name);
+}

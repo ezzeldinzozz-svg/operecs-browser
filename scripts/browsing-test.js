@@ -103,7 +103,7 @@ const shot = async (name, match) => {
     check('the old 30-minute default becomes 15', (await main('return M.store.data.settings.memorySaverMinutes')) === 15);
     const a = await open(at('a', '/long'));
     await inPage(at('a'), 'scrollTo(0, 2000); return 1');
-    await sleep(800);
+    await sleep(3000); // Chromium records the scroll position a moment later
     const b = await open(at('b', '/writing'));
     await inPage(at('b'), "document.getElementById('name').focus(); return 1");
     await main("tab.wc.focus(); for (const c of 'hello') { tab.wc.sendInputEvent({ type: 'keyDown', keyCode: c }); tab.wc.sendInputEvent({ type: 'char', keyCode: c }); tab.wc.sendInputEvent({ type: 'keyUp', keyCode: c }); } return 1");
@@ -241,6 +241,11 @@ const shot = async (name, match) => {
     await main("M.createTab(w, 'browser://history/'); return 1");
     await sleep(1000);
     check('and new ones start with it', (await inPage('browser://history', 'return document.documentElement.dataset.accent')) === 'emerald');
+
+    await main("M.store.data.settings.toolbarOrder = ['settings', 'downloads']; M.applySettingEffects('toolbarOrder'); return 1");
+    await sleep(400);
+    check('the toolbar follows the order chosen in Settings', (await inPage('browser://ui/', "const c = [...document.querySelectorAll('#toolcluster > button:not([hidden])')].sort((a, b) => getComputedStyle(a).order - getComputedStyle(b).order); return c[0].id + ' ' + c[1].id")) === 'settings-btn downloads');
+    check('a made-up button can’t be saved in the order', (await main("return req('./lib/ipc').validSetting('toolbarOrder', ['settings', 'nope'])")) === false);
 
     console.log('Translate');
     // Google is replaced by a stand-in: no page text leaves the computer

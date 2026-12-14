@@ -400,7 +400,7 @@ function applySettingEffects(key, value) {
   if (key === 'remoteControl') remote.apply();
   if (key === 'runInBackground' || key === 'startAtLogin') webapps.applyBackground();
   if (key === 'remotePower' && !value) remote.cancelPower();
-  if (['compactMode', 'compactToolbar', 'verticalTabs', 'verticalTabsCollapsed', 'verticalTabsExpandOnHover', 'verticalNewTabUnderTabs', 'showBookmarksBar', 'bookmarksBarHover'].includes(key)) {
+  if (['toolbarOrder', 'compactMode', 'compactToolbar', 'verticalTabs', 'verticalTabsCollapsed', 'verticalTabsExpandOnHover', 'verticalNewTabUnderTabs', 'showBookmarksBar', 'bookmarksBarHover'].includes(key)) {
     windows.forEach((w) => {
       layout(w);
       sendTabs(w);
@@ -491,6 +491,7 @@ function defaultSettings() {
     verticalTabsExpandOnHover: true, // expand collapsed vertical sidebar on hover (Brave style)
     verticalNewTabUnderTabs: true, // place the + New Tab button directly under the latest tab
     toolbarButtons: { ...TOOLBAR_BUTTON_DEFAULTS }, // customizable toolbar buttons
+    toolbarOrder: [], // toolbar button ids in the order chosen in Settings (the rest keep their place after them)
     protocolHandlers: {}, // scheme -> { url, host }
     installedApps: [], // [{ id, title, url, origin, scope, icon, background, launcher, bounds }] (lib/webapps.js)
     shortcuts: {}, // actionId -> accelerator override
@@ -886,6 +887,7 @@ function sendTabs(w) {
       verticalTabsExpandOnHover: store.data.settings.verticalTabsExpandOnHover !== false,
       verticalNewTabUnderTabs: store.data.settings.verticalNewTabUnderTabs !== false,
       toolbarButtons: toolbarButtonsState(),
+      toolbarOrder: store.data.settings.toolbarOrder || [],
     },
     pageFrames: pageFrames(w),
     tabs: shownTabs.map((t) => {
