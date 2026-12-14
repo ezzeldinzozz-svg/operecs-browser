@@ -284,13 +284,13 @@ regularly for security fixes, then release.
 Windows installer (`Browser-Setup-<version>.exe`) and the Linux AppImage + `.deb` on real
 runners, starts each build with `scripts/smoke-test.js` (toolbar, new tab, extension element,
 navigation, API isolation, settings, ad-block lists), and uploads the packages as run artifacts.
-It also runs a real self-update on Windows and Linux: it installs an old build (0.0.1), serves the
+It also runs a real self-update on Windows: it installs an old build (0.0.1), serves the
 current build as an update signed with a throwaway key from a local server (`BROWSER_UPDATE_TEST=1`
 plus `BROWSER_UPDATE_URL`/`BROWSER_UPDATE_KEY`, honored only together), clicks "Restart to update"
 and checks the new version is installed and running.
 
 CI also runs `scripts/feature-test.js` (the full end-to-end suite, against the unpackaged app) on Windows (Linux was dropped 2026-12-14). Release tags (`v*`) run the same workflow; `npm run release` waits for it, downloads the Windows
-and Linux packages, signs every platform's update manifest locally and publishes them with the Mac
+package, signs every platform's update manifest locally and publishes them with the Mac
 build. The signing keys never leave the Mac.
 
 ## Testing notes
