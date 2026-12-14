@@ -905,8 +905,8 @@ body.compact .cluster > button, body.compact-toolbar .cluster > button { width: 
 body.compact .cluster, body.compact-toolbar .cluster { height: 30px; }
 body.compact #address, body.compact-toolbar #address { height: 30px; font-size: 13px; }
 body.compact #site, body.compact-toolbar #site { top: 2px; }
-body.compact #toolbar #zoom, body.compact #toolbar #capture,
-body.compact-toolbar #toolbar #zoom, body.compact-toolbar #toolbar #capture { top: 3px; }
+body.compact #toolbar #zoom, body.compact #toolbar #capture, body.compact #toolbar #later,
+body.compact-toolbar #toolbar #zoom, body.compact-toolbar #toolbar #capture, body.compact-toolbar #toolbar #later { top: 3px; }
 
 /* In vertical mode, the top toolbar spans the entire width forming one unified container with the sidebar */
 body.vertical #toolbar {
