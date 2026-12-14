@@ -270,12 +270,42 @@
     $$('.card').forEach((c) => c.addEventListener('pointermove', (e) => { const r = c.getBoundingClientRect(); c.style.setProperty('--mx', `${e.clientX - r.left}px`); c.style.setProperty('--my', `${e.clientY - r.top}px`); }));
   }
 
-  // Point the download buttons at the latest Apple silicon DMG.
-  fetch('https://api.github.com/repos/ezzeldinzozz-svg/operecs-browser/releases/latest')
-    .then((r) => (r.ok ? r.json() : Promise.reject()))
-    .then((rel) => {
-      const dmg = (rel.assets || []).find((a) => /-arm64\.dmg$/.test(a.name));
-      if (dmg) $$('a[data-download]').forEach((a) => { if (!a.classList.contains('nav-cta')) a.href = dmg.browser_download_url; });
+  // The download button fits the visitor's computer. Everything is worked out here in the page.
+  const uaData = navigator.userAgentData;
+  const ua = navigator.userAgent;
+  const os = /Android|iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'other' // iPads say they're Macs
+    : /Windows/.test(ua) ? 'win' : /Macintosh/.test(ua) ? 'mac' : 'other';
+  // Every Mac browser's user agent says "Intel". Chromium tells the truth when asked; in Safari and
+  // Firefox the graphics chip does: only Apple's own reads ASTC textures, others are named.
+  async function isIntelMac() {
+    let gpu = '';
+    try {
+      const gl = document.createElement('canvas').getContext('webgl');
+      const info = gl && gl.getExtension('WEBGL_debug_renderer_info');
+      gpu = gl ? String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) : '';
+      if (/Apple M\d/.test(gpu) || (gl && gl.getExtension('WEBGL_compressed_texture_astc'))) return false;
+    } catch {}
+    try {
+      const { architecture } = uaData ? await uaData.getHighEntropyValues(['architecture']) : {};
+      if (architecture) return architecture === 'x86';
+    } catch {}
+    return /Intel|AMD|Radeon|NVIDIA|GeForce/i.test(gpu) || gpu === 'Apple GPU'; // Safari on an Intel Mac says "Apple GPU" too
+  }
+  const FILES = { arm: /-arm64\.dmg$/, intel: /^Operecs-[\d.]+\.dmg$/, win: /^Operecs-Setup-.*\.exe$/ };
+  const NAMES = { arm: 'macOS on Apple silicon', intel: 'macOS on Intel', win: 'Windows', other: 'For Mac and Windows computers' };
+  const LABELS = { arm: 'Download for Mac', intel: 'Download for Intel Mac', win: 'Download for Windows', other: 'See the downloads' };
+  document.documentElement.dataset.os = os;
+  const computer = os === 'mac' ? isIntelMac().then((intel) => (intel ? 'intel' : 'arm')) : Promise.resolve(os);
+  computer.then((kind) => {
+    $$('[data-dl-label]').forEach((el) => { el.textContent = LABELS[kind]; });
+    $$('[data-platform]').forEach((el) => { el.textContent = NAMES[kind]; });
+  });
+  // Point the buttons at the newest release's files (without this they open its page).
+  Promise.all([computer, fetch('https://api.github.com/repos/ezzeldinzozz-svg/operecs-browser/releases/latest').then((r) => (r.ok ? r.json() : Promise.reject()))])
+    .then(([kind, rel]) => {
+      const file = (k) => ((rel.assets || []).find((a) => FILES[k] && FILES[k].test(a.name)) || {}).browser_download_url;
+      if (file(kind)) $$('a[data-download]').forEach((a) => { if (!a.classList.contains('nav-cta')) a.href = file(kind); });
+      $$('a[data-dl]').forEach((a) => { if (file(a.dataset.dl)) a.href = file(a.dataset.dl); });
       if (rel.tag_name) $$('[data-version]').forEach((el) => { el.textContent = rel.tag_name; });
     })
     .catch(() => {});
