@@ -3,7 +3,9 @@
 Everything needed to pick this project up on any device. **Keep this file current:** update it
 in the same commit as any change to features, architecture, setup, or plans.
 
-_Last updated: 2026-12-14 · Current release: v0.25.0 (Apple silicon + Intel Mac, Windows; Linux dropped, stays on v0.23.0)_
+_Last updated: 2026-12-14 · Current release: v0.26.0 (Apple silicon + Intel Mac, Windows; Linux dropped, stays on v0.23.0)_
+
+**v0.26.0 added:** sleeping tabs that free their memory, floating video, hide elements for good, the protection slider, workspace swipe, calls that ask for the microphone/camera, the accent color on every built-in page, Settings in rows with switches, toolbar button order; fixes for background tabs, Settings opened at a section, and Translate.
 
 **v0.25.0 added:** a UI round: Clear all history asks first, no app installs from private windows, keyboard use of tab buttons, site icons in History/Bookmarks, short names on the new tab page, a quieter site panel, the narrow-window "More" menu, thin website scrollbars on Windows, downloads search, Keep Awake, clean link copying, real web app windows with background running, the notifications list, and restore from an export.
 
