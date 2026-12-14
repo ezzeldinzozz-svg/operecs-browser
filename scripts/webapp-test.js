@@ -136,6 +136,33 @@ const shot = async (name) => {
     check('the bar names the site when the app left its own', (await main(`${appWindow} return w.chromeView.webContents.executeJavaScript("document.getElementById('app-title').textContent")`)).startsWith('example.com'));
     await main(`${appWindow} M.activeTab(w).wc.loadURL('${a.url}'); return 1`);
 
+    console.log('Notifications');
+    await sleep(2500);
+    await main(`${appWindow} M.showWindow(M.browserWindow()); await M.activeTab(w).wc.executeJavaScript("new Notification('Sam', { body: 'Lunch at one?', tag: 'sam' }); new Notification('Sam', { body: 'Or two?', tag: 'sam' }); new Notification('Kim', { body: 'Hello' }); 1"); return 1`);
+    await sleep(1200);
+    const news = JSON.parse(await main(`const N = process.mainModule.require('./lib/notifications'); return JSON.stringify({ items: N.forPopup(), total: N.total() })`));
+    check('what a site sent is listed, replaced ones once', news.items.map((n) => `${n.title}: ${n.body}`).join(' | ') === 'Kim: Hello | Sam: Or two?', JSON.stringify(news.items.map((n) => n.body)));
+    const browserUi = (js) => main(`return M.browserWindow().chromeView.webContents.executeJavaScript(${JSON.stringify(js)})`);
+    const focused = await main('return M.browserWindow().win.isFocused()');
+    if (focused) check('…and unread while the app is not in front', news.total === 2 && (await browserUi("document.getElementById('bell-count').textContent")) === '2', String(news.total));
+    await browserUi("document.getElementById('bell').click()");
+    await sleep(900);
+    check('the bell opens the list and marks it read', (await browserUi("document.querySelectorAll('.news-row').length")) === 2 && (await main("return process.mainModule.require('./lib/notifications').unread().length")) === 0);
+    if (process.env.SHOTS) fs.writeFileSync(path.join(process.env.SHOTS, 'bell.png'), Buffer.from(await main("return (await M.browserWindow().chromeView.webContents.capturePage()).toPNG().toString('base64')"), 'base64'));
+    await browserUi("document.getElementById('backdrop').click()");
+    await main(`${appWindow} await M.activeTab(w).wc.executeJavaScript('navigator.setAppBadge(7)'); return 1`);
+    await sleep(500);
+    check('an app sets its own unread count', (await main("return process.mainModule.require('./lib/notifications').total()")) === 7);
+    await main(`${appWindow} await M.activeTab(w).wc.executeJavaScript('navigator.clearAppBadge()'); return 1`);
+    await open(`${OTHER}/quiet`);
+    const before5 = await main("return (async () => { const t = M.activeTab(M.browserWindow()); t.lastInput = 0; return await t.wc.executeJavaScript('Notification.requestPermission()', true); })()");
+    await sleep(600);
+    check('a site that asks by itself is refused, with a bell to decide', before5 !== 'granted' && (await browserUi("!document.getElementById('quietask').hidden")), before5);
+    await browserUi("document.getElementById('quietask').click()");
+    await sleep(600);
+    check('…and the bell asks', await main("return M.activeTab(M.browserWindow()).prompts.some((p) => p.keys.join() === 'notifications')"));
+    await main("const w = M.browserWindow(); M.resolvePrompt(w, M.activeTab(w).prompts[0].id, 'dismiss'); return 1");
+
     console.log('In the background');
     await main(`${appWindow} w.win.close(); return 1`);
     await sleep(1500);

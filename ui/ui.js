@@ -562,6 +562,12 @@ function render(state) {
   $('media').hidden = lastMedia.length === 0 || tb.media === false;
   $('media').classList.toggle('on', lastMedia.some((m) => m.playing));
   if (!$('sitepopup').hidden && $('sitepopup').classList.contains('media')) renderMediaPopup();
+  const news = state.notifications || { count: 0, unread: 0 };
+  $('bell').hidden = !news.count || tb.notifications === false;
+  $('bell-count').textContent = news.unread ? (news.unread > 99 ? '99+' : String(news.unread)) : '';
+  $('bell').title = $('bell').ariaLabel = news.unread ? `Notifications: ${news.unread} unread` : 'Notifications';
+  $('quietask').hidden = !state.quietAsk;
+  $('quietask').title = $('quietask').ariaLabel = `${state.quietAsk} wants to send you notifications. Click to decide.`;
   if (state.profile) {
     $('profile-initial').textContent = state.profile.initial;
     $('profile').style.setProperty('--profile-color', state.profile.color);
@@ -1260,6 +1266,55 @@ function openMediaPopup() {
 }
 $('media').addEventListener('mousedown', (e) => e.preventDefault());
 $('media').addEventListener('click', () => ($('sitepopup').hidden ? openMediaPopup() : closeSitePopup()));
+
+// Notifications: what sites (and web apps) sent, newest first. Opening the list marks it read.
+const when = (at) => {
+  const min = Math.round((Date.now() - at) / 60000);
+  return min < 1 ? 'now' : min < 60 ? `${min} min ago` : new Date(at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+};
+async function openNotifications() {
+  const items = await api.notifications();
+  const pop = $('sitepopup');
+  pop.textContent = '';
+  pop.classList.add('right');
+  pop.classList.remove('media');
+  const head = el('div', 'news-head');
+  const clear = el('button', 'linkish', 'Clear all');
+  clear.addEventListener('click', () => {
+    api.clearNotifications();
+    closeSitePopup();
+  });
+  head.append(el('div', 'sec-title', 'Notifications'), clear);
+  const list = el('div', 'news');
+  for (const n of items) {
+    const row = el('div', n.read ? 'news-row' : 'news-row new');
+    const open = el('button', 'media-info');
+    open.append(el('span', 'media-title', n.title));
+    if (n.body) open.append(el('span', 'news-body', n.body));
+    open.append(el('span', 'media-site', `${n.site} \u00b7 ${when(n.at)}`));
+    open.addEventListener('click', () => {
+      closeSitePopup();
+      api.openNotification(n.id);
+    });
+    const off = el('button', 'linkish', 'Turn off');
+    off.title = `No more notifications from ${n.site}`;
+    off.setAttribute('aria-label', off.title);
+    off.addEventListener('click', () => {
+      api.blockNotifications(n.origin);
+      closeSitePopup();
+    });
+    row.append(open, off);
+    list.append(row);
+  }
+  pop.append(head, list);
+  anchorPopup(pop, $('bell'));
+  pop.hidden = false;
+  $('backdrop').hidden = false;
+  setOverlay();
+}
+$('bell').addEventListener('mousedown', (e) => e.preventDefault());
+$('bell').addEventListener('click', () => ($('sitepopup').hidden ? openNotifications() : closeSitePopup()));
+$('quietask').addEventListener('click', () => api.askForNotifications());
 
 // Shield: what was blocked on this page, and the switch for the site.
 async function openShieldPopup() {

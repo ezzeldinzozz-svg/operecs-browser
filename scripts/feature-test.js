@@ -200,6 +200,50 @@ const server = http.createServer((req, res) => {
       check('websites have thin scrollbars on Windows', bar === 10, `${bar}px`);
     }
 
+    console.log('Backup');
+    const backup = JSON.parse(
+      await main(`(async () => {
+        const req = process.mainModule.require.bind(process.mainModule);
+        const { dialog, shell, BaseWindow } = req('electron'), fs = req('fs'), path = req('path'), os = req('os');
+        const M = req('./lib/context'), H = req('./history-db'), B = req('./bookmarks'), K = req('./lib/backup');
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'operecs-backup-test-'));
+        shell.showItemInFolder = () => {};
+        dialog.showMessageBox = async () => ({ response: 0 });
+        dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [dir] });
+        const w = M.windows.find((x) => !x.private);
+        B.add({ url: 'https://backup.example/', title: 'Backup & co' });
+        H.addVisit('https://backup.example/page', 'A page', Date.now() - 5000);
+        M.store.data.settings.mutedSites = ['loud.example'];
+        M.store.data.permissions['https://backup.example'] = { camera: 'allow' };
+        const file = path.join(await M.exportAllData(w), 'operecs-data.json');
+        const data = JSON.parse(fs.readFileSync(file));
+        Object.assign(data.settings, { theme: 'nonsense', remotePower: true, customEngines: [{ name: 'x', keyword: 'x', url: 'javascript:alert(1)' }] });
+        data.permissions['not a site'] = { camera: 'allow' };
+        data.history.push({ url: 'javascript:alert(1)', title: '', time: 5 });
+        fs.writeFileSync(file, JSON.stringify(data));
+        B.remove(B.findByUrl('https://backup.example/').id);
+        const visits = H.count();
+        H.removeUrl('https://backup.example/page');
+        M.store.data.settings.mutedSites = [];
+        delete M.store.data.permissions['https://backup.example'];
+        dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [file] });
+        const first = await K.restore(w);
+        const again = await K.restore(w);
+        fs.writeFileSync(file, '{"hello": 1}');
+        const wrong = await K.restore(w);
+        fs.rmSync(dir, { recursive: true, force: true });
+        const s = M.store.data;
+        return JSON.stringify({
+          first, again, wrong: !!wrong.error, visits: H.count() === visits, muted: s.settings.mutedSites.join(),
+          camera: s.permissions['https://backup.example']?.camera, title: B.findByUrl('https://backup.example/')?.title,
+          bad: [s.settings.theme === 'nonsense', s.settings.remotePower === true, s.settings.customEngines.length > 0, 'not a site' in s.permissions],
+        });
+      })()`),
+    );
+    check('restore brings back history, bookmarks, settings and permissions', backup.visits && backup.title === 'Backup & co' && backup.muted === 'loud.example' && backup.camera === 'allow' && backup.first.bookmarks === 1, JSON.stringify(backup.first));
+    check('…adds nothing twice', backup.again.history === 0 && backup.again.bookmarks === 0, JSON.stringify(backup.again));
+    check('…and ignores broken values, other files and per-computer settings', backup.wrong && !backup.bad.includes(true), JSON.stringify(backup.bad));
+
     console.log('Unsaved changes');
     await stubDialogs(1); // Cancel
     await go('https://example.com/', 3000);

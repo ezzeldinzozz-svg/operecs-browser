@@ -200,7 +200,8 @@ if (/^https?:$/.test(location.protocol) && typeof window.Notification === 'funct
   }
   try {
     contextBridge.executeInMainWorld({
-      func: (report, host, undecided) => {
+      func: (report, shown, badge, host, undecided) => {
+        const tell = (title, o) => shown({ title: String(title), body: String((o && o.body) || ''), tag: String((o && o.tag) || '') });
         const Native = window.Notification;
         class Notification extends Native {
           constructor(title, options) {
@@ -208,6 +209,7 @@ if (/^https?:$/.test(location.protocol) && typeof window.Notification === 'funct
             opts.body = opts.body ? `${opts.body}\n${host}` : host;
             super(title, opts);
             this.addEventListener('click', () => report());
+            if (Native.permission === 'granted') tell(title, options);
           }
           static get permission() {
             const real = Native.permission;
@@ -225,6 +227,26 @@ if (/^https?:$/.test(location.protocol) && typeof window.Notification === 'funct
         (window[Symbol.for('operecs.native')] || ((f) => f))(Notification);
         (window[Symbol.for('operecs.native')] || ((f) => f))(Object.getOwnPropertyDescriptor(Notification, 'permission').get);
         (window[Symbol.for('operecs.native')] || ((f) => f))(Notification.requestPermission);
+        // shown by the page through its service worker's registration (ones the worker sends by itself can't be seen here)
+        if (window.ServiceWorkerRegistration && ServiceWorkerRegistration.prototype.showNotification) {
+          const show = ServiceWorkerRegistration.prototype.showNotification;
+          ServiceWorkerRegistration.prototype.showNotification = function (title, options) {
+            return show.apply(this, arguments).then((r) => {
+              tell(title, options);
+              return r;
+            });
+          };
+          (window[Symbol.for('operecs.native')] || ((f) => f))(ServiceWorkerRegistration.prototype.showNotification, 'showNotification');
+        }
+        // the unread count an installed app sets on its icon
+        if (window.Navigator && Navigator.prototype.setAppBadge) {
+          const native = window[Symbol.for('operecs.native')] || ((f) => f);
+          const p = Navigator.prototype;
+          p.setAppBadge = { setAppBadge(count) { badge(count === undefined ? 1 : Number(count)); return Promise.resolve(); } }.setAppBadge;
+          p.clearAppBadge = { clearAppBadge() { badge(0); return Promise.resolve(); } }.clearAppBadge;
+          native(p.setAppBadge, 'setAppBadge');
+          native(p.clearAppBadge, 'clearAppBadge');
+        }
         const query = Permissions.prototype.query;
         Permissions.prototype.query = function (desc) {
           return query.call(this, desc).then((status) => {
@@ -234,7 +256,13 @@ if (/^https?:$/.test(location.protocol) && typeof window.Notification === 'funct
         };
         (window[Symbol.for('operecs.native')] || ((f) => f))(Permissions.prototype.query, 'query');
       },
-      args: [() => ipcRenderer.send('notification:click'), location.hostname.replace(/^www\./, ''), undecided],
+      args: [
+        () => ipcRenderer.send('notification:click'),
+        (data) => ipcRenderer.send('notification:shown', data),
+        (count) => ipcRenderer.send('app:badge', count),
+        location.hostname.replace(/^www\./, ''),
+        undecided,
+      ],
     });
   } catch {
     // page world not available

@@ -50,6 +50,7 @@ const badware = require('./badware');
 const devices = require('./lib/devices');
 const remote = require('./lib/remote');
 const webapps = require('./lib/webapps');
+const notifications = require('./lib/notifications');
 const { importSources, importBookmarks, importHistory } = require('./lib/importer');
 const i18n = require('./i18n');
 const historyDb = require('./history-db');
@@ -82,6 +83,7 @@ Object.defineProperties(M, {
   siteName: { get: () => siteName },
   tabIcon: { get: () => tabIcon },
   showBrowser: { get: () => showBrowser },
+  showWindow: { get: () => showWindow },
   browserWindow: { get: () => browserWindow },
   activeTab: { get: () => activeTab },
   addProfile: { get: () => addProfile },
@@ -339,6 +341,7 @@ const TOOLBAR_BUTTON_DEFAULTS = {
   extensions: true,
   reader: false,
   media: true,
+  notifications: true,
   star: true,
   later: true,
   split: false,
@@ -358,6 +361,7 @@ const TOOLBAR_BUTTON_LABELS = {
   extensions: 'Extensions',
   reader: 'Reader Mode',
   media: 'Media Controls',
+  notifications: 'Notifications',
   star: 'Bookmark Star',
   later: 'Save for Later',
   split: 'Split View',
@@ -884,6 +888,8 @@ function sendTabs(w) {
       };
     }),
     media: mediaTabs(w),
+    notifications: w.private ? null : { count: notifications.count(), unread: notifications.unread().length },
+    quietAsk: (current && current.quietAsk && siteOf(current.quietAsk)) || '',
     hiddenActions: store.data.settings.hiddenActions || [],
     profile: (() => {
       const p = profileInfo();
@@ -1202,6 +1208,7 @@ function createWindow({ private: isPrivate = false, agent: isAgent = false, sess
     if (lastFocused !== w) rebuildMenuSoon(); // History → Recently Closed is per window
     lastFocused = w;
     updateHandoff(w);
+    notifications.seen(activeTab(w));
   });
   win.on('resize', () => {
     hideAutofill(w);
@@ -1375,6 +1382,7 @@ function onWindowClosed(w) {
   cancelDialogs(w);
   windows.splice(windows.indexOf(w), 1);
   if (lastFocused === w) lastFocused = windows[windows.length - 1] || null;
+  if (w.app && !quitting) notifications.badge();
   // Views don't take their pages down with the window; close them explicitly.
   for (const t of w.tabs) {
     dismissPrompts(t);
@@ -1753,6 +1761,7 @@ function createTab(w, url, { background = false, after = null, history = null, l
       tab.blockedHosts.clear();
       tab.readerable = false;
       tab.mixedContent = false;
+      tab.quietAsk = null;
       if (tab.media) setMediaState(tab, null);
       syncUserAgent(wc, details.url);
     }
@@ -2049,6 +2058,7 @@ function tabIcon(tab) {
 function selectTab(w, id, keepSelection = false) {
   const tab = getTab(w, id);
   if (!tab) return;
+  if (w.win.isFocused()) setImmediate(() => notifications.seen(tab));
   if (!keepSelection) {
     w.multi.clear();
     w.multiAnchor = null;
@@ -3210,6 +3220,7 @@ function onPermissionRequest(wc, permission, callback, details) {
   // Notification prompts only right after the user did something on the page; sites that ask on
   // load are refused quietly this time (nothing remembered), like Chrome's quieter prompts.
   if (permission === 'notifications' && Date.now() - (tab.lastInput || 0) > 5000 && !decisionFor(tab.w, origin, 'notifications')) {
+    if (permissionDefault('notifications') !== 'block' && tab.quietAsk !== origin) notifications.refusedQuietly(tab, origin);
     return callback(false);
   }
 
@@ -4904,7 +4915,7 @@ function setupSync() {
     },
     openTabs: () => ({
       windows: windows
-        .filter((w) => !w.private)
+        .filter((w) => !w.private && !w.app)
         .map((w) => ({
           tabs: w.tabs
             .map((t) => {

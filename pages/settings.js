@@ -1019,6 +1019,14 @@ document.getElementById('export-all').addEventListener('click', async () => {
   document.getElementById('export-result').textContent = dir ? `Saved to ${dir}` : '';
 });
 
+document.getElementById('restore-data').addEventListener('click', async () => {
+  const r = await browserAPI.restoreData();
+  if (!r) return;
+  if (!r.error) await loadSettings();
+  const n = (count, one, many) => `${count.toLocaleString()} ${count === 1 ? one : many}`;
+  document.getElementById('export-result').textContent = r.error || `Restored. Added ${n(r.history, 'visit', 'visits')} and ${n(r.bookmarks, 'bookmark', 'bookmarks')}.`;
+});
+
 // ---- interface language (applies after a restart)
 document.getElementById('ui-language').addEventListener('change', async (e) => {
   await browserAPI.setSetting('uiLanguage', e.target.value);

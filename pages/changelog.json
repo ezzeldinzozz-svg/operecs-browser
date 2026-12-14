@@ -13,7 +13,9 @@
     "Keep a site awake (right-click its tab), search your downloads, copy a link without tracking, and copy the links of all selected tabs",
     "Windows: websites have thin scrollbars",
     "Web apps are real windows now: install a site (lock icon, Install as app) and it gets its own window with permissions, right-click menus, find and sign-in, plus its own icon in Launchpad or the Start menu",
-    "Operecs can start with your computer and keep chosen web apps running in the background, so they can notify you (Settings, System)"
+    "Operecs can start with your computer and keep chosen web apps running in the background, so they can notify you (Settings, System)",
+    "Notifications: a bell in the toolbar lists what sites sent you, the Dock or taskbar icon shows unread ones, and a crossed-out bell appears when a site wants to notify you but was not allowed to ask",
+    "Restore your settings, history, bookmarks and site permissions from an \"Export my data\" folder (Settings, System)"
   ],
   "0.24.2": [
     "Fixed (Windows): the minimize, maximize and close buttons are now the same height as the top bar, also in compact mode",

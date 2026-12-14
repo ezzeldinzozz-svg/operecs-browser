@@ -74,8 +74,9 @@ Edit freely: move lines between sections, delete what you don't want, add your o
 - [x] Keep a site awake, search in Downloads, copy a link without tracking, copy the links of the selected tabs (2026-12-14)
 - [x] Web apps as real windows: permissions, menus, find, sign-in, own icon in Launchpad / Start menu (2026-12-14)
 - [x] Keep running in the background and start with the computer, for notifications (2026-12-14)
-- [ ] Missed notifications list, unread count, and a bell when a site's request was quietly refused
-- [ ] Restore from the "Export my data" file
+- [x] Notifications list (bell), unread count on the icon, and a bell when a site's request was quietly refused (2026-12-14)
+- [x] Restore from the "Export my data" file (2026-12-14)
+- [ ] Notifications a site's service worker shows by itself aren't in the list (Electron has no event for them)
 
 ## Later — after 1.0 (from the browser study, 2026-10-11)
 
