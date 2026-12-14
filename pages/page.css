@@ -1026,3 +1026,11 @@ span.site-icon { display: grid; place-items: center; background: var(--card-hove
 .site-row small { color: var(--quiet); font-size: 12px; }
 #sites-search { margin: 4px 0 8px; }
 #site-detail .row-actions { margin-top: 18px; }
+
+/* one page width for lists and tools (history, bookmarks, downloads, task manager, extensions);
+   reading pages stay narrower */
+main, main.wide { max-width: 960px; }
+main.error, main.doc, main.whatsnew, main.import { max-width: 780px; }
+/* the pinned dot sits on its shortcut's icon, not in the tile's corner */
+.tile .pin-mark { top: 12px; left: calc(50% + 14px); }
+main.error #network-hint { margin-top: 14px; }

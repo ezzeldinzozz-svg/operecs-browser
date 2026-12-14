@@ -1,6 +1,8 @@
 {
   "_comment": "Shown on browser://whatsnew after an update. Add user-visible changes to \"next\" as they land; `npm run release` renames \"next\" to the version it releases (and refuses to release without notes).",
-  "next": [],
+  "next": [
+    "Built-in pages line up: History, Bookmarks, Downloads, the Task Manager and Extensions share one width, and pinned shortcuts on the new tab page show their dot on the icon"
+  ],
   "0.26.1": [
     "Settings for each site (Sites & Permissions, or Site settings in the lock icon panel): see its permissions, change them, clear its cookies, storage and cache, or reset it",
     "Tab previews show the page again, and how much memory the tab uses. Both can be turned off (Settings, Appearance)",
