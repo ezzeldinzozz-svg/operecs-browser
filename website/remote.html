@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#050407">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Operecs Remote">
+<title>Operecs Remote</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="remote-icon.png">
+<link rel="stylesheet" href="remote.css">
+<script src="remote.js" defer></script>
+</head>
+<body>
+<svg hidden>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8a.8.8 0 0 0-1.2.7z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7.5 5h2.6v14H7.5zM13.9 5h2.6v14h-2.6z" fill="currentColor" stroke="currentColor" stroke-linejoin="round"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M6 6v12l9-6zM17 6v12" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M18 6v12l-9-6zM7 6v12" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3.5v8M7.2 6.6a7.5 7.5 0 1 0 9.6 0"/></symbol>
+  <symbol id="i-low" viewBox="0 0 24 24"><path d="M5 9.5v5h3.5L13 18.5v-13L8.500 9.500z"/></symbol>
+  <symbol id="i-high" viewBox="0 0 24 24"><path d="M4 9.5v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M4.500 9V4.500H9M15 4.500h4.500V9M19.500 15v4.500H15M9 19.500H4.500V15"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></symbol>
+</svg>
+
+<main id="pair" hidden>
+  <img src="wordmark.svg" alt="Operecs" width="132" height="16">
+  <h1 id="pair-title"></h1>
+  <p id="pair-text"></p>
+  <button id="pair-again" class="solid" hidden>Try again</button>
+</main>
+
+<div id="app" hidden>
+  <img id="glow" alt="" hidden>
+  <header>
+    <div>
+      <p id="pc"></p>
+      <p id="state" role="status"></p>
+    </div>
+    <button id="open-power" class="round" aria-label="Turn off or sleep" hidden><svg class="i"><use href="#i-power"/></svg></button>
+  </header>
+
+  <button id="timer" hidden><span id="timer-text"></span><b>Cancel</b></button>
+
+  <section id="player" aria-label="Now playing">
+    <div id="cover"><img id="art" alt="" hidden><span id="idle">Nothing is playing</span></div>
+    <div class="now"><h1 id="title"></h1><p id="artist"></p></div>
+    <div id="controls">
+      <div id="progress">
+        <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position">
+        <div class="times"><span id="pos"></span><span id="dur"></span></div>
+      </div>
+      <div class="buttons">
+        <button data-c="previous" aria-label="Previous"><svg class="i"><use href="#i-prev"/></svg></button>
+        <button data-c="seek" data-by="-10" class="skip" aria-label="Back 10 seconds">−10</button>
+        <button id="toggle" data-c="toggle" aria-label="Play or pause"><svg class="i"><use id="toggle-icon" href="#i-play"/></svg></button>
+        <button data-c="seek" data-by="10" class="skip" aria-label="Forward 10 seconds">+10</button>
+        <button data-c="next" aria-label="Next"><svg class="i"><use href="#i-next"/></svg></button>
+      </div>
+      <div class="volume">
+        <svg class="i" aria-hidden="true"><use href="#i-low"/></svg>
+        <input id="volume" type="range" min="0" max="100" aria-label="Volume">
+        <svg class="i" aria-hidden="true"><use href="#i-high"/></svg>
+        <button data-c="fullscreen" class="round" aria-label="Full screen on the computer"><svg class="i"><use href="#i-full"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <form id="send" autocomplete="off">
+      <input id="link" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Open on the computer" placeholder="Link or search">
+      <button class="solid" id="send-button">Open</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Tabs <span id="count"></span></h2>
+    <ul id="tabs"></ul>
+  </section>
+</div>
+
+<dialog id="power" aria-labelledby="power-title">
+  <form method="dialog">
+    <h2 id="power-title">Turn off the computer</h2>
+    <fieldset class="choices">
+      <legend>What</legend>
+      <label><input type="radio" name="action" value="shutdown" checked><span>Shut down</span></label>
+      <label><input type="radio" name="action" value="sleep"><span>Sleep</span></label>
+      <label><input type="radio" name="action" value="restart"><span>Restart</span></label>
+      <label><input type="radio" name="action" value="lock"><span>Lock</span></label>
+    </fieldset>
+    <fieldset class="choices">
+      <legend>When</legend>
+      <label><input type="radio" name="when" value="0" checked><span>Now</span></label>
+      <label id="when-media"><input type="radio" name="when" value="media"><span>When this ends</span></label>
+      <label><input type="radio" name="when" value="15"><span>15 min</span></label>
+      <label><input type="radio" name="when" value="30"><span>30 min</span></label>
+      <label><input type="radio" name="when" value="60"><span>1 hour</span></label>
+      <label><input type="radio" name="when" value="120"><span>2 hours</span></label>
+      <label><input type="radio" name="when" value="at" id="when-at"><span>At <input type="time" id="at" aria-label="Time"></span></label>
+    </fieldset>
+    <p id="power-note"></p>
+    <button id="power-go" value="go" class="solid wide"></button>
+    <button value="close" class="wide">Close</button>
+  </form>
+</dialog>
+<p id="toast" role="alert" hidden></p>
+</body>
+</html>

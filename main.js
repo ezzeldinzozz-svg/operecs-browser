@@ -48,6 +48,7 @@ const agent = require('./agent');
 const adblock = require('./adblock');
 const badware = require('./badware');
 const devices = require('./lib/devices');
+const remote = require('./lib/remote');
 const { importSources, importBookmarks, importHistory } = require('./lib/importer');
 const i18n = require('./i18n');
 const historyDb = require('./history-db');
@@ -373,6 +374,8 @@ function applySettingEffects(key, value) {
   if (key === 'theme') nativeTheme.themeSource = value;
   if (key === 'historyKeepDays') pruneOldHistory();
   if (key === 'agentAccess') agent.setEnabled(!!value);
+  if (key === 'remoteControl') remote.apply();
+  if (key === 'remotePower' && !value) remote.cancelPower();
   if (['compactMode', 'compactToolbar', 'verticalTabs', 'verticalTabsCollapsed', 'verticalTabsExpandOnHover', 'verticalNewTabUnderTabs', 'showBookmarksBar', 'bookmarksBarHover'].includes(key)) {
     windows.forEach((w) => {
       layout(w);
@@ -399,6 +402,8 @@ function defaultSettings() {
     blockThirdPartyCookies: true,
     crashReports: false, // opt-in: send crash reports to Sentry (read at startup)
     agentAccess: false, // AI agents (Claude Code, Codex…) may control an Agent window over MCP (agent.js)
+    remoteControl: false, // phones added in Settings → Phone remote may control media and tabs (lib/remote.js)
+    remotePower: false, // …and turn this computer off (lib/power.js)
     agentReadTabs: false, // …and read (not change) the user's own open tabs
     startup: null, // 'continue' | 'newtab' | 'pages' (null: derived from restoreSession)
     startupPages: [],
@@ -4640,6 +4645,7 @@ app.whenReady().then(() => {
 
   setupIpc();
   setupSync();
+  remote.init();
   agent.init({
     version: app.getVersion(),
     store,

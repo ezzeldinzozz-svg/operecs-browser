@@ -11,6 +11,13 @@
 //                                                                      later requests for it get 410 Gone)
 //   GET    /v1/health                                                -> { ok: true }
 //
+// Phone remote (lib/remote.js in the browser, website/remote.html on the phone): the server only
+// passes encrypted messages between the computer and the phone that share a room, live and in
+// memory; nothing is stored, and it can't read them. A room exists while someone is connected.
+//
+//   GET    /v1/remote/:room/events?role=pc|phone   -> text/event-stream: "here" { pc, phone }, "msg" <blob>
+//   POST   /v1/remote/:room/send?role=pc|phone     { blob }  -> { delivered }
+//
 // Anything outside /v1 is the Operecs website, served from WEBSITE (a folder of static files; the
 // Docker image copies the repository's website/ there). Without WEBSITE those paths are 404.
 //
@@ -265,11 +272,78 @@ function serveWebsite(req, res, url) {
   return send(res, 404, { error: 'not found' });
 }
 
+// ---- phone remote: a live, encrypted pipe between a computer and a phone
+
+const rooms = new Map(); // room -> { hash, pc: Set<res>, phone: Set<res>, minute, count }
+const MAX_ROOMS = 5000;
+const MAX_LISTENERS = 8; // per side of a room
+const MAX_REMOTE_BLOB = 512 * 1024;
+const REMOTE_PER_MINUTE = 1800; // messages per room per minute
+const HEARTBEAT = 20000; // keeps proxies from closing quiet streams, and lets clients notice dead ones
+
+setInterval(() => {
+  for (const r of rooms.values()) for (const res of [...r.pc, ...r.phone]) res.write(': beat\n\n');
+}, HEARTBEAT).unref();
+
+function announce(r) {
+  const data = JSON.stringify({ pc: r.pc.size, phone: r.phone.size });
+  for (const res of [...r.pc, ...r.phone]) res.write(`event: here\ndata: ${data}\n\n`);
+}
+
+async function remote(req, res, room, action, role) {
+  const m = /^Bearer ([0-9a-f]{64})$/.exec(req.headers.authorization || '');
+  if (!m) return send(res, 401, { error: 'token required' });
+  if (role !== 'pc' && role !== 'phone') return send(res, 400, { error: 'role' });
+  const hash = sha256(m[1]);
+  let r = rooms.get(room);
+  if (r && !sameHash(r.hash, hash)) return send(res, 403, { error: 'wrong token' });
+  if (action === 'events' && req.method === 'GET') {
+    if (!r) {
+      if (rooms.size >= MAX_ROOMS) return send(res, 503, { error: 'server full' });
+      r = { hash, pc: new Set(), phone: new Set(), minute: 0, count: 0 };
+      rooms.set(room, r);
+    }
+    if (r[role].size >= MAX_LISTENERS) return send(res, 429, { error: 'too many connections' });
+    res.writeHead(200, {
+      'content-type': 'text/event-stream',
+      'cache-control': 'no-store, no-transform',
+      'x-accel-buffering': 'no',
+      'x-content-type-options': 'nosniff',
+    });
+    r[role].add(res);
+    res.on('close', () => {
+      r[role].delete(res);
+      if (!r.pc.size && !r.phone.size) rooms.delete(room);
+      else announce(r);
+    });
+    return announce(r);
+  }
+  if (action === 'send' && req.method === 'POST') {
+    if (!r) return send(res, 200, { delivered: 0 });
+    const minute = Math.floor(Date.now() / 60000);
+    if (r.minute !== minute) Object.assign(r, { minute, count: 0 });
+    if (++r.count > REMOTE_PER_MINUTE) return send(res, 429, { error: 'slow down' });
+    let blob;
+    try {
+      blob = JSON.parse(await readBody(req)).blob;
+    } catch (err) {
+      return send(res, err.status || 400, { error: 'bad json' });
+    }
+    if (typeof blob !== 'string' || blob.length > MAX_REMOTE_BLOB || !BLOB_RE.test(blob)) return send(res, 400, { error: 'bad message' });
+    const to = [...r[role === 'pc' ? 'phone' : 'pc']];
+    for (const out of to) out.write(`event: msg\ndata: ${blob}\n\n`);
+    return send(res, 200, { delivered: to.length });
+  }
+  return send(res, 405, { error: 'method not allowed' });
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
     if (req.method === 'GET' && url.pathname === '/v1/health') return send(res, 200, { ok: true });
     if (WEBSITE && !url.pathname.startsWith('/v1/')) return serveWebsite(req, res, url);
+    const rm = /^\/v1\/remote\/([0-9a-f]{32})\/(events|send)$/.exec(url.pathname);
+    if (rm) return await remote(req, res, rm[1], rm[2], url.searchParams.get('role'));
     const m = /^\/v1\/chains\/([^/]+)(\/records)?$/.exec(url.pathname);
     if (!m || !CHAIN_RE.test(m[1])) return send(res, 404, { error: 'not found' });
     const chain = m[1];

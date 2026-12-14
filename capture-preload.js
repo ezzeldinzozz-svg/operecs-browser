@@ -36,6 +36,31 @@ if (/^https?:$/.test(location.protocol)) {
           },
         });
 
+        // Next/previous/play/pause as the site registered them for media keys, for the phone remote
+        // (lib/remote.js): handlers(action) runs one, handlers(action, true) only says if it exists.
+        const actions = new Map();
+        const session = window.MediaSession && MediaSession.prototype;
+        if (session && session.setActionHandler) {
+          const original = session.setActionHandler;
+          const wrapped = {
+            setActionHandler(action, handler) {
+              const result = original.apply(this, arguments);
+              if (typeof handler === 'function') actions.set(String(action), handler);
+              else actions.delete(String(action));
+              return result;
+            },
+          }.setActionHandler;
+          ours.add(wrapped);
+          session.setActionHandler = wrapped;
+          Object.defineProperty(window, Symbol.for('operecs.media'), {
+            value: (action, ask) => {
+              const handler = actions.get(action);
+              if (handler && !ask) handler({ action });
+              return !!handler;
+            },
+          });
+        }
+
         const chrome = window.chrome || {};
         const fn = (name, impl) => {
           Object.defineProperty(impl, 'name', { value: name });

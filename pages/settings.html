@@ -45,6 +45,10 @@
           <svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14.3 4.9M4 12A8 8 0 0 1 18.3 7.1"/><path d="M18.5 3v4.3h-4.3M5.5 21v-4.3h4.3"/></svg>
           <span>Sync</span>
         </button>
+        <button type="button" class="settings-tab" role="tab" aria-selected="false" data-tab="remote">
+          <svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.2h3"/></svg>
+          <span>Phone remote</span>
+        </button>
         <button type="button" class="settings-tab" role="tab" aria-selected="false" data-tab="system">
           <svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           <span>Apps, System &amp; About</span>
@@ -484,6 +488,41 @@
               <button id="sync-erase" class="danger">Delete synced data from the server</button>
             </div>
             <p class="hint">Turning sync off keeps everything on this device. Deleting from the server stops sync on all your devices.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PHONE REMOTE ==================== -->
+      <section class="settings-panel" data-tab="remote" role="tabpanel" hidden>
+        <div class="settings-panel-head">
+          <div class="settings-panel-title">Phone remote</div>
+          <div class="settings-panel-desc">Control what's playing, your tabs and this computer from your phone, from anywhere. Nothing to install. Encrypted between the phone and this computer: the server in between can't read it.</div>
+        </div>
+
+        <div class="settings-card">
+          <h2>Remote</h2>
+          <label class="check"><input id="remote-on" type="checkbox"> Let my phones control this browser</label>
+          <label class="check"><input id="remote-power" type="checkbox"> Also let them shut down, restart, lock or put this computer to sleep</label>
+          <p class="hint">Works while Operecs is open and the computer is awake. Before it shuts down, a countdown appears here so you can cancel. Private windows are never shown on the phone.</p>
+        </div>
+
+        <div id="remote-details" hidden>
+          <div class="settings-card">
+            <h2>Connect a phone</h2>
+            <div id="remote-start"><button id="remote-pair" class="primary">Show QR code</button></div>
+            <div id="remote-pairing" class="remote-pairing" hidden>
+              <div id="remote-qr" class="sync-qr"></div>
+              <div>
+                <p>Point your phone's camera at the code and open the link, then choose <strong>Allow</strong> here.</p>
+                <p class="hint">The code works once, for <span id="remote-left"></span>.</p>
+                <div class="row-actions"><button id="remote-copy">Copy link</button> <button id="remote-stop">Cancel</button></div>
+              </div>
+            </div>
+            <p id="remote-error" class="hint error" hidden></p>
+          </div>
+          <div class="settings-card">
+            <h2>Your phones</h2>
+            <div id="remote-phones"></div>
           </div>
         </div>
       </section>

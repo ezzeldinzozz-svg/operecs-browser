@@ -38,6 +38,8 @@ jobs:
         run: node scripts/sync-test.js
       - name: Agent control tests (MCP)
         run: node scripts/agent-test.js
+      - name: Phone remote tests (local relay, the phone's page)
+        run: node scripts/remote-test.js
       - uses: actions/upload-artifact@v4
         with:
           name: browser-windows
@@ -70,6 +72,8 @@ jobs:
         run: xvfb-run -a node scripts/sync-test.js
       - name: Agent control tests (MCP)
         run: xvfb-run -a node scripts/agent-test.js
+      - name: Phone remote tests (local relay, the phone's page)
+        run: xvfb-run -a node scripts/remote-test.js
       - uses: actions/upload-artifact@v4
         with:
           name: browser-linux

@@ -128,7 +128,7 @@ function renderPaginatedList(container, items, pageSize, renderRow, emptyText, k
 
 // ---- Category Tabs & Tab Footer Pagination
 
-const TAB_ORDER = ['general', 'appearance', 'shortcuts', 'privacy', 'sites', 'profiles', 'sync', 'system'];
+const TAB_ORDER = ['general', 'appearance', 'shortcuts', 'privacy', 'sites', 'profiles', 'sync', 'remote', 'system'];
 const TAB_TITLES = {
   general: 'General & Search',
   appearance: 'Appearance & Toolbar',
@@ -137,6 +137,7 @@ const TAB_TITLES = {
   sites: 'Sites & Permissions',
   profiles: 'Profiles & Autofill',
   sync: 'Sync',
+  remote: 'Phone remote',
   system: 'Apps, System & About',
 };
 let activeTabId = 'general';
@@ -1658,3 +1659,81 @@ document.getElementById('agent-reset').addEventListener('click', async () => {
   loadAgent();
 });
 loadAgent();
+
+// ---- Phone remote (lib/remote.js)
+
+let remoteLink = '';
+let remoteUntil = 0;
+async function loadRemote() {
+  const [s, st] = await Promise.all([browserAPI.getSettings(), browserAPI.remoteStatus()]);
+  const $ = (id) => document.getElementById(id);
+  $('remote-on').checked = st.on;
+  $('remote-power').checked = !!s.remotePower;
+  $('remote-power').disabled = !st.on;
+  $('remote-details').hidden = !st.on;
+  const showing = !!(st.pairing && remoteLink);
+  if (!showing) remoteLink = '';
+  $('remote-start').hidden = showing;
+  $('remote-pairing').hidden = !showing;
+  const box = $('remote-phones');
+  const key = JSON.stringify(st.phones);
+  if (box.dataset.key === key) return; // don't rebuild under the cursor
+  box.dataset.key = key;
+  box.textContent = '';
+  if (!st.phones.length) {
+    const p = document.createElement('p');
+    p.className = 'hint';
+    p.textContent = 'No phones yet.';
+    box.append(p);
+  }
+  for (const phone of st.phones) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const main = document.createElement('div');
+    main.className = 'main';
+    const t = document.createElement('div');
+    t.className = 't';
+    t.textContent = phone.name;
+    const u = document.createElement('div');
+    u.className = phone.here ? 'u here' : 'u';
+    u.textContent = phone.here ? 'Connected now' : `Last used ${new Date(phone.seen).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`;
+    main.append(t, u);
+    const remove = document.createElement('button');
+    remove.textContent = 'Remove';
+    remove.addEventListener('click', async () => {
+      await browserAPI.remoteRemove(phone.id);
+      loadRemote();
+    });
+    row.append(main, remove);
+    box.append(row);
+  }
+}
+for (const [id, key] of [['remote-on', 'remoteControl'], ['remote-power', 'remotePower']]) {
+  document.getElementById(id).addEventListener('change', async (e) => {
+    await browserAPI.setSetting(key, e.target.checked);
+    loadRemote();
+  });
+}
+document.getElementById('remote-pair').addEventListener('click', async () => {
+  const r = await browserAPI.remotePair();
+  const error = document.getElementById('remote-error');
+  error.hidden = !r.error;
+  error.textContent = r.error || '';
+  if (r.error) return;
+  remoteLink = r.url;
+  remoteUntil = r.until;
+  document.getElementById('remote-qr').innerHTML = r.svg; // our own SVG (qr.js)
+  loadRemote();
+});
+document.getElementById('remote-copy').addEventListener('click', () => navigator.clipboard.writeText(remoteLink));
+document.getElementById('remote-stop').addEventListener('click', async () => {
+  await browserAPI.remotePairStop();
+  loadRemote();
+});
+setInterval(() => {
+  if (activeTabId !== 'remote' || document.hidden) return;
+  const left = Math.max(0, Math.round((remoteUntil - Date.now()) / 1000));
+  document.getElementById('remote-left').textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+  loadRemote();
+}, 1000);
+loadRemote();

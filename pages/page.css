@@ -940,3 +940,10 @@ a.button { display: inline-flex; align-items: center; height: 28px; padding: 0 1
 a.button:hover { text-decoration: none; background: var(--card); }
 #other-devices h2, #other-ext h2 { margin-top: 24px; }
 #agent-codex { white-space: pre-wrap; }
+
+/* ---- phone remote */
+.remote-pairing { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; }
+.remote-pairing[hidden] { display: none; }
+.remote-pairing > div:last-child { flex: 1; min-width: 240px; }
+.remote-pairing .sync-qr { width: 200px; margin: 0; flex: none; }
+#remote-phones .row .here { color: var(--accent); }

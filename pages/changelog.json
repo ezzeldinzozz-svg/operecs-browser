@@ -1,6 +1,9 @@
 {
   "_comment": "Shown on browser://whatsnew after an update. Add user-visible changes to \"next\" as they land; `npm run release` renames \"next\" to the version it releases (and refuses to release without notes).",
-  "next": [],
+  "next": [
+    "Phone remote (Settings → Phone remote): scan a QR code and control what's playing, your tabs and the volume from your phone, from anywhere. Nothing to install; encrypted between your phone and your computer",
+    "Turn the computer off from your phone: shut down, restart, sleep or lock, now, after a time, at a time, or when the video ends. Off until you allow it, with a countdown on the computer you can cancel"
+  ],
   "0.24.2": [
     "Fixed (Windows): the minimize, maximize and close buttons are now the same height as the top bar, also in compact mode",
     "Tabs keep their full width while there is room, so titles are no longer cut off with only a few tabs open",

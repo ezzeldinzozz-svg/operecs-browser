@@ -52,3 +52,8 @@ The image also serves the Operecs website (the repository's `website/` folder) o
 `/v1/`, so it is built from the repository root: compose uses `context: ..`, and
 `Dockerfile.dockerignore` keeps everything but `server.js` and `website/` out of the build. Run
 without `WEBSITE` set, the server only answers `/v1/`.
+
+## Phone remote
+
+`/v1/remote/…` passes encrypted messages between a computer and a phone that share a room, live and
+from memory; nothing is stored. The proxy in front must not buffer `text/event-stream`.
