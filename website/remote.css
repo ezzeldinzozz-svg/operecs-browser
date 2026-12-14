@@ -108,3 +108,8 @@ legend { color: var(--ink-2); font-size: 14px; padding: 0; margin-bottom: 9px; }
 dialog .wide + .wide { margin-top: -10px; color: var(--ink-2); }
 #toast { position: fixed; z-index: 10; left: 20px; right: 20px; bottom: calc(env(safe-area-inset-bottom) + 20px); max-width: 480px; margin: 0 auto; padding: 14px 18px; border-radius: 18px; background: #2a2336; }
 @media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } }
+
+/* The glow is wider than the screen; phones (Safari) ignore overflow on body and would open the
+   page zoomed out with a sideways scroll, so it's cut off at the edges of the page itself. */
+html, body { overflow-x: clip; max-width: 100%; }
+#app, main { overflow-x: clip; }
