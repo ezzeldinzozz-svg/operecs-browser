@@ -956,3 +956,5 @@ span.site-icon { display: grid; place-items: center; background: var(--card-hove
 .quiet-buttons button { opacity: 0; }
 .quiet-buttons:hover button, .quiet-buttons:focus-within button { opacity: 1; }
 @media (hover: none) { .quiet-buttons button { opacity: 1; } }
+/* these have a display of their own, which would win over the hidden attribute */
+.settings-tab[hidden], .check[hidden], .settings-card[hidden] { display: none; }

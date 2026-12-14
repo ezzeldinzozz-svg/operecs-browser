@@ -138,13 +138,15 @@ const shot = async (name) => {
 
     console.log('Notifications');
     await sleep(2500);
-    await main(`${appWindow} M.showWindow(M.browserWindow()); await M.activeTab(w).wc.executeJavaScript("new Notification('Sam', { body: 'Lunch at one?', tag: 'sam' }); new Notification('Sam', { body: 'Or two?', tag: 'sam' }); new Notification('Kim', { body: 'Hello' }); 1"); return 1`);
+    await main('M.showWindow(M.browserWindow()); return 1');
+    await sleep(1500); // the focus change has to arrive first
+    const behind = await main(`${appWindow} return !w.win.isFocused()`);
+    await main(`${appWindow} await M.activeTab(w).wc.executeJavaScript("new Notification('Sam', { body: 'Lunch at one?', tag: 'sam' }); new Notification('Sam', { body: 'Or two?', tag: 'sam' }); new Notification('Kim', { body: 'Hello' }); 1"); return 1`);
     await sleep(1200);
     const news = JSON.parse(await main(`const N = process.mainModule.require('./lib/notifications'); return JSON.stringify({ items: N.forPopup(), total: N.total() })`));
     check('what a site sent is listed, replaced ones once', news.items.map((n) => `${n.title}: ${n.body}`).join(' | ') === 'Kim: Hello | Sam: Or two?', JSON.stringify(news.items.map((n) => n.body)));
     const browserUi = (js) => main(`return M.browserWindow().chromeView.webContents.executeJavaScript(${JSON.stringify(js)})`);
-    const focused = await main('return M.browserWindow().win.isFocused()');
-    if (focused) check('…and unread while the app is not in front', news.total === 2 && (await browserUi("document.getElementById('bell-count').textContent")) === '2', String(news.total));
+    if (behind) check('…and unread while the app is not in front', news.total === 2 && (await browserUi("document.getElementById('bell-count').textContent")) === '2', String(news.total));
     await browserUi("document.getElementById('bell').click()");
     await sleep(900);
     check('the bell opens the list and marks it read', (await browserUi("document.querySelectorAll('.news-row').length")) === 2 && (await main("return process.mainModule.require('./lib/notifications').unread().length")) === 0);

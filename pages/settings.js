@@ -1764,3 +1764,13 @@ setInterval(() => {
   loadRemote();
 }, 1000);
 loadRemote();
+// hidden until the server in between offers it
+browserAPI.remoteAvailable().then((ready) => {
+  document.querySelector('.settings-tab[data-tab="remote"]').hidden = !ready;
+  document.getElementById('remote-missing').hidden = ready;
+  document.getElementById('remote-card').hidden = !ready;
+  const at = TAB_ORDER.indexOf('remote');
+  if (ready && at === -1) TAB_ORDER.splice(TAB_ORDER.indexOf('system'), 0, 'remote');
+  if (!ready && at !== -1 && activeTabId !== 'remote') TAB_ORDER.splice(at, 1);
+  updateTabPager();
+});

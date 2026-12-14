@@ -307,7 +307,7 @@ body.win #tabstrip { padding-right: 144px; }
 }
 #addrview[hidden] { display: none; }
 #omnibox.has-site #addrview { padding-left: 37px; }
-#omnibox.has-site.insecure #addrview { padding-left: 101px; }
+#omnibox.has-site.insecure #addrview { padding-left: 109px; }
 #addrview .host { color: var(--fg); }
 #addrview .rest { overflow: hidden; text-overflow: ellipsis; }
 #omnibox.formatted #address { color: transparent; }
@@ -322,7 +322,7 @@ body.win #tabstrip { padding-right: 144px; }
 #site[hidden] { display: none; }
 #site.insecure { color: var(--danger); font-family: var(--mono); font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase; }
 #omnibox.has-site #address { padding-left: 36px; }
-#omnibox.has-site.insecure #address { padding-left: 100px; }
+#omnibox.has-site.insecure #address { padding-left: 108px; }
 
 /* Save for later: its own button at the very end of the address bar (reading glasses, so it is
    never taken for the bookmark star) */

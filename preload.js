@@ -147,6 +147,7 @@ if (location.protocol === 'browser:' && window === window.top) {
     hideTile: call('data:hide-tile'),
     resetSettings: call('settings:reset'),
     remoteStatus: call('remote:status'),
+    remoteAvailable: call('remote:available'),
     remotePair: call('remote:pair'),
     remotePairStop: call('remote:pair-stop'),
     remoteRemove: call('remote:remove'),

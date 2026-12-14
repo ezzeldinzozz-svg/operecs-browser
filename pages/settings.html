@@ -45,7 +45,7 @@
           <svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14.3 4.9M4 12A8 8 0 0 1 18.3 7.1"/><path d="M18.5 3v4.3h-4.3M5.5 21v-4.3h4.3"/></svg>
           <span>Sync</span>
         </button>
-        <button type="button" class="settings-tab" role="tab" aria-selected="false" data-tab="remote">
+        <button type="button" class="settings-tab" role="tab" aria-selected="false" data-tab="remote" hidden>
           <svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.2h3"/></svg>
           <span>Phone remote</span>
         </button>
@@ -499,7 +499,8 @@
           <div class="settings-panel-desc">Control what's playing, your tabs and this computer from your phone, from anywhere. Nothing to install. Encrypted between the phone and this computer: the server in between can't read it.</div>
         </div>
 
-        <div class="settings-card">
+        <p id="remote-missing" class="hint" hidden>The phone remote isn’t available right now. Check your internet connection and open this page again later.</p>
+        <div class="settings-card" id="remote-card">
           <h2>Remote</h2>
           <label class="check"><input id="remote-on" type="checkbox"> Let my phones control this browser</label>
           <label class="check"><input id="remote-power" type="checkbox"> Also let them shut down, restart, lock or put this computer to sleep</label>
