@@ -195,6 +195,11 @@ const server = http.createServer((req, res) => {
     const filled = JSON.parse(await evalIn('http://localhost:8798', "JSON.stringify(Object.fromEntries([...document.querySelectorAll('input')].map(e => [e.name, e.value])))"));
     check('address autofill fills, skips the card field', filled.fname === 'Test' && filled.lname === 'Person' && filled.city === 'Testville' && !filled.cardnumber, JSON.stringify(filled));
 
+    if (process.platform === 'win32') {
+      const bar = await evalIn('http://localhost:8798', "(() => { const d = document.createElement('div'); d.style.height = '9000px'; document.body.append(d); const w = innerWidth - document.documentElement.clientWidth; d.remove(); return w; })()");
+      check('websites have thin scrollbars on Windows', bar === 10, `${bar}px`);
+    }
+
     console.log('Unsaved changes');
     await stubDialogs(1); // Cancel
     await go('https://example.com/', 3000);

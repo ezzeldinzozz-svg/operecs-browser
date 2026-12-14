@@ -4546,9 +4546,7 @@ if (thirdPartyCookiesBlocked) app.commandLine.appendSwitch('test-third-party-coo
 // Chromium's own automatic darkening of light pages. Pages that already have a dark theme are
 // left alone, and Operecs' own pages and toolbar opt out (color-scheme: only light).
 const forceDarkPages = readEarlySettings().forceDarkPages === true;
-// Windows: thin scrollbars that float over websites, like Edge's, instead of the wide ones.
-const features = [forceDarkPages && 'WebContentsForceDark', process.platform === 'win32' && 'FluentOverlayScrollbar'].filter(Boolean);
-if (features.length) app.commandLine.appendSwitch('enable-features', features.join(','));
+if (forceDarkPages) app.commandLine.appendSwitch('enable-features', 'WebContentsForceDark');
 
 // Crash reports: opt-in (Settings → Privacy, off by default; applies after a restart), installed
 // copies only. Crashes and uncaught errors in Operecs itself go to Sentry. Sentry gets no hook

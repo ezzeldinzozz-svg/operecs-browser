@@ -50,10 +50,10 @@ function launch(name, inspectPort) {
     stdio: process.env.SYNC_TEST_VERBOSE ? ['ignore', 'inherit', 'inherit'] : 'ignore',
   });
   // evaluate in the main process; `S` is sync.js, `M` main's helpers via require cache
-  const main = async (expr) => {
+  const main = async (expr, modules = true) => {
     const list = await (await fetch(`http://127.0.0.1:${inspectPort}/json`)).json();
     const r = await cdp(list[0].webSocketDebuggerUrl, 'Runtime.evaluate', {
-      expression: `(async () => { const S = process.mainModule.require('./sync'); const E = process.mainModule.require('electron'); const H = process.mainModule.require('./history-db'); const B = process.mainModule.require('./bookmarks'); ${expr} })()`,
+      expression: `(async () => { const E = process.mainModule.require('electron'); ${modules ? "const S = process.mainModule.require('./sync'); const H = process.mainModule.require('./history-db'); const B = process.mainModule.require('./bookmarks');" : ''} ${expr} })()`,
       awaitPromise: true,
       returnByValue: true,
     });
@@ -63,7 +63,9 @@ function launch(name, inspectPort) {
   const ready = async () => {
     for (let i = 0; i < 60; i++) {
       try {
-        await main('return 1');
+        // Only look, don't load modules: requiring sync.js through the debugger while the app is
+        // still starting can catch Node's crypto half loaded.
+        if (!(await main('return E.app.isReady() && E.BaseWindow.getAllWindows().length > 0', false))) throw new Error('still starting');
         await sleep(3000);
         return;
       } catch {

@@ -7,7 +7,19 @@
 // Best effort: a page could capture through an untracked path. The OS (macOS menu bar,
 // Windows taskbar) still shows its own indicators, which pages can't affect.
 
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webFrame } = require('electron');
+
+// ---- Windows: thinner scrollbars on websites (Chromium's overlay scrollbar flags do nothing
+// there in Electron). A user-level style, so a site's own scrollbar style always wins.
+if (process.platform === 'win32' && /^https?:$/.test(location.protocol)) {
+  webFrame.insertCSS(
+    `::-webkit-scrollbar { width: 10px; height: 10px; }
+     ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+     ::-webkit-scrollbar-thumb { min-height: 32px; border: 2px solid transparent; border-radius: 5px; background: rgba(128, 128, 128, .6) padding-box; }
+     ::-webkit-scrollbar-thumb:hover { background-color: rgba(128, 128, 128, .85); }`,
+    { cssOrigin: 'user' },
+  );
+}
 
 // ---- Look like the Chrome we say we are. Pages (and bot checks such as Cloudflare's) expect a
 // browser presenting as Chrome to have window.chrome.app / csi / loadTimes, which Electron

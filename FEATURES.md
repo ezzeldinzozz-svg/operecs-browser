@@ -71,6 +71,11 @@ Edit freely: move lines between sections, delete what you don't want, add your o
 - [x] Save for later: pages to read later, apart from bookmarks; glasses button at the end of the address bar, ⇧⌘L (2026-12-08)
 - [x] Reopen a closed window with all its tabs (⌥⇧⌘T; History → Recently Closed) (2026-12-08)
 - [x] Dark mode for websites (Settings → Appearance; after a restart) (2026-12-08)
+- [x] Keep a site awake, search in Downloads, copy a link without tracking, copy the links of the selected tabs (2026-12-14)
+- [ ] Web apps as real windows: permissions, menus, find, sign-in, own icon in the Dock / Start menu
+- [ ] Keep running in the background and start with the computer, for notifications
+- [ ] Missed notifications list, unread count, and a bell when a site's request was quietly refused
+- [ ] Restore from the "Export my data" file
 
 ## Later — after 1.0 (from the browser study, 2026-10-11)
 
