@@ -7,6 +7,13 @@
   <id>https://browser.operecs.com/changes</id>
   <updated>2026-12-14T12:00:00Z</updated>
   <entry>
+    <title>Operecs 0.25.0</title>
+    <link href="https://browser.operecs.com/changes#v0.25.0"/>
+    <id>https://browser.operecs.com/changes#v0.25.0</id>
+    <updated>2026-12-14T12:00:00Z</updated>
+    <content type="html">&lt;ul&gt;&lt;li&gt;Clearing your whole history asks first, and says when it also clears your synced devices&lt;/li&gt;&lt;li&gt;A site can't be installed as an app from a private window, which would have saved its address&lt;/li&gt;&lt;li&gt;The close and mute buttons on tabs work from the keyboard, and the up and down arrows move between vertical tabs&lt;/li&gt;&lt;li&gt;History and bookmarks show each site's icon, and the buttons on every row wait until you point at it&lt;/li&gt;&lt;li&gt;&lt;strong&gt;New tab page&lt;/strong&gt; — Shortcuts are centered and have short names (GitHub instead of &amp;quot;GitHub · Change is…&amp;quot;)&lt;/li&gt;&lt;li&gt;The site information panel only lists the permissions a site uses or you changed&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Narrow windows keep room for the address bar&lt;/strong&gt; — Buttons used less move into a &amp;quot;More&amp;quot; menu&lt;/li&gt;&lt;li&gt;Keep a site awake (right-click its tab), search your downloads, copy a link without tracking, and copy the links of all selected tabs&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Windows&lt;/strong&gt; — Websites have thin scrollbars&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Web apps are real windows now&lt;/strong&gt; — Install a site (lock icon, Install as app) and it gets its own window with permissions, right-click menus, find and sign-in, plus its own icon in Launchpad or the Start menu&lt;/li&gt;&lt;li&gt;Operecs can start with your computer and keep chosen web apps running in the background, so they can notify you (Settings, System)&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Notifications&lt;/strong&gt; — A bell in the toolbar lists what sites sent you, the Dock or taskbar icon shows unread ones, and a crossed-out bell appears when a site wants to notify you but was not allowed to ask&lt;/li&gt;&lt;li&gt;Restore your settings, history, bookmarks and site permissions from an &amp;quot;Export my data&amp;quot; folder (Settings, System)&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
+  <entry>
     <title>Operecs 0.24.2</title>
     <link href="https://browser.operecs.com/changes#v0.24.2"/>
     <id>https://browser.operecs.com/changes#v0.24.2</id>

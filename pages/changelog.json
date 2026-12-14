@@ -1,6 +1,7 @@
 {
   "_comment": "Shown on browser://whatsnew after an update. Add user-visible changes to \"next\" as they land; `npm run release` renames \"next\" to the version it releases (and refuses to release without notes).",
-  "next": [
+  "next": [],
+  "0.25.0": [
     "Fixed: clearing your whole history asks first, and says when it also clears your synced devices",
     "Fixed: a site can't be installed as an app from a private window, which would have saved its address",
     "Fixed: the close and mute buttons on tabs work from the keyboard, and the up and down arrows move between vertical tabs",
