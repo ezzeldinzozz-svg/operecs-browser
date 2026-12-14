@@ -257,8 +257,16 @@ const canvasColor = (isPrivate) => (isPrivate ? CANVAS.private : nativeTheme.sho
 const windowsTitleBar = (isPrivate) => ({
   color: canvasColor(isPrivate),
   symbolColor: isPrivate || nativeTheme.shouldUseDarkColors ? '#f3f1f7' : '#17141f',
-  height: 38,
+  height: windowButtonsHeight(),
 });
+// Windows' minimize/maximize/close buttons follow the row they sit in, so they line up with its
+// buttons: the tab strip (38, compact 32) or, with vertical tabs, the toolbar (42, compact 36)
+// without its bottom padding (4, compact 2). Keep in sync with #tabstrip / #toolbar in ui/style.css.
+function windowButtonsHeight() {
+  const s = (store && store.data.settings) || {};
+  if (s.verticalTabs) return s.compactMode || s.compactToolbar ? 34 : 38;
+  return s.compactMode ? 32 : 38;
+}
 const BOOKMARKS_BAR_H = 30;
 const BAR_H = 44; // optional bars under the toolbar: permission prompt, sign-in, find
 const UI_DIR = path.join(__dirname, 'ui');
@@ -1021,6 +1029,10 @@ function pageFrames(w) {
 
 function layout(w) {
   if (!liveWindow(w)) return;
+  if (process.platform === 'win32' && w.windowButtonsHeight !== windowButtonsHeight()) {
+    w.windowButtonsHeight = windowButtonsHeight();
+    w.win.setTitleBarOverlay(windowsTitleBar(w.private));
+  }
   const [width, height] = w.win.getContentSize();
   const top = chromeHeight(w);
   const left = sidebarWidth(w);
