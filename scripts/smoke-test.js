@@ -113,8 +113,8 @@ async function main() {
     await check('bookmarks overflow button is in DOM', () =>
       evaluate('browser://ui/', '!!document.getElementById("bmbar-overflow") && !!document.getElementById("bmbar-items")'),
     );
-    await check('settings page has compact toolbar and bookmarks hover options', () =>
-      evaluate((u) => u.startsWith('browser://settings'), '!!document.getElementById("compact-toolbar") && !!document.getElementById("bookmarks-bar-hover")'),
+    await check('settings page has the top bar size and bookmarks hover options', () =>
+      evaluate((u) => u.startsWith('browser://settings'), '!!document.getElementById("density") && !!document.getElementById("bookmarks-bar-hover")'),
     );
     await check('settings page can enable compact toolbar', async () => {
       await evaluate((u) => u.startsWith('browser://settings'), 'browserAPI.setSetting("compactToolbar", true)');
