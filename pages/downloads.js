@@ -35,23 +35,43 @@ function button(label, onClick) {
   return b;
 }
 
+const q = document.getElementById('q');
+q.addEventListener('input', () => refresh());
+
+function problem(text) {
+  document.getElementById('problem').hidden = !text;
+  document.getElementById('problem').textContent = text;
+}
+
 async function refresh() {
-  const items = await browserAPI.getDownloads();
-  const snapshot = JSON.stringify(items);
-  if (snapshot === last) return; // avoid rebuilding buttons under the cursor
+  const all = await browserAPI.getDownloads();
+  const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+  const items = all.filter((d) => words.every((w) => `${d.filename} ${d.url}`.toLowerCase().includes(w)));
+  document.getElementById('bar').hidden = !all.length;
+  // only progress changed: update the text in place, so buttons keep their place and focus
+  const snapshot = JSON.stringify([words, items.map(({ received, total, ...d }) => ({ ...d, url: d.url }))]);
+  if (snapshot === last) {
+    for (const d of items) {
+      const u = list.querySelector(`[data-id="${CSS.escape(String(d.id))}"] .u`);
+      const text = `${status(d)} · ${d.url}`;
+      if (u && u.textContent !== text) u.textContent = text;
+    }
+    return;
+  }
   last = snapshot;
 
   list.textContent = '';
   if (items.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'empty';
-    empty.textContent = 'No downloads yet.';
+    empty.textContent = words.length ? 'No matches.' : 'No downloads yet.';
     list.append(empty);
     return;
   }
   for (const d of items) {
     const row = document.createElement('div');
     row.className = 'row';
+    row.dataset.id = d.id;
 
     const main = document.createElement('div');
     main.className = 'main';
@@ -78,14 +98,20 @@ async function refresh() {
       );
     } else if (d.state === 'completed') {
       row.append(
-        button('Open', () => browserAPI.openDownload(d.id)),
+        button('Open', async () => {
+          const error = await browserAPI.openDownload(d.id);
+          problem(error ? `“${d.filename}” couldn’t be opened. It may have been moved or deleted.` : '');
+        }),
         button('Show in folder', () => browserAPI.showDownload(d.id)),
       );
     } else if (!d.discarded) {
       row.append(button('Retry', () => browserAPI.retryDownload(d.id)));
     }
     if (d.state !== 'progressing' && d.state !== 'dangerous') {
-      row.append(button('\u00D7', () => browserAPI.removeDownloadEntry(d.id).then(refresh)));
+      const x = button('\u00D7', () => browserAPI.removeDownloadEntry(d.id).then(refresh));
+      x.title = 'Remove from the list';
+      x.setAttribute('aria-label', `Remove ${d.filename} from the list`);
+      row.append(x);
     }
     list.append(row);
   }

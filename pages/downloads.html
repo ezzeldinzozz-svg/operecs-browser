@@ -9,7 +9,11 @@
 <body>
   <main>
     <h1>Downloads</h1>
-    <div class="bar"><button id="clear">Clear list</button></div>
+    <div class="bar" id="bar" hidden>
+      <input id="q" type="search" aria-label="Search downloads" placeholder="Search downloads" autocomplete="off">
+      <button id="clear">Clear list</button>
+    </div>
+    <p id="problem" class="hint error" role="alert" hidden></p>
     <div id="list"></div>
   </main>
   <script src="downloads.js"></script>

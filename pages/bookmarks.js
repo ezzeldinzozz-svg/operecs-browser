@@ -36,6 +36,9 @@ function notice(text) {
 
 async function load() {
   tree = await browserAPI.getBookmarkTree();
+  const sites = new Set();
+  walk((n) => n.type === 'bookmark' && sites.add(siteOf(n.url)));
+  icons = await browserAPI.siteIcons([...sites]);
   if (!findNode(current)) current = 'bar';
   renderFolders();
   renderList();
@@ -78,6 +81,24 @@ function folderOptions(select, excludeId) {
   });
 }
 
+const siteOf = (url) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return '';
+  }
+};
+let icons = {}; // site -> icon, for bookmarks without their own
+function siteIcon(n) {
+  const src = n.icon && /^data:image\//.test(n.icon) ? n.icon : icons[siteOf(n.url)];
+  const box = el(src ? 'img' : 'span', 'site-icon');
+  if (src) {
+    box.src = src;
+    box.alt = '';
+  } else box.textContent = (siteOf(n.url) || n.title || '?').charAt(0).toUpperCase();
+  return box;
+}
+
 function renderRow(n, parent, index, searching) {
   const row = el('div', 'row');
   row.draggable = !searching;
@@ -94,13 +115,7 @@ function renderRow(n, parent, index, searching) {
     main.append(open, el('div', 'u', `${n.children.length} item${n.children.length === 1 ? '' : 's'}`));
   } else {
     const a = el('a', 't', n.title);
-    if (n.icon && /^data:image\//.test(n.icon)) {
-      const img = document.createElement('img');
-      img.src = n.icon;
-      img.alt = '';
-      img.className = 'bm-icon';
-      a.prepend(img);
-    }
+    row.prepend(siteIcon(n));
     a.href = n.url;
     main.append(a, el('div', 'u', n.url));
   }

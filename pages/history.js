@@ -25,6 +25,18 @@ const siteOf = (url) => {
 const PAGE = 300;
 let more = false; // the last page was full, so older visits may exist
 
+// The site's icon, or its first letter
+const icons = {};
+function siteIcon(site, title) {
+  const box = document.createElement(icons[site] ? 'img' : 'span');
+  box.className = 'site-icon';
+  if (icons[site]) {
+    box.src = icons[site];
+    box.alt = '';
+  } else box.textContent = (site || title || '?').charAt(0).toUpperCase();
+  return box;
+}
+
 function render() {
   const shown = items;
 
@@ -66,7 +78,7 @@ function render() {
 
     const remove = document.createElement('button');
     remove.textContent = 'Remove';
-    remove.title = 'Remove this page from history';
+    remove.title = 'Remove every visit to this page';
     remove.addEventListener('click', async () => {
       await browserAPI.removeHistoryEntry(h.url);
       load();
@@ -80,7 +92,8 @@ function render() {
       load();
     });
 
-    row.append(main, time, remove, removeSite);
+    row.classList.add('quiet-buttons');
+    row.append(siteIcon(site, h.title), main, remove, removeSite, time);
     list.append(row);
   }
   if (more) {
@@ -101,7 +114,8 @@ async function load(older = false) {
   if (seq !== loadSeq) return; // a newer search started meanwhile
   items = older ? [...items, ...page] : page;
   more = page.length === PAGE;
-  render();
+  Object.assign(icons, await browserAPI.siteIcons([...new Set(page.map((h) => siteOf(h.url)))].filter((x) => x && !icons[x])));
+  if (seq === loadSeq) render();
 }
 
 let searchTimer = null;
@@ -110,8 +124,7 @@ q.addEventListener('input', () => {
   searchTimer = setTimeout(() => load(), 150);
 });
 document.getElementById('clear').addEventListener('click', async () => {
-  await browserAPI.clearHistory();
-  load();
+  if (await browserAPI.clearHistory()) load();
 });
 load();
 

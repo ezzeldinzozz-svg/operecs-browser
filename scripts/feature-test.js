@@ -209,7 +209,20 @@ const server = http.createServer((req, res) => {
     await go('http://localhost:8798/icon', 4500);
     check('tab keeps its icon when the site moves to another page', (await ui("!!document.querySelector('.tab.active img')")) === true);
 
+    await ui("document.querySelector('.tab.active').insertAdjacentHTML('beforeend', ''); browserAPI.openInNewTab('http://localhost:8798/icon?keys')");
+    await sleep(2500);
+    const tabsBefore = await ui("document.querySelectorAll('.tab').length");
+    await ui("document.querySelector('.tab.active .close').click()"); // what Enter on the button does
+    await sleep(1200);
+    check('a tab closes from the keyboard', (await ui("document.querySelectorAll('.tab').length")) === tabsBefore - 1);
+
     console.log('Pages');
+    await go('browser://history', 1800);
+    check('history shows site icons', await evalIn('browser://history', "!!document.querySelector('.row .site-icon')"));
+    await stubDialogs(1); // Cancel
+    await evalIn('browser://history', "document.getElementById('clear').click()");
+    await sleep(800);
+    check('clearing all history asks, Cancel keeps it', (await main('globalThis.__asked.join("|")')).includes('whole history') && (await evalIn('browser://history', "document.querySelectorAll('.row').length")) > 0);
     await go('browser://newtab', 1500);
     check('extensions button in the toolbar', (await ui("!document.getElementById('extensions-btn').hidden")) === true);
     check('new tab page', (await evalIn('browser://newtab', "document.getElementById('q') ? 'ok' : 'missing'")) === 'ok');

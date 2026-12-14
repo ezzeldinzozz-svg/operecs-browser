@@ -443,6 +443,7 @@ function defaultSettings() {
     newtab: { background: 'none', color: '#2a1f4d', showTiles: true, showBookmarks: true }, // background: none | color | image
     pinnedTiles: [], // [{ url, title }] shown first on the new tab page
     mutedSites: [], // sites muted in every tab ("Mute Site")
+    awakeSites: [], // sites whose tabs never sleep ("Keep This Site Awake")
     energySaver: true, // on battery: idle tabs sleep sooner
     privacyStats: true, // show ads and trackers blocked on the new tab page
     stripTracking: true, // remove utm_ / fbclid / gclid… from addresses you open
@@ -770,7 +771,7 @@ function sendTabs(w) {
     private: w.private,
     agent: !!w.agent,
     bookmarked: !!bookmarks.findByUrl(currentUrl),
-    bookmarkBar: bookmarksBarShown() ? bookmarks.tree().bar.children.map(bookmarks.summary) : null,
+    bookmarkBar: bookmarksBarShown() ? bookmarks.tree().bar.children.map(bookmarks.summary).map((b) => (b.url && !b.icon ? { ...b, icon: historyDb.siteIcon(siteOf(b.url)) } : b)) : null,
     canBookmark: isWeb(currentUrl),
     savedForLater: !w.private && isSavedForLater(currentUrl),
     deviceMode: !!(current && current.device),
@@ -2540,6 +2541,18 @@ function showSelectedTabsMenu(w, tabs) {
     { type: 'separator' },
     { label: `Move ${n} Tabs to New Window`, enabled: w.tabs.length > n, click: () => moveTabsToNewWindow(tabs) },
     { type: 'separator' },
+    {
+      label: `Copy ${n} Links`,
+      click: () =>
+        clipboard.writeText(
+          w.tabs
+            .filter((t) => tabs.includes(t))
+            .map((t) => (t.pending ? t.pending.entries[t.pending.index].url : t.wc.getURL()))
+            .filter(isWeb)
+            .map(cleanUrl)
+            .join('\n'),
+        ),
+    },
     { label: `Close ${n} Tabs`, click: () => closeTabs(w, (t) => !tabs.includes(t)) },
   ]).popup({ window: w.win });
 }
@@ -2606,6 +2619,12 @@ function showTabMenu(w, id) {
             label: siteMuted(tab.wc.getURL()) ? `Unmute ${siteOf(tab.wc.getURL())}` : `Mute ${siteOf(tab.wc.getURL())}`,
             accelerator: acc('mute-site', ''),
             click: () => toggleSiteMute(tab),
+          },
+          {
+            label: `Keep ${siteOf(tab.wc.getURL())} Awake`,
+            type: 'checkbox',
+            checked: awakeSites().includes(siteOf(tab.wc.getURL())),
+            click: () => toggleSiteAwake(tab),
           },
         ]
       : []),
@@ -3147,6 +3166,7 @@ function onPermissionRequest(wc, permission, callback, details) {
   }
 
   const keys = permissionKeys(permission, details.mediaTypes);
+  for (const k of keys) (tab.askedFor ||= new Set()).add(k); // shown in the site popup
   // A site's own decision wins; otherwise the per-type default from Settings (ask or block).
   const decisions = keys.map((k) => decisionFor(tab.w, origin, k) || (permissionDefault(k) === 'block' ? 'block' : undefined));
   if (decisions.includes('block')) return callback(false);
@@ -3398,6 +3418,15 @@ function sleepTab(tab) {
   }, () => {});
 }
 
+// "Keep This Site Awake" (tab menu): quiet chats and dashboards that must not go to sleep.
+const awakeSites = () => store.data.settings.awakeSites || [];
+function toggleSiteAwake(tab) {
+  const site = siteOf(tab.wc.getURL());
+  if (!site) return;
+  store.data.settings.awakeSites = awakeSites().includes(site) ? awakeSites().filter((s) => s !== site) : [...awakeSites(), site];
+  store.save();
+}
+
 function canSleep(tab) {
   const w = tab.w;
   return (
@@ -3406,6 +3435,7 @@ function canSleep(tab) {
     !tab.pending &&
     !tab.pinned &&
     !tab.wc.isDestroyed() &&
+    !awakeSites().includes(siteOf(tab.wc.getURL())) &&
     !tab.wc.isCurrentlyAudible() &&
     !captureState(tab) &&
     !tab.prompts.length &&
@@ -3532,18 +3562,20 @@ function hideAutofill(w, delay = 0) {
 const TRACKING_PARAMS = new Set(['fbclid', 'gclid', 'gclsrc', 'dclid', 'gbraid', 'wbraid', 'msclkid', 'mc_eid', 'mc_cid', 'igshid', 'yclid', 'twclid', 'ttclid', 'li_fat_id', '_hsenc', '_hsmi', '__hssc', '__hstc', '__hsfp', 'mkt_tok', 'oly_anon_id', 'oly_enc_id', 'vero_id', 'vero_conv', 'wickedid', 'ref_src', 'srsltid', 'epik', 'rb_clickid', 's_cid', 'ss_campaign_id', '_openstat']);
 const isTrackingParam = (name) => TRACKING_PARAMS.has(name.toLowerCase()) || /^utm_/i.test(name);
 
+// The address without its tracking parameters (unchanged when it has none).
+function cleanUrl(address) {
+  if (!isWeb(address)) return address;
+  const url = new URL(address);
+  const names = [...url.searchParams.keys()].filter(isTrackingParam);
+  if (!names.length) return address;
+  for (const n of names) url.searchParams.delete(n);
+  return url.href;
+}
+
 function stripTrackingParams(details) {
   if (!store.data.settings.stripTracking || details.resourceType !== 'mainFrame' || details.method !== 'GET' || !isWeb(details.url)) return null;
-  let url;
-  try {
-    url = new URL(details.url);
-  } catch {
-    return null;
-  }
-  const names = [...url.searchParams.keys()].filter(isTrackingParam);
-  if (!names.length) return null;
-  for (const n of names) url.searchParams.delete(n);
-  return { redirectURL: url.href };
+  const clean = cleanUrl(details.url);
+  return clean === details.url ? null : { redirectURL: clean };
 }
 
 // ---------------------------------------------------------------- mixed content / insecure forms
@@ -3772,6 +3804,7 @@ function showPageMenu(tab, params) {
         ? []
         : [{ label: 'Open Link in Private Window', click: () => openInNewWindow(params.linkURL, true) }]),
       { label: 'Copy Link Address', click: () => clipboard.writeText(params.linkURL) },
+      ...(cleanUrl(params.linkURL) !== params.linkURL ? [{ label: 'Copy Link Without Tracking', click: () => clipboard.writeText(cleanUrl(params.linkURL)) }] : []),
     ]);
   }
   if ((params.mediaType === 'video' || params.mediaType === 'audio') && params.srcURL !== undefined) {
@@ -4100,7 +4133,7 @@ function createAppWindow(url, title) {
 
 function installSiteAsApp(w) {
   const tab = activeTab(w);
-  if (!tab || tab.pending || tab.wc.isDestroyed()) return;
+  if (!tab || w.private || tab.pending || tab.wc.isDestroyed()) return; // an app is saved and uses your normal session
   const url = tab.wc.getURL();
   if (!isWeb(url)) return;
   const origin = originOf(url);
@@ -4191,6 +4224,20 @@ async function clearBrowsingData(w, { range = 'hour', history, downloads, cookie
   sendAll();
 }
 
+// What people call a site: "GitHub", not "GitHub · Change is constant…" or "en.wikipedia.org".
+// The part of the page title that matches the domain, else the domain's own name.
+function siteName(site, title) {
+  const plain = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const parts = site.split('.');
+  const name = parts.length > 2 && parts.at(-2).length <= 3 ? parts.at(-3) : parts.at(-2) || site; // bbc.co.uk
+  const own = plain(name);
+  const part = String(title || '')
+    .split(/\s+[·|•–—:-]+\s+|:\s+/)
+    .map((s) => s.trim())
+    .find((s) => s.length <= 24 && plain(s).length > 1 && (plain(s).includes(own) || own.includes(plain(s))));
+  return part || name.charAt(0).toUpperCase() + name.slice(1);
+}
+
 // Most-visited sites for the new tab page: one tile per site, by visit count.
 function topSites() {
   const hidden = new Set(store.data.settings.hiddenTiles);
@@ -4209,7 +4256,7 @@ function topSites() {
     .filter((s) => !pinnedSites.has(s.site))
     .sort((a, b) => b.visits - a.visits)
     .slice(0, Math.max(0, 8 - pinned.length))
-    .map(({ site, url, title }) => ({ site, url, title: title || site, pinned: false }));
+    .map(({ site, url, title }) => ({ site, url, title: siteName(site, title), pinned: false }));
   return [...pinned, ...most].map((t) => ({ ...t, icon: historyDb.siteIcon(t.site) }));
 }
 
@@ -4294,7 +4341,7 @@ function siteInfo(w) {
     secure: parsed.protocol === 'https:',
     mixedContent: !!tab.mixedContent,
     certificate: cert,
-    permissions: SITE_PERMISSIONS.map((key) => ({ key, name: PERMISSION_NAMES[key], value: decisions[key] || 'ask' })),
+    permissions: SITE_PERMISSIONS.map((key) => ({ key, name: PERMISSION_NAMES[key], value: decisions[key] || 'ask', default: permissionDefault(key), used: !!(tab.askedFor && tab.askedFor.has(key)) })),
     adblock: { available: store.data.settings.adblock, on: blockingOnFor(w, site), blocked: tab.blocked },
     private: w.private,
   };
@@ -4499,7 +4546,9 @@ if (thirdPartyCookiesBlocked) app.commandLine.appendSwitch('test-third-party-coo
 // Chromium's own automatic darkening of light pages. Pages that already have a dark theme are
 // left alone, and Operecs' own pages and toolbar opt out (color-scheme: only light).
 const forceDarkPages = readEarlySettings().forceDarkPages === true;
-if (forceDarkPages) app.commandLine.appendSwitch('enable-features', 'WebContentsForceDark');
+// Windows: thin scrollbars that float over websites, like Edge's, instead of the wide ones.
+const features = [forceDarkPages && 'WebContentsForceDark', process.platform === 'win32' && 'FluentOverlayScrollbar'].filter(Boolean);
+if (features.length) app.commandLine.appendSwitch('enable-features', features.join(','));
 
 // Crash reports: opt-in (Settings → Privacy, off by default; applies after a restart), installed
 // copies only. Crashes and uncaught errors in Operecs itself go to Sentry. Sentry gets no hook

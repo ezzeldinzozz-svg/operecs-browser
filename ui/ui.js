@@ -387,6 +387,8 @@ function renderTab(t, isActive, groupColor) {
       e.stopPropagation();
       if (e.button === 0) api.muteTab(t.id);
     });
+    audio.setAttribute('aria-label', `${audio.title}: ${t.title}`);
+    audio.addEventListener('click', (e) => e.detail === 0 && api.muteTab(t.id)); // Enter or Space
     el.append(audio);
   }
 
@@ -399,6 +401,8 @@ function renderTab(t, isActive, groupColor) {
       e.stopPropagation();
       if (e.button === 0) api.closeTab(t.id);
     });
+    close.setAttribute('aria-label', `${close.title}: ${t.title}`);
+    close.addEventListener('click', (e) => e.detail === 0 && api.closeTab(t.id)); // Enter or Space
     el.append(close);
   }
 
@@ -784,6 +788,8 @@ const looksLikeAddress = (t) =>
 
 function closeSuggest() {
   $('suggest').hidden = true;
+  address.setAttribute('aria-expanded', 'false');
+  address.removeAttribute('aria-activedescendant');
   rows = [];
   setOverlay();
 }
@@ -794,6 +800,7 @@ function renderSuggest(engine) {
   rows.forEach((r, i) => {
     const row = document.createElement('div');
     row.className = 'sg' + (i === selected ? ' sel' : '');
+    row.id = `sg-${i}`;
     row.setAttribute('role', 'option');
     row.setAttribute('aria-selected', String(i === selected));
     const icon = document.createElement('span');
@@ -846,6 +853,9 @@ function renderSuggest(engine) {
     box.append(row);
   });
   box.hidden = rows.length === 0;
+  address.setAttribute('aria-expanded', String(!box.hidden));
+  if (rows.length) address.setAttribute('aria-activedescendant', `sg-${selected}`);
+  else address.removeAttribute('aria-activedescendant');
   setOverlay();
 }
 
@@ -1004,6 +1014,7 @@ function el(tag, cls, text) {
 }
 
 function closeSitePopup() {
+  if ($('sitepopup').contains(document.activeElement)) ($('sitepopup').classList.contains('media') ? $('media') : $('site')).focus({ preventScroll: true });
   $('sitepopup').hidden = true;
   $('backdrop').hidden = true;
   setOverlay();
@@ -1038,14 +1049,29 @@ async function openSitePopup() {
 
     const perms = el('div', 'sec');
     perms.append(el('div', 'sec-title', 'Permissions'));
+    const quiet = el('div'); // the ones never touched on this site
+    quiet.hidden = true;
     for (const p of info.permissions) {
       const row = el('div', 'perm');
       const select = document.createElement('select');
-      for (const [v, label] of [['ask', 'Ask'], ['allow', 'Allow'], ['block', 'Block']]) select.append(new Option(label, v));
+      select.setAttribute('aria-label', p.name);
+      for (const [v, label] of [['ask', p.default === 'block' ? 'Default (Block)' : 'Ask'], ['allow', 'Allow'], ['block', 'Block']]) select.append(new Option(label, v));
       select.value = p.value;
       select.addEventListener('change', () => api.setSitePermission(info.origin, p.key, select.value));
       row.append(el('span', '', p.name), select);
-      perms.append(row);
+      (p.value === 'ask' && !p.used ? quiet : perms).append(row);
+    }
+    if (quiet.children.length) {
+      const all = quiet.children.length === info.permissions.length;
+      const show = el('button', 'linkish', all ? 'Camera, microphone, notifications…' : 'All permissions');
+      show.setAttribute('aria-expanded', 'false');
+      show.addEventListener('click', () => {
+        quiet.hidden = !quiet.hidden;
+        show.setAttribute('aria-expanded', String(!quiet.hidden));
+        if (!quiet.hidden) show.hidden = true;
+        quiet.querySelector('select')?.focus();
+      });
+      perms.append(show, quiet);
     }
     pop.append(perms);
 
@@ -1076,7 +1102,7 @@ async function openSitePopup() {
     addTool('Translate', () => api.translatePage());
     addTool('Read aloud', () => api.readAloud());
     addTool('Screenshot', () => api.takeScreenshot('visible'));
-    addTool('Install as app', () => api.installSiteAsApp());
+    if (!info.private) addTool('Install as app', () => api.installSiteAsApp());
     if (info.qr) {
       const qrBtn = el('button', 'btn', 'QR code');
       const qrBox = el('div', 'qr-box');
@@ -1106,6 +1132,8 @@ async function openSitePopup() {
   pop.hidden = false;
   $('backdrop').hidden = false;
   setOverlay();
+  pop.tabIndex = -1;
+  pop.focus({ preventScroll: true });
 }
 
 // "sha256/<base64>" -> "AB:CD:…", the way certificate viewers show it
@@ -2074,7 +2102,8 @@ tablist.addEventListener('keydown', (e) => {
   const i = tabs.indexOf(document.activeElement);
   if (i === -1) return;
   const id = Number(tabs[i].dataset.id);
-  const move = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: tabs.length - 1 }[e.key];
+  const [back, on] = document.body.classList.contains('vertical') ? ['ArrowUp', 'ArrowDown'] : ['ArrowLeft', 'ArrowRight'];
+  const move = { [back]: i - 1, [on]: i + 1, Home: 0, End: tabs.length - 1 }[e.key];
   if (move !== undefined) {
     e.preventDefault();
     tabs[(move + tabs.length) % tabs.length].focus();
@@ -2096,6 +2125,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 $('home').addEventListener('click', () => api.goHome());
+$('more').addEventListener('click', () => api.moreMenu(window.innerWidth <= 620));
 $('restore-yes').addEventListener('click', () => api.restorePages());
 $('restore-no').addEventListener('click', () => api.dismissRestore());
 

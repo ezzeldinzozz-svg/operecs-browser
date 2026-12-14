@@ -201,7 +201,7 @@ body.win #tabstrip { padding-right: 144px; }
   width: 20px; height: 20px; flex: none; padding: 0;
   border-radius: 999px; color: var(--quiet); opacity: 0;
 }
-.tab:hover .close, .tab.active .close { opacity: 1; }
+.tab:hover .close, .tab.active .close, .tab .close:focus-visible, .tab:focus-visible .close { opacity: 1; }
 .tab .close:hover { background: var(--surface-hover); color: var(--fg); }
 .tab .close .ico { width: 12px; height: 12px; stroke-width: 2.2; }
 .tab.pinned { flex: none; min-width: 0; width: 38px; padding: 0; justify-content: center; }
@@ -266,6 +266,18 @@ body.win #tabstrip { padding-right: 144px; }
 #reload .stop { display: none; }
 #reload.loading .go { display: none; }
 #reload.loading .stop { display: block; }
+
+/* Narrow windows: the address bar keeps its room; less used buttons move into the "More" menu
+   (toolbar:more in lib/ipc.js lists the same ones). */
+#toolbar #more { display: none; }
+@media (max-width: 860px) {
+  #toolbar #more { display: flex; }
+  #toolbar :is(#reader, #split-btn, #device-btn, #screenshot-btn, #translate-btn, #readaloud-btn, #bookmarks-btn, #history-btn, #extensions-btn, #settings-btn) { display: none; }
+}
+@media (max-width: 620px) {
+  #toolbar :is(#home, #star, #downloads, #later) { display: none !important; }
+  #omnibox #address { padding-right: 16px !important; }
+}
 
 #omnibox { position: relative; flex: 1; display: flex; min-width: 0; margin: 0 2px; }
 #address {
