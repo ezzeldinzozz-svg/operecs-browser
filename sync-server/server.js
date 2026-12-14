@@ -229,6 +229,10 @@ const TYPES = {
 // The site is private to people who have the link: no indexing, no crawling, no archiving.
 const NOINDEX = { 'X-Robots-Tag': 'noindex, nofollow, noarchive, nosnippet' };
 const NEW_HOST = 'browser.operecs.com';
+// Cloudflare keeps scripts and styles for hours, whatever we ask. Pages therefore link them with
+// this server's start time (main.js?v=…), so a deploy shows at once and never mixes old and new.
+const DEPLOY = Date.now().toString(36);
+const page = (file) => Buffer.from(fs.readFileSync(file, 'utf8').replace(/((?:href|src)="\/?[\w-]+\.(?:css|js))"/g, `$1?v=${DEPLOY}"`));
 function serveWebsite(req, res, url) {
   // The old address keeps answering /v1 for installed apps; its pages move to the new host.
   const host = String(req.headers.host || '').split(':')[0].toLowerCase();
@@ -252,9 +256,10 @@ function serveWebsite(req, res, url) {
     try { stat = fs.statSync(file); } catch { continue; }
     if (!stat.isFile()) continue;
     const ext = path.extname(file);
+    const html = ext === '.html' ? page(file) : null;
     res.writeHead(200, {
       'Content-Type': TYPES[ext] || 'application/octet-stream',
-      'Content-Length': stat.size,
+      'Content-Length': html ? html.length : stat.size,
       // File names aren't versioned, so only fonts and images (which rarely change) cache long.
       'Cache-Control': ['.woff2', '.png', '.ico'].includes(ext) ? 'public, max-age=86400' : 'public, max-age=300',
       'X-Content-Type-Options': 'nosniff',
@@ -262,12 +267,12 @@ function serveWebsite(req, res, url) {
       ...NOINDEX,
     });
     if (req.method === 'HEAD') return res.end();
-    return fs.createReadStream(file).pipe(res);
+    return html ? res.end(html) : fs.createReadStream(file).pipe(res);
   }
   const notFound = path.join(WEBSITE, '404.html');
   if (fs.existsSync(notFound)) {
     res.writeHead(404, { 'Content-Type': TYPES['.html'], 'Cache-Control': 'public, max-age=300', ...NOINDEX });
-    return req.method === 'HEAD' ? res.end() : fs.createReadStream(notFound).pipe(res);
+    return req.method === 'HEAD' ? res.end() : res.end(page(notFound));
   }
   return send(res, 404, { error: 'not found' });
 }
