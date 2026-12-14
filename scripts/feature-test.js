@@ -238,8 +238,16 @@ const server = http.createServer((req, res) => {
 
     console.log('Security');
     check('web pages cannot reach the browser API', (await evalIn('https://', 'typeof window.browserAPI').catch(() => 'undefined')) !== 'object');
-    await go('https://expired.badssl.com/', 5000);
-    check('certificate errors are blocked', (await address()).includes('expired.badssl.com') && !String(await evalIn('https://expired.badssl.com', '1')).startsWith('1'));
+// an outside site that can be slow: try for up to 45 seconds
+    let blocked = false;
+    for (let i = 0; i < 3 && !blocked; i++) {
+      await go('https://expired.badssl.com/', 1000);
+      for (let k = 0; k < 14 && !blocked; k++) {
+        await sleep(1000);
+        blocked = (await address()).includes('expired.badssl.com') && !String(await evalIn('https://expired.badssl.com', '1')).startsWith('1');
+      }
+    }
+    check('certificate errors are blocked', blocked, blocked ? '' : await address());
   } catch (err) {
     failures++;
     console.log(`  FAIL test run stopped: ${err.message}`);
