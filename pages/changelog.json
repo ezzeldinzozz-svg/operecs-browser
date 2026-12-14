@@ -1,6 +1,9 @@
 {
   "_comment": "Shown on browser://whatsnew after an update. Add user-visible changes to \"next\" as they land; `npm run release` renames \"next\" to the version it releases (and refuses to release without notes).",
-  "next": [],
+  "next": [
+    "Phone remote (Settings → Phone remote): scan a QR code and control what's playing, your tabs and the volume from your phone, from anywhere. Nothing to install; encrypted between your phone and your computer",
+    "Turn the computer off from your phone: shut down, restart, sleep or lock, now, after a time, at a time, or when the video ends. Off until you allow it, with a countdown on the computer you can cancel"
+  ],
   "0.25.0": [
     "Fixed: clearing your whole history asks first, and says when it also clears your synced devices",
     "Fixed: a site can't be installed as an app from a private window, which would have saved its address",
