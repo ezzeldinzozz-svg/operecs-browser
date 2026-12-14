@@ -7,6 +7,13 @@
   <id>https://browser.operecs.com/changes</id>
   <updated>2026-12-14T12:00:00Z</updated>
   <entry>
+    <title>Operecs 0.26.1</title>
+    <link href="https://browser.operecs.com/changes#v0.26.1"/>
+    <id>https://browser.operecs.com/changes#v0.26.1</id>
+    <updated>2026-12-14T12:00:00Z</updated>
+    <content type="html">&lt;ul&gt;&lt;li&gt;Settings for each site (Sites &amp;amp; Permissions, or Site settings in the lock icon panel): see its permissions, change them, clear its cookies, storage and cache, or reset it&lt;/li&gt;&lt;li&gt;Tab previews show the page again, and how much memory the tab uses. Both can be turned off (Settings, Appearance)&lt;/li&gt;&lt;li&gt;Settings texts are shorter, dropdowns line up, and the toolbar buttons have a live preview&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
+  <entry>
     <title>Operecs 0.26.0</title>
     <link href="https://browser.operecs.com/changes#v0.26.0"/>
     <id>https://browser.operecs.com/changes#v0.26.0</id>
