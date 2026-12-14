@@ -49,6 +49,7 @@ const adblock = require('./adblock');
 const badware = require('./badware');
 const devices = require('./lib/devices');
 const remote = require('./lib/remote');
+const webapps = require('./lib/webapps');
 const { importSources, importBookmarks, importHistory } = require('./lib/importer');
 const i18n = require('./i18n');
 const historyDb = require('./history-db');
@@ -77,6 +78,11 @@ Object.defineProperties(M, {
   TOOLBAR_BUTTON_DEFAULTS: { get: () => TOOLBAR_BUTTON_DEFAULTS },
   TOOLBAR_BUTTON_LABELS: { get: () => TOOLBAR_BUTTON_LABELS },
   UI_LANGUAGES: { get: () => UI_LANGUAGES },
+  openFromOutside: { get: () => openFromOutside },
+  siteName: { get: () => siteName },
+  tabIcon: { get: () => tabIcon },
+  showBrowser: { get: () => showBrowser },
+  browserWindow: { get: () => browserWindow },
   activeTab: { get: () => activeTab },
   addProfile: { get: () => addProfile },
   adoptTab: { get: () => adoptTab },
@@ -103,7 +109,6 @@ Object.defineProperties(M, {
   closeTab: { get: () => closeTab },
   closeTabs: { get: () => closeTabs },
   crashReportsOn: { get: () => crashReportsOn },
-  createAppWindow: { get: () => createAppWindow },
   createTab: { get: () => createTab },
   createWindow: { get: () => createWindow },
   currentProfile: { get: () => currentProfile },
@@ -134,7 +139,7 @@ Object.defineProperties(M, {
   importBookmarks: { get: () => importBookmarks },
   importHistory: { get: () => importHistory },
   importSources: { get: () => importSources },
-  installSiteAsApp: { get: () => installSiteAsApp },
+  installSiteAsApp: { get: () => webapps.install },
   isMac: { get: () => isMac },
   laterList: { get: () => laterList },
   laterSummary: { get: () => laterSummary },
@@ -255,15 +260,16 @@ const PAGE_RADIUS = 12;
 // Window background behind the toolbar and around the page card; keep in sync with --canvas in ui/style.css.
 const CANVAS = { light: '#ecebf1', dark: '#08070b', private: '#120a22' };
 const canvasColor = (isPrivate) => (isPrivate ? CANVAS.private : nativeTheme.shouldUseDarkColors ? CANVAS.dark : CANVAS.light);
-const windowsTitleBar = (isPrivate) => ({
+const windowsTitleBar = (isPrivate, isApp = false) => ({
   color: canvasColor(isPrivate),
   symbolColor: isPrivate || nativeTheme.shouldUseDarkColors ? '#f3f1f7' : '#17141f',
-  height: windowButtonsHeight(),
+  height: windowButtonsHeight(isApp),
 });
 // Windows' minimize/maximize/close buttons follow the row they sit in, so they line up with its
 // buttons: the tab strip (38, compact 32) or, with vertical tabs, the toolbar (42, compact 36)
 // without its bottom padding (4, compact 2). Keep in sync with #tabstrip / #toolbar in ui/style.css.
-function windowButtonsHeight() {
+function windowButtonsHeight(isApp) {
+  if (isApp) return 34;
   const s = (store && store.data.settings) || {};
   if (s.verticalTabs) return s.compactMode || s.compactToolbar ? 34 : 38;
   return s.compactMode ? 32 : 38;
@@ -375,6 +381,7 @@ function applySettingEffects(key, value) {
   if (key === 'historyKeepDays') pruneOldHistory();
   if (key === 'agentAccess') agent.setEnabled(!!value);
   if (key === 'remoteControl') remote.apply();
+  if (key === 'runInBackground' || key === 'startAtLogin') webapps.applyBackground();
   if (key === 'remotePower' && !value) remote.cancelPower();
   if (['compactMode', 'compactToolbar', 'verticalTabs', 'verticalTabsCollapsed', 'verticalTabsExpandOnHover', 'verticalNewTabUnderTabs', 'showBookmarksBar', 'bookmarksBarHover'].includes(key)) {
     windows.forEach((w) => {
@@ -403,6 +410,8 @@ function defaultSettings() {
     crashReports: false, // opt-in: send crash reports to Sentry (read at startup)
     agentAccess: false, // AI agents (Claude Code, Codex…) may control an Agent window over MCP (agent.js)
     remoteControl: false, // phones added in Settings → Phone remote may control media and tabs (lib/remote.js)
+    runInBackground: false, // Windows: stay (in the tray) when the last window closes
+    startAtLogin: false, // start with the computer, hidden
     remotePower: false, // …and turn this computer off (lib/power.js)
     agentReadTabs: false, // …and read (not change) the user's own open tabs
     startup: null, // 'continue' | 'newtab' | 'pages' (null: derived from restoreSession)
@@ -460,7 +469,7 @@ function defaultSettings() {
     verticalNewTabUnderTabs: true, // place the + New Tab button directly under the latest tab
     toolbarButtons: { ...TOOLBAR_BUTTON_DEFAULTS }, // customizable toolbar buttons
     protocolHandlers: {}, // scheme -> { url, host }
-    installedApps: [], // [{ url, title, icon }]
+    installedApps: [], // [{ id, title, url, origin, scope, icon, background, launcher, bounds }] (lib/webapps.js)
     shortcuts: {}, // actionId -> accelerator override
   };
 }
@@ -717,6 +726,17 @@ const tabOfWc = (wc) => (wc ? allTabs().find((t) => t.wc === wc) : null);
 const getTab = (w, id) => w.tabs.find((t) => t.id === id);
 const activeTab = (w) => (w ? getTab(w, w.activeId) : null);
 const liveWindow = (w) => w && !w.win.isDestroyed();
+// A window for ordinary browsing (not private, not the agent's, not an app's): the last used, or any.
+function browserWindow() {
+  const normal = windows.filter((w) => liveWindow(w) && !w.private && !w.agent && !w.app);
+  return normal.includes(lastFocused) ? lastFocused : normal.at(-1) || null;
+}
+function showWindow(w) {
+  if (w.win.isMinimized()) w.win.restore();
+  w.win.show();
+  w.win.focus();
+  if (isMac) app.focus({ steal: true });
+}
 const visibleTabs = (w) => {
   const ws = (w && w.activeWorkspace) || 'Default';
   return w.tabs.filter((t) => t.pinned || (t.workspace || 'Default') === ws);
@@ -724,7 +744,8 @@ const visibleTabs = (w) => {
 
 // The window menu commands and shortcuts act on.
 function focusedWindow() {
-  return windows.find((w) => liveWindow(w) && w.win.isFocused()) || (liveWindow(lastFocused) ? lastFocused : windows[0]);
+  const shown = (w) => liveWindow(w) && w.win.isVisible(); // (apps in the background are hidden)
+  return windows.find((w) => liveWindow(w) && w.win.isFocused()) || (shown(lastFocused) ? lastFocused : windows.find(shown) || (liveWindow(lastFocused) ? lastFocused : windows[0]));
 }
 
 function canGo(wc, dir) {
@@ -770,8 +791,9 @@ function sendTabs(w) {
     activeWebContentsId: current && !w.private ? current.wc.id : null,
     private: w.private,
     agent: !!w.agent,
+    app: w.app ? { title: w.app.title, away: !!current && isWeb(currentUrl) && originOf(currentUrl) !== w.app.origin ? siteOf(currentUrl) : '' } : null,
     bookmarked: !!bookmarks.findByUrl(currentUrl),
-    bookmarkBar: bookmarksBarShown() ? bookmarks.tree().bar.children.map(bookmarks.summary).map((b) => (b.url && !b.icon ? { ...b, icon: historyDb.siteIcon(siteOf(b.url)) } : b)) : null,
+    bookmarkBar: !w.app && bookmarksBarShown() ? bookmarks.tree().bar.children.map(bookmarks.summary).map((b) => (b.url && !b.icon ? { ...b, icon: historyDb.siteIcon(siteOf(b.url)) } : b)) : null,
     canBookmark: isWeb(currentUrl),
     savedForLater: !w.private && isSavedForLater(currentUrl),
     deviceMode: !!(current && current.device),
@@ -945,9 +967,9 @@ function chromeHeight(w) {
   const compactTb = compact || !!(store && store.data.settings.compactToolbar);
   const vertical = !!(store && store.data.settings.verticalTabs);
   const tbH = compactTb ? COMPACT_TOOLBAR_ONLY_H : TOOLBAR_ONLY_H;
-  const baseH = vertical ? tbH : (compact ? COMPACT_CHROME_H : (compactTb ? (38 + COMPACT_TOOLBAR_ONLY_H) : CHROME_H));
+  const baseH = w.app ? COMPACT_TOOLBAR_ONLY_H : vertical ? tbH : (compact ? COMPACT_CHROME_H : (compactTb ? (38 + COMPACT_TOOLBAR_ONLY_H) : CHROME_H));
   // In hover mode, the bookmarks bar is a smooth floating overlay and does not push the webpage down
-  const showBm = bookmarksBarShown() && !store.data.settings.bookmarksBarHover;
+  const showBm = !w.app && bookmarksBarShown() && !store.data.settings.bookmarksBarHover;
   const bmH = showBm ? BOOKMARKS_BAR_H : 0;
   const tab = activeTab(w);
   if (!tab) return baseH + bmH;
@@ -959,7 +981,7 @@ function chromeHeight(w) {
 function sidebarWidth(w) {
   const tab = activeTab(w);
   if (tab && tab.fullscreen) return 0;
-  if (!store || !store.data.settings.verticalTabs) return 0;
+  if (w.app || !store || !store.data.settings.verticalTabs) return 0;
   return store.data.settings.verticalTabsCollapsed ? SIDEBAR_COLLAPSED_W : SIDEBAR_W;
 }
 
@@ -1038,9 +1060,9 @@ function pageFrames(w) {
 
 function layout(w) {
   if (!liveWindow(w)) return;
-  if (process.platform === 'win32' && w.windowButtonsHeight !== windowButtonsHeight()) {
-    w.windowButtonsHeight = windowButtonsHeight();
-    w.win.setTitleBarOverlay(windowsTitleBar(w.private));
+  if (process.platform === 'win32' && w.windowButtonsHeight !== windowButtonsHeight(!!w.app)) {
+    w.windowButtonsHeight = windowButtonsHeight(!!w.app);
+    w.win.setTitleBarOverlay(windowsTitleBar(w.private, !!w.app));
   }
   const [width, height] = w.win.getContentSize();
   const top = chromeHeight(w);
@@ -1106,24 +1128,28 @@ function watchTheme() {
   nativeTheme.on('updated', () => {
     for (const w of windows.filter(liveWindow)) {
       w.win.setBackgroundColor(canvasColor(w.private));
-      if (process.platform === 'win32') w.win.setTitleBarOverlay(windowsTitleBar(w.private));
+      if (process.platform === 'win32') w.win.setTitleBarOverlay(windowsTitleBar(w.private, !!w.app));
     }
   });
 }
 
+// app: an installed web app's window (lib/webapps.js); hidden: opened in the background
 // agent: the window AI agents browse in (agent.js): a private (in-memory) window labelled "Agent"
-function createWindow({ private: isPrivate = false, agent: isAgent = false, session: saved = null, ses: reuse = null, empty = false } = {}) {
+function createWindow({ private: isPrivate = false, agent: isAgent = false, session: saved = null, ses: reuse = null, empty = false, app: webApp = null, hidden = false } = {}) {
+  if (!isPrivate && !webApp && !saved && waitingSession) openWaitingSession(); // last time's tabs first, so they aren't saved over
+  if (webApp && webApp.bounds) saved = { bounds: webApp.bounds, tabs: [] };
   const ses = isPrivate ? reuse || createPrivateSession() : session.defaultSession;
   watchTheme();
   const win = new BaseWindow({
-    ...restoredBounds(saved),
+    ...(webApp && !saved ? { width: 1120, height: 780 } : restoredBounds(saved)),
+    show: !hidden,
     minWidth: 480,
     minHeight: 320,
-    title: isAgent ? 'Operecs — Agent' : isPrivate ? 'Operecs — Private' : readProfiles().length > 1 ? `Operecs — ${profileInfo().name}` : 'Operecs',
+    title: webApp ? webApp.title : isAgent ? 'Operecs — Agent' : isPrivate ? 'Operecs — Private' : readProfiles().length > 1 ? `Operecs — ${profileInfo().name}` : 'Operecs',
     backgroundColor: canvasColor(isPrivate),
     // The tab strip is the title bar: traffic lights inset on macOS, overlay buttons on Windows.
     ...(isMac ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 15, y: 13 } } : {}),
-    ...(process.platform === 'win32' ? { titleBarStyle: 'hidden', titleBarOverlay: windowsTitleBar(isPrivate) } : {}),
+    ...(process.platform === 'win32' ? { titleBarStyle: 'hidden', titleBarOverlay: windowsTitleBar(isPrivate, !!webApp) } : {}),
   });
   const chromeView = new WebContentsView({
     webPreferences: { preload: PRELOAD, sandbox: true, contextIsolation: true, nodeIntegration: false },
@@ -1141,6 +1167,7 @@ function createWindow({ private: isPrivate = false, agent: isAgent = false, sess
     activeWorkspace: (saved && saved.activeWorkspace) || 'Default',
     private: isPrivate,
     agent: isAgent,
+    app: webApp,
     ses,
     closedTabs: [], // most recent last
     multi: new Set(), // tab ids selected together (Cmd/Ctrl- or Shift-click)
@@ -1155,7 +1182,8 @@ function createWindow({ private: isPrivate = false, agent: isAgent = false, sess
     allowlist: new Set(), // private windows only: sites with ad blocking switched off
   };
   windows.push(w);
-  lastFocused = w;
+  if (!hidden) lastFocused = w;
+  webapps.brand(w);
   win.contentView.addChildView(chromeView);
   chromeView.setBackgroundColor('#00000000');
 
@@ -1189,6 +1217,17 @@ function createWindow({ private: isPrivate = false, agent: isAgent = false, sess
   });
   win.on('enter-full-screen', () => w.chromeView.webContents.send('window:fullscreen', true));
   win.on('close', (e) => {
+    if (w.app && !quitting) {
+      webapps.rememberBounds(w);
+      // "Keep Running in the Background": out of sight, still open, still able to notify
+      const current = webapps.find(w.app.id);
+      if (current && current.background && !quitConfirmed && !w.closeConfirmed) {
+        e.preventDefault();
+        if (win.isFullScreen()) win.once('leave-full-screen', () => win.hide()).setFullScreen(false);
+        else win.hide();
+        return;
+      }
+    }
     if (!quitting && !quitConfirmed && !w.closeConfirmed) {
       e.preventDefault();
       (async () => {
@@ -1227,9 +1266,9 @@ function createWindow({ private: isPrivate = false, agent: isAgent = false, sess
     for (const h of saved.tabs) createTab(w, h.entries[h.index].url, { background: true, history: h, lazy: true });
     selectTab(w, w.tabs[Math.min(saved.active, w.tabs.length - 1)].id);
   } else if (!empty) {
-    createTab(w, internalURL('newtab'));
+    createTab(w, webApp ? webApp.url : internalURL('newtab'));
   }
-  if (!isPrivate) sessionFrozen = false;
+  if (!isPrivate && !webApp) sessionFrozen = false;
   return w;
 }
 
@@ -1321,10 +1360,10 @@ async function confirmClosing(parent, message, action) {
 
 function onWindowClose(w) {
   rememberClosedWindow(w); // now, while the window can still be measured
-  if (w.private || quitting || sessionFrozen) return;
+  if (w.private || w.app || quitting || sessionFrozen) return;
   // Closing the last normal window keeps its tabs for next launch (like quitting);
   // closing one of several drops it from the saved session.
-  const othersOpen = windows.some((o) => o !== w && !o.private && liveWindow(o));
+  const othersOpen = windows.some((o) => o !== w && !o.private && !o.app && liveWindow(o));
   saveSession(othersOpen ? w : null);
   if (!othersOpen) {
     sessionFrozen = true;
@@ -1608,6 +1647,13 @@ async function captureTabPreview(tab) {
 // options.history: { entries, index } to restore back/forward history instead of loading url
 // options.lazy: with history, don't load until the tab is first selected (restored sessions)
 function createTab(w, url, { background = false, after = null, history = null, lazy = false } = {}) {
+  if (w.app && w.tabs.length) {
+    // an app window has one page: anything else it opens goes to a browser window
+    const target = browserWindow() || createWindow({ empty: true });
+    const tab = createTab(target, url, { history });
+    if (!background) showWindow(target);
+    return tab;
+  }
   const view = new WebContentsView({
     webPreferences: {
       session: w.ses,
@@ -2090,6 +2136,7 @@ function closeActiveTabs(w) {
 function closeTab(w, id) {
   const tab = getTab(w, id);
   if (!tab || tab.closing) return;
+  if (w.app && liveWindow(w)) return w.win.close(); // which hides it when it keeps running
   const history = tabHistory(tab); // read now; the page's history is gone after it closes
   const page = !tab.pending && !tab.wc.isDestroyed() && !tab.wc.isCrashed() && isWeb(tab.wc.getURL());
   if (!page) return finishCloseTab(tab, history);
@@ -2268,7 +2315,7 @@ function tearOffTab(w, id) {
 // windows each have their own).
 function adoptTab(w, id, index) {
   const tab = allTabs().find((t) => t.id === id);
-  if (!tab || !liveWindow(w)) return;
+  if (!tab || !liveWindow(w) || w.app || tab.w.app) return;
   if (tab.w === w) return moveTab(w, id, index);
   if (tab.w.ses !== w.ses) return;
   detachTab(tab);
@@ -2907,6 +2954,7 @@ function cycleFocus(w) {
 }
 
 function focusAddress(w) {
+  if (w.app) return;
   w.chromeView.webContents.focus();
   w.chromeView.webContents.send('focus-address');
 }
@@ -3017,7 +3065,7 @@ function saveSession(exclude = null) {
   if (!store || quitting || sessionFrozen) return;
   const saved = [];
   for (const w of windows) {
-    if (w.private || w === exclude || !liveWindow(w)) continue;
+    if (w.private || w.app || w === exclude || !liveWindow(w)) continue;
     const snap = windowSnapshot(w);
     if (snap) saved.push(snap);
   }
@@ -3430,6 +3478,7 @@ function toggleSiteAwake(tab) {
 function canSleep(tab) {
   const w = tab.w;
   return (
+    !w.app &&
     tab.id !== w.activeId &&
     tab.id !== w.splitId &&
     !tab.pending &&
@@ -4091,62 +4140,6 @@ async function translateTexts(texts, targetLang = 'en') {
   }
 }
 
-function createAppWindow(url, title) {
-  if (!isWeb(url)) return null;
-  const appWin = new BaseWindow({
-    width: 1120,
-    height: 780,
-    minWidth: 420,
-    minHeight: 320,
-    title: title || displayUrl(url) || DISPLAY_NAME,
-    backgroundColor: '#121217',
-  });
-  const view = new WebContentsView({
-    webPreferences: {
-      sandbox: true,
-      contextIsolation: true,
-      nodeIntegration: false,
-      session: session.defaultSession,
-    },
-  });
-  appWin.contentView.addChildView(view);
-  const resize = () => {
-    if (appWin.isDestroyed()) return;
-    const [width, height] = appWin.getContentSize();
-    view.setBounds({ x: 0, y: 0, width, height });
-  };
-  resize();
-  appWin.on('resize', resize);
-  appWin.on('closed', () => {
-    if (!view.webContents.isDestroyed()) view.webContents.close();
-  });
-  view.webContents.on('page-title-updated', (_e, t) => {
-    if (!appWin.isDestroyed() && t) appWin.setTitle(t);
-  });
-  view.webContents.setWindowOpenHandler(({ url: target }) => {
-    if (isWeb(target)) openFromOutside(target);
-    return { action: 'deny' };
-  });
-  view.webContents.loadURL(url).catch(() => {});
-  return appWin;
-}
-
-function installSiteAsApp(w) {
-  const tab = activeTab(w);
-  if (!tab || w.private || tab.pending || tab.wc.isDestroyed()) return; // an app is saved and uses your normal session
-  const url = tab.wc.getURL();
-  if (!isWeb(url)) return;
-  const origin = originOf(url);
-  const title = (tab.wc.getTitle() || siteOf(url) || 'Web App').trim().slice(0, 60);
-  const list = (store.data.settings.installedApps ||= []);
-  if (!list.some((a) => a.url === url || (origin && a.origin === origin))) {
-    list.push({ id: `app-${Date.now().toString(36)}`, title, url, origin: origin || url, icon: tab.favicon || '' });
-    store.save();
-    sendAll();
-  }
-  createAppWindow(url, title);
-}
-
 // ---------------------------------------------------------------- find in page
 
 function openFind(w) {
@@ -4228,6 +4221,7 @@ async function clearBrowsingData(w, { range = 'hour', history, downloads, cookie
 // The part of the page title that matches the domain, else the domain's own name.
 function siteName(site, title) {
   const plain = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  if (/^[\d.]+$|:|^\[/.test(site) || !site.includes('.')) return site; // an IP address, localhost
   const parts = site.split('.');
   const name = parts.length > 2 && parts.at(-2).length <= 3 ? parts.at(-3) : parts.at(-2) || site; // bbc.co.uk
   const own = plain(name);
@@ -4596,17 +4590,38 @@ app.on('will-quit', () => {
 app.on('second-instance', (_e, argv) => {
   // Windows Jump List / Linux desktop actions
   const appArg = argv.find((a) => a.startsWith('--app='));
-  if (appArg && launched) return void createAppWindow(appArg.slice('--app='.length));
+  if (appArg && launched) return void openAppArg(appArg.slice('--app='.length));
   if (argv.includes('--private-window')) return void createWindow({ private: true });
   if (argv.includes('--new-window')) return void createWindow();
   const urls = argv.slice(1).map(urlFromArg).filter(Boolean);
   if (urls.length && launched) return void urls.forEach(openFromOutside);
+  if (argv.includes('--background') || !launched) return;
   const w = focusedWindow();
-  if (!w) return void createWindow();
-  if (w.win.isMinimized()) w.win.restore();
-  w.win.focus();
-  if (isMac) app.focus({ steal: true });
+  if (w && !w.app && w.win.isVisible()) showWindow(w);
+  else showBrowser();
 });
+
+// Started in the background (with the computer): the tabs of last time wait here until a browser
+// window is wanted.
+let waitingSession = null;
+function openWaitingSession() {
+  const saved = waitingSession;
+  waitingSession = null;
+  if (!saved || !saved.length) return null;
+  return saved.map((s) => createWindow({ session: s })).at(-1);
+}
+function showBrowser() {
+  const w = browserWindow() || openWaitingSession() || createWindow();
+  showWindow(w);
+  return w;
+}
+// --app=<id of an installed app>, or a web address (shortcuts made before v0.25)
+function openAppArg(value) {
+  const known = webapps.find(value) || webapps.list().find((a) => a.url === value);
+  if (known) return webapps.open(known.id);
+  if (isWeb(value)) return openFromOutside(value);
+  return showBrowser();
+}
 
 app.on('web-contents-created', (_e, contents) => {
   contents.on('will-attach-webview', (e) => e.preventDefault());
@@ -4731,8 +4746,16 @@ app.whenReady().then(() => {
   const appArg = process.argv.find((a) => a.startsWith('--app='));
   const mode = startupMode();
   const pages = store.data.settings.startupPages.filter((u) => /^(https?|file):/i.test(u));
-  if (appArg && isWeb(appArg.slice('--app='.length))) {
-    createAppWindow(appArg.slice('--app='.length));
+  const hiddenStart = !appArg && !process.argv.slice(1).map(urlFromArg).some(Boolean) && !pendingOpens.length && webapps.startedHidden();
+  if (hiddenStart || appArg) {
+    if (mode === 'continue' || crashed) waitingSession = previous;
+    sessionFrozen = true; // nothing is open yet: keep the saved tabs
+  }
+  if (hiddenStart) {
+    // apps that keep running are opened below
+  } else if (appArg) {
+    launched = true; // (openFromOutside may be what opens it)
+    openAppArg(appArg.slice('--app='.length));
   } else if (mode === 'continue' && previous.length) {
     for (const s of previous) createWindow({ session: s });
   } else if (mode === 'pages' && pages.length) {
@@ -4750,10 +4773,12 @@ app.whenReady().then(() => {
     }
   }
   if (justUpdated && !firstRun) {
-    const w = windows.find((x) => !x.private && liveWindow(x));
+    const w = browserWindow();
     if (w) createTab(w, internalURL('whatsnew'));
   }
   launched = true;
+  webapps.openBackgroundApps();
+  webapps.applyBackground();
   for (const url of [...process.argv.slice(1).map(urlFromArg).filter(Boolean), ...pendingOpens.splice(0)]) {
     openFromOutside(url);
   }
@@ -4801,10 +4826,7 @@ function onUpdateState() {
 let extensions = null;
 
 const windowOfBrowserWindow = (win) => windows.find((x) => x.win === win) || null;
-const normalWindow = () => {
-  const normal = windows.filter((x) => !x.private && liveWindow(x));
-  return normal.includes(lastFocused) ? lastFocused : normal[0] || null;
-};
+const normalWindow = () => browserWindow();
 
 function setupExtensions() {
   extensions = new ElectronChromeExtensions({
@@ -4813,7 +4835,7 @@ function setupExtensions() {
     createTab: async (details) => {
       const w = (details.windowId && windows.find((x) => x.win.id === details.windowId && !x.private)) || normalWindow() || createWindow({ empty: true });
       const tab = createTab(w, details.url || internalURL('newtab'), { background: details.active === false });
-      return [tab.wc, w.win];
+      return [tab.wc, tab.w.win];
     },
     selectTab: (wc) => {
       const tab = tabOfWc(wc);
@@ -4912,8 +4934,8 @@ function setupSync() {
 // with a notification that brings it to the front.
 function receiveSentTabs(list) {
   let w = focusedWindow();
-  if (!liveWindow(w) || w.private || w.agent) w = windows.find((x) => liveWindow(x) && !x.private && !x.agent);
-  if (!w) w = createWindow();
+  if (!liveWindow(w) || w.private || w.agent || w.app) w = browserWindow();
+  if (!w) w = showBrowser();
   for (const item of list) {
     if (!isWeb(item.url)) continue;
     const tab = createTab(w, item.url, { background: true });
@@ -5010,12 +5032,9 @@ function urlFromArg(arg) {
 function openFromOutside(url) {
   if (!/^(https?|file):/i.test(url)) return;
   if (!launched) return void pendingOpens.push(url);
-  const normal = windows.filter((o) => !o.private && liveWindow(o));
-  const w = normal.includes(lastFocused) ? lastFocused : normal[0] || createWindow({ empty: true });
+  const w = browserWindow() || openWaitingSession() || createWindow({ empty: true });
   createTab(w, url);
-  if (w.win.isMinimized()) w.win.restore();
-  w.win.focus();
-  if (isMac) app.focus({ steal: true });
+  showWindow(w);
 }
 
 app.on('open-url', (e, url) => {
@@ -5068,7 +5087,7 @@ async function checkForUpdatesManually() {
 
 let clearedOnQuit = false;
 app.on('before-quit', (e) => {
-  const openTabs = windows.reduce((n, w) => n + w.tabs.length, 0);
+  const openTabs = windows.reduce((n, w) => n + (w.app ? 0 : w.tabs.length), 0);
   // Only when the user quits from our menu / Cmd+Q: shutdown and signals must never be held up.
   if (store && userQuitRequested && !quitting && !quitConfirmed) {
     e.preventDefault();
@@ -5076,6 +5095,8 @@ app.on('before-quit', (e) => {
     (async () => {
       const dirty = await unsavedTabs(windows.flatMap((w) => w.tabs));
       let ok = true;
+      const asks = focusedWindow();
+      if (asks && !asks.win.isVisible() && (dirty.length || (store.data.settings.confirmClose && openTabs > 1))) showWindow(asks);
       if (dirty.length) ok = await confirmUnsaved(focusedWindow()?.win, dirty, 'Quit');
       else if (store.data.settings.confirmClose && openTabs > 1) ok = await confirmClosing(focusedWindow()?.win, `Quit with ${openTabs} tabs open?`, 'Quit');
       if (!ok) return;
@@ -5114,8 +5135,8 @@ app.on('before-quit', (e) => {
 });
 // macOS apps keep running with no windows; the Dock icon or a menu command opens a new one.
 app.on('window-all-closed', () => {
-  if (!isMac) app.quit();
+  if (!isMac && !webapps.staysOpen()) app.quit();
 });
 app.on('activate', () => {
-  if (app.isReady() && store && windows.length === 0) createWindow();
+  if (app.isReady() && store && launched && !windows.some((w) => liveWindow(w) && w.win.isVisible())) showBrowser();
 });

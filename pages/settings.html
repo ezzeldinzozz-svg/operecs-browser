@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <title>Settings</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src data:">
   <link rel="stylesheet" href="page.css">
 </head>
 <body>
@@ -561,8 +561,15 @@
 
         <div class="settings-card">
           <h2>Installed web apps</h2>
-          <p class="hint">Sites installed to open in their own window (right-click a page or use the lock icon → Install as app).</p>
+          <p class="hint">Sites that open in their own window. To add one, open the site, click the lock icon, then Install as app.</p>
           <div id="installed-apps"></div>
+        </div>
+
+        <div class="settings-card">
+          <h2>In the background</h2>
+          <label class="check"><input id="start-at-login" type="checkbox"> Start Operecs when I sign in to the computer, without opening a window</label>
+          <label class="check" id="run-in-background-row"><input id="run-in-background" type="checkbox"> Keep Operecs running when I close the last window</label>
+          <p class="hint">Websites can only notify you while they are open. Web apps set to run in the background stay open when you close their window, and open by themselves when Operecs starts. The phone remote also needs Operecs running.</p>
         </div>
 
         <div class="settings-card">

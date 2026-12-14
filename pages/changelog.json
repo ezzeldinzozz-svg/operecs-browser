@@ -11,7 +11,9 @@
     "The site information panel only lists the permissions a site uses or you changed",
     "Narrow windows keep room for the address bar: buttons used less move into a \"More\" menu",
     "Keep a site awake (right-click its tab), search your downloads, copy a link without tracking, and copy the links of all selected tabs",
-    "Windows: websites have thin scrollbars"
+    "Windows: websites have thin scrollbars",
+    "Web apps are real windows now: install a site (lock icon, Install as app) and it gets its own window with permissions, right-click menus, find and sign-in, plus its own icon in Launchpad or the Start menu",
+    "Operecs can start with your computer and keep chosen web apps running in the background, so they can notify you (Settings, System)"
   ],
   "0.24.2": [
     "Fixed (Windows): the minimize, maximize and close buttons are now the same height as the top bar, also in compact mode",

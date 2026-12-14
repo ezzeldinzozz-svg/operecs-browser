@@ -1055,3 +1055,15 @@ body.vertical.collapsed.sidebar-hover #tabstrip {
 }
 #sitepopup .qr-box[hidden] { display: none; }
 #sitepopup .qr-box svg { width: 148px; height: 148px; display: block; }
+
+/* ---- installed web apps: one slim bar (body.vertical gives it the window buttons' row) */
+body.app #tabstrip, body.app #sidebar-toggle, body.app #bmbar, body.app #home, body.app #address, body.app #addrview, body.app #later,
+body.app #toolbar :is(#reader, #star, #split-btn, #device-btn, #screenshot-btn, #translate-btn, #readaloud-btn, #bookmarks-btn, #history-btn, #extensions-btn, #downloads, #profile, #settings-btn) { display: none !important; }
+body.app #toolbar #more { display: flex; }
+body.app #toolbar { margin-left: 0; width: 100%; }
+body.app:is(.vertical) :is(#prompt, #dlwarn, #restorebar, #authbar, #findbar) { margin-left: 8px; }
+body.app #toolbar #omnibox { -webkit-app-region: drag; align-items: center; justify-content: center; height: 32px; }
+body.app #toolbar #omnibox #site { top: 50%; transform: translateY(-50%); }
+body.app #toolbar #omnibox button { -webkit-app-region: no-drag; }
+#app-title { overflow: hidden; padding: 0 40px; white-space: nowrap; text-overflow: ellipsis; color: var(--dim); font-size: 12.5px; font-weight: 500; }
+#app-title.away { color: var(--fg); }

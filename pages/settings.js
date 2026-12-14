@@ -273,6 +273,9 @@ async function loadSettings() {
   renderInstalledApps(s.installedApps || []);
   document.getElementById('strip-tracking').checked = s.stripTracking !== false;
   document.getElementById('energy-saver').checked = s.energySaver !== false;
+  document.getElementById('start-at-login').checked = !!s.startAtLogin;
+  document.getElementById('run-in-background').checked = !!s.runInBackground;
+  document.getElementById('run-in-background-row').hidden = !document.documentElement.dataset.platform; // a Mac app always stays open
   document.getElementById('history-keep').value = String(s.historyKeepDays || 0);
   for (const k of ['history', 'downloads', 'cookies', 'cache']) document.getElementById(`quit-${k}`).checked = !!(s.clearOnQuit && s.clearOnQuit[k]);
   const uiSelect = document.getElementById('ui-language');
@@ -456,6 +459,20 @@ function renderInstalledApps(apps) {
       u.className = 'u';
       u.textContent = a.url;
       main.append(t, u);
+      if (/^data:image\//.test(a.icon || '')) {
+        const img = document.createElement('img');
+        img.className = 'site-icon';
+        img.src = a.icon;
+        img.alt = '';
+        row.append(img);
+      }
+      const keep = document.createElement('label');
+      keep.className = 'check';
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = !!a.background;
+      box.addEventListener('change', () => browserAPI.setAppBackground(a.id, box.checked));
+      keep.append(box, ' Run in background');
       const open = document.createElement('button');
       open.textContent = 'Open';
       open.addEventListener('click', () => browserAPI.openInstalledApp(a.id));
@@ -464,7 +481,7 @@ function renderInstalledApps(apps) {
       remove.addEventListener('click', async () => {
         renderInstalledApps(await browserAPI.removeInstalledApp(a.id));
       });
-      row.append(main, open, remove);
+      row.append(main, keep, open, remove);
       return row;
     },
     'No installed web apps.',
@@ -1126,6 +1143,8 @@ browserAPI.getProfiles().then(renderProfiles);
 
 document.getElementById('strip-tracking').addEventListener('change', (e) => browserAPI.setSetting('stripTracking', e.target.checked));
 document.getElementById('energy-saver').addEventListener('change', (e) => browserAPI.setSetting('energySaver', e.target.checked));
+document.getElementById('start-at-login').addEventListener('change', (e) => browserAPI.setSetting('startAtLogin', e.target.checked));
+document.getElementById('run-in-background').addEventListener('change', (e) => browserAPI.setSetting('runInBackground', e.target.checked));
 document.getElementById('compact-mode').addEventListener('change', (e) => browserAPI.setSetting('compactMode', e.target.checked));
 document.getElementById('vertical-tabs').addEventListener('change', (e) => browserAPI.setSetting('verticalTabs', e.target.checked));
 document.getElementById('vertical-tabs-collapsed').addEventListener('change', (e) => browserAPI.setSetting('verticalTabsCollapsed', e.target.checked));

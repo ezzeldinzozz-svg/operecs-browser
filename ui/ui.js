@@ -481,19 +481,27 @@ function renderTab(t, isActive, groupColor) {
 function render(state) {
   const active = state.tabs.find((t) => t.id === state.activeId);
   document.body.classList.toggle('private', state.private);
+  // an installed web app: one page, a slim bar with its title (and the site, when it left its own)
+  document.body.classList.toggle('app', !!state.app);
+  $('app-title').hidden = !state.app;
+  if (state.app) {
+    const page = (active && active.title) || state.app.title;
+    $('app-title').textContent = state.app.away ? `${state.app.away} — ${page}` : page;
+    $('app-title').classList.toggle('away', !!state.app.away);
+  }
   const tb = (state.uiPrefs && state.uiPrefs.toolbarButtons) || {};
   if (state.uiPrefs) {
     document.documentElement.dataset.accent = state.uiPrefs.accentColor || 'violet';
     document.body.classList.toggle('compact', !!state.uiPrefs.compactMode);
-    document.body.classList.toggle('compact-toolbar', !!(state.uiPrefs.compactToolbar || state.uiPrefs.compactMode));
+    document.body.classList.toggle('compact-toolbar', !!(state.app || state.uiPrefs.compactToolbar || state.uiPrefs.compactMode));
     isBookmarksHoverMode = !!state.uiPrefs.bookmarksBarHover;
     document.body.classList.toggle('bmbar-hover-mode', isBookmarksHoverMode);
     if (!isBookmarksHoverMode) {
       isBookmarksCurrentlyHovered = false;
       document.body.classList.remove('bmbar-hovered');
     }
-    const vert = !!state.uiPrefs.verticalTabs;
-    const collapsed = vert && !!state.uiPrefs.verticalTabsCollapsed;
+    const vert = !!(state.app || state.uiPrefs.verticalTabs);
+    const collapsed = vert && !state.app && !!state.uiPrefs.verticalTabsCollapsed;
     const expandHover = state.uiPrefs.verticalTabsExpandOnHover !== false;
     const newtabUnder = state.uiPrefs.verticalNewTabUnderTabs !== false;
     document.body.classList.toggle('vertical', vert);
@@ -1102,7 +1110,7 @@ async function openSitePopup() {
     addTool('Translate', () => api.translatePage());
     addTool('Read aloud', () => api.readAloud());
     addTool('Screenshot', () => api.takeScreenshot('visible'));
-    if (!info.private) addTool('Install as app', () => api.installSiteAsApp());
+    if (!info.private && !document.body.classList.contains('app')) addTool('Install as app', () => api.installSiteAsApp());
     if (info.qr) {
       const qrBtn = el('button', 'btn', 'QR code');
       const qrBox = el('div', 'qr-box');
