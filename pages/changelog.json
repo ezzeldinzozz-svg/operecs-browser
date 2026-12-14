@@ -1,6 +1,7 @@
 {
   "_comment": "Shown on browser://whatsnew after an update. Add user-visible changes to \"next\" as they land; `npm run release` renames \"next\" to the version it releases (and refuses to release without notes).",
-  "next": [
+  "next": [],
+  "0.26.0": [
     "Phone remote (Settings → Phone remote): scan a QR code and control what's playing, your tabs and the volume from your phone, from anywhere. Nothing to install; encrypted between your phone and your computer",
     "Turn the computer off from your phone: shut down, restart, sleep or lock, now, after a time, at a time, or when the video ends. Off until you allow it, with a countdown on the computer you can cancel",
     "Sleeping tabs now really give their memory back: in our test 8 sleeping tabs went from 899 MB to 477 MB. They come back where you had scrolled to, with their Back history. Tabs sleep after 15 minutes instead of 30, sooner when memory runs short or many are open, and never while you have something typed in them",

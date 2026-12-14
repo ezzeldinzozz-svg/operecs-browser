@@ -44,16 +44,48 @@
     <div class="wrap">
     <!-- releases:start -->
     <div class="filters reveal" role="group" aria-label="Show">
-      <button type="button" aria-pressed="true" data-filter="all">All <span>105</span></button>
-      <button type="button" aria-pressed="false" data-filter="new"><i class="dot-new"></i>New <span>92</span></button>
-      <button type="button" aria-pressed="false" data-filter="fix"><i class="dot-fix"></i>Fixes <span>10</span></button>
+      <button type="button" aria-pressed="true" data-filter="all">All <span>118</span></button>
+      <button type="button" aria-pressed="false" data-filter="new"><i class="dot-new"></i>New <span>100</span></button>
+      <button type="button" aria-pressed="false" data-filter="fix"><i class="dot-fix"></i>Fixes <span>15</span></button>
       <button type="button" aria-pressed="false" data-filter="security"><i class="dot-security"></i>Security <span>3</span></button>
     </div>
     <div class="timeline" id="timeline">
+    <article class="rel reveal" id="v0.26.0">
+      <header class="rel-side">
+        <time datetime="2026-12-14">December 14, 2026</time>
+        <div class="rel-tags"><a class="ver mono" href="#v0.26.0">v0.26.0</a><span class="latest">Latest</span></div>
+        <p class="rel-count mono">13 changes</p>
+      </header>
+      <div class="rel-card">
+        <div class="grp" data-type="new">
+          <h3 class="grp-h"><i></i>New and improved<span>8</span></h3>
+          <ul>
+            <li><strong>Phone remote (Settings → Phone remote)</strong> — Scan a QR code and control what's playing, your tabs and the volume from your phone, from anywhere. Nothing to install; encrypted between your phone and your computer</li>
+            <li><strong>Turn the computer off from your phone</strong> — Shut down, restart, sleep or lock, now, after a time, at a time, or when the video ends. Off until you allow it, with a countdown on the computer you can cancel</li>
+            <li><strong>Sleeping tabs now really give their memory back</strong> — In our test 8 sleeping tabs went from 899 MB to 477 MB. They come back where you had scrolled to, with their Back history. Tabs sleep after 15 minutes instead of 30, sooner when memory runs short or many are open, and never while you have something typed in them</li>
+            <li><strong>Floating video</strong> — Leave a tab while its video plays and the video floats above your other windows; come back and it returns to the page (Settings, System)</li>
+            <li><strong>Hide anything on a site for good</strong> — ⇧⌘H (Ctrl+Shift+H), then click it. Undo right there, or bring it back from the shield or Settings. Home Page moved to ⌃⌘H on the Mac</li>
+            <li><strong>Protection slider (Settings, Privacy)</strong> — Off, Standard or Strict. Strict also keeps the page you came from and your computer's network addresses from other sites</li>
+            <li><strong>Workspaces</strong> — Swipe with two fingers on the tab strip or sidebar to move between them, or right-click the tab strip. Each one remembers the tab you were on</li>
+            <li><strong>Settings is easier to read</strong> — Each setting on its own row with its switch on the right, explanations on a quieter line, and no page numbers. Drag toolbar buttons in Settings to change their order. Switches instead of checkboxes, one &quot;Size of the top bar&quot; choice instead of two overlapping compact settings, and the proxy fields only show when you use a proxy</li>
+          </ul>
+        </div>
+        <div class="grp" data-type="fix">
+          <h3 class="grp-h"><i></i>Fixed<span>5</span></h3>
+          <ul>
+            <li>Links opened in a background tab no longer jump to the front</li>
+            <li>Opening Settings straight at a section (from the command palette, or Clear Browsing Data) left the page not working</li>
+            <li>Translate Page did nothing</li>
+            <li>Calls. Sites now ask for the microphone and camera instead of being told &quot;blocked&quot; before you decided, also in pop-up call windows, and Operecs tells you when macOS itself is blocking them</li>
+            <li>The accent color now applies to the new tab page and every other built-in page, right away</li>
+          </ul>
+        </div>
+      </div>
+    </article>
     <article class="rel reveal" id="v0.25.0">
       <header class="rel-side">
         <time datetime="2026-12-14">December 14, 2026</time>
-        <div class="rel-tags"><a class="ver mono" href="#v0.25.0">v0.25.0</a><span class="latest">Latest</span></div>
+        <div class="rel-tags"><a class="ver mono" href="#v0.25.0">v0.25.0</a></div>
         <p class="rel-count mono">13 changes</p>
       </header>
       <div class="rel-card">
