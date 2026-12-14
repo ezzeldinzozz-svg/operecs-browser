@@ -958,3 +958,11 @@ span.site-icon { display: grid; place-items: center; background: var(--card-hove
 @media (hover: none) { .quiet-buttons button { opacity: 1; } }
 /* these have a display of their own, which would win over the hidden attribute */
 .settings-tab[hidden], .check[hidden], .settings-card[hidden] { display: none; }
+
+/* Settings → Privacy: the protection slider */
+.protection { max-width: 420px; margin: 4px 0 18px; }
+.protection label { display: block; margin-bottom: 10px; }
+.protection input { display: block; width: 100%; margin: 0; accent-color: var(--violet, #9b6cff); }
+.protection input.custom { opacity: 0.45; }
+.protection-stops { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; opacity: 0.75; }
+.protection .hint { margin-top: 12px; min-height: 4.5em; } /* room for the longest note: the switches below stay put */

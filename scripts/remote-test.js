@@ -105,7 +105,9 @@ const until = async (fn, ms = 10000) => {
     fs.writeFileSync(path.join(process.env.SHOTS, `${name}.png`), Buffer.from(png, 'base64'));
   };
   try {
-    await until(() => pc('return !!M.store'), 30000);
+    // Only look, don't load modules: requiring lib/remote.js through the debugger while the app is
+    // still starting can catch Node's crypto half loaded ("crypto.randomBytes is not a function").
+    await until(() => evaluate(9261, "(() => { const E = process.mainModule.require('electron'); return E.app.isReady() && E.BaseWindow.getAllWindows().length > 0 })()"), 30000);
     await sleep(2500);
     phoneApp = spawn(require('electron'), [phoneDir, '--remote-debugging-port=9262'], { stdio: 'ignore' });
     await until(() => phone("return !!$('pair-title').textContent"), 20000);

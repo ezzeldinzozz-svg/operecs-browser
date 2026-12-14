@@ -51,6 +51,9 @@ const devices = require('./lib/devices');
 const remote = require('./lib/remote');
 const webapps = require('./lib/webapps');
 const notifications = require('./lib/notifications');
+const memory = require('./lib/memory');
+const hide = require('./lib/hide');
+const protection = require('./lib/protection');
 const { importSources, importBookmarks, importHistory } = require('./lib/importer');
 const i18n = require('./i18n');
 const historyDb = require('./history-db');
@@ -81,6 +84,12 @@ Object.defineProperties(M, {
   UI_LANGUAGES: { get: () => UI_LANGUAGES },
   openFromOutside: { get: () => openFromOutside },
   siteName: { get: () => siteName },
+  tabHistory: { get: () => tabHistory },
+  openPage: { get: () => openPage },
+  captureState: { get: () => captureState },
+  unsavedTabs: { get: () => unsavedTabs },
+  stepWorkspace: { get: () => stepWorkspace },
+  workspaceMenuItems: { get: () => workspaceMenuItems },
   tabIcon: { get: () => tabIcon },
   showBrowser: { get: () => showBrowser },
   showWindow: { get: () => showWindow },
@@ -395,6 +404,8 @@ function applySettingEffects(key, value) {
     buildMenu();
   }
   if (key === 'shortcuts') buildMenu();
+  if (key === 'hideLocalAddress' || key.startsWith('proxy')) allTabs().forEach((t) => protection.applyWebRtc(t.wc));
+  if (key === 'hiddenElements') allTabs().forEach((t) => !t.pending && !t.wc.isDestroyed() && hide.refreshTab(t));
   if (key.startsWith('proxy')) {
     applyProxy(session.defaultSession);
     windows.filter((w) => w.private).forEach((w) => applyProxy(w.ses));
@@ -433,7 +444,7 @@ function defaultSettings() {
     dangerWarnings: true, // warn before opening known phishing and malware sites (badware.js)
     forceDarkPages: false, // Chromium's automatic dark mode for light websites (after a restart)
     memorySaver: true, // put background tabs to sleep
-    memorySaverMinutes: 30,
+    memorySaverMinutes: 15,
     languages: [], // preferred website languages (Accept-Language); empty = the system's
     spellcheck: true,
     defaultZoom: 100, // percent, for sites without their own zoom
@@ -459,6 +470,10 @@ function defaultSettings() {
     awakeSites: [], // sites whose tabs never sleep ("Keep This Site Awake")
     energySaver: true, // on battery: idle tabs sleep sooner
     privacyStats: true, // show ads and trackers blocked on the new tab page
+    trimReferrer: false, // Strict protection: other sites see which site you came from, not which page
+    hideLocalAddress: false, // Strict protection: WebRTC can't show sites this computer's addresses
+    hiddenElements: {}, // site -> [{ s: selector, p: path }] hidden by the user (lib/hide.js)
+    floatVideo: true, // leaving a tab with a playing video floats it above other windows
     stripTracking: true, // remove utm_ / fbclid / gclid… from addresses you open
     theme: 'system', // 'system' | 'light' | 'dark' (browser UI, internal pages, and sites that follow it)
     rejectCookies: true, // auto-reject common cookie consent banners
@@ -520,6 +535,9 @@ class Store {
         }
       }
     }
+    // 30 minutes was the default until v0.26, saved in every profile
+    if (this.data.settings.memorySaverMinutes === 30 && !this.data.sleepsSooner) this.data.settings.memorySaverMinutes = 15;
+    this.data.sleepsSooner = true;
     this.data.settings = { ...defaultSettings(), ...this.data.settings };
   }
   save() {
@@ -947,7 +965,7 @@ const PIP_TOGGLE = `(() => {
   if (document.pictureInPictureElement) { document.exitPictureInPicture().catch(() => {}); return 1; }
   const vids = [...document.querySelectorAll('video')].filter((v) => v.readyState >= 1 && !v.disablePictureInPicture);
   const target = vids.find((v) => !v.paused) || vids[0];
-  if (target) { target.requestPictureInPicture().catch(() => {}); return 1; }
+  if (target) return target.requestPictureInPicture().then(() => 2, () => 1);
   return 0;
 })()`;
 
@@ -956,11 +974,51 @@ async function togglePip(tab) {
   for (const frame of tab.wc.mainFrame.framesInSubtree) {
     try {
       const n = await frame.executeJavaScript(PIP_TOGGLE, true);
+      if (n) tab.floating = n === 2 ? 'asked' : '';
       if (n) break;
     } catch {
       // frame went away
     }
   }
+}
+
+// Leaving a tab while a video plays (with sound) floats the video above other windows; coming back
+// puts it back in the page. tab.floating: 'auto' (this), 'asked' (the user's own Picture in
+// Picture, which stays) or ''.
+const PIP_FLOAT = `(() => {
+  if (document.pictureInPictureElement) return 0;
+  const size = (v) => { const r = v.getBoundingClientRect(); return r.width * r.height; };
+  const v = [...document.querySelectorAll('video')]
+    .filter((v) => !v.paused && !v.ended && !v.muted && v.volume > 0 && v.readyState >= 2 && v.videoWidth && !v.disablePictureInPicture && v.getBoundingClientRect().width >= 200)
+    .sort((a, b) => size(b) - size(a))[0];
+  return v ? v.requestPictureInPicture().then(() => 1, () => 0) : 0;
+})()`;
+const PIP_BACK = `(() => { if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {}); })()`;
+
+async function inFrames(tab, code) {
+  if (tab.wc.isDestroyed()) return 0;
+  for (const frame of tab.wc.mainFrame.framesInSubtree) {
+    try {
+      const n = await frame.executeJavaScript(code, true);
+      if (n) return n;
+    } catch {
+      // frame went away
+    }
+  }
+  return 0;
+}
+
+const onScreen = (tab) => tab.id === tab.w.activeId || tab.id === tab.w.splitId;
+async function floatVideo(tab) {
+  if (!store.data.settings.floatVideo || tab.media !== 'playing' || tab.floating || tab.wc.isAudioMuted() || !isWeb(tab.wc.getURL())) return;
+  if (!(await inFrames(tab, PIP_FLOAT))) return;
+  tab.floating = 'auto';
+  if (onScreen(tab)) unfloatVideo(tab); // back already
+}
+function unfloatVideo(tab) {
+  if (tab.floating !== 'auto') return;
+  tab.floating = '';
+  inFrames(tab, PIP_BACK);
 }
 
 const sendAll = () => windows.forEach(sendTabs);
@@ -1629,6 +1687,7 @@ function configureSession(ses) {
       details.requestHeaders['User-Agent'] = CHROME_UA();
     }
     addClientHints(details);
+    protection.trimReferrer(details);
     if (details.resourceType === 'mainFrame' && details.method === 'POST') rememberPostType(details);
     callback({ requestHeaders: details.requestHeaders });
   });
@@ -1650,18 +1709,9 @@ async function captureTabPreview(tab) {
   }
 }
 
-// options.background: open without switching to it
-// options.after: place right after this tab (links opened from a page)
-// options.history: { entries, index } to restore back/forward history instead of loading url
-// options.lazy: with history, don't load until the tab is first selected (restored sessions)
-function createTab(w, url, { background = false, after = null, history = null, lazy = false } = {}) {
-  if (w.app && w.tabs.length) {
-    // an app window has one page: anything else it opens goes to a browser window
-    const target = browserWindow() || createWindow({ empty: true });
-    const tab = createTab(target, url, { history });
-    if (!background) showWindow(target);
-    return tab;
-  }
+// Gives a tab its page: an empty one, wired up to the tab.
+function openPage(tab) {
+  const { w } = tab;
   const view = new WebContentsView({
     webPreferences: {
       session: w.ses,
@@ -1676,36 +1726,23 @@ function createTab(w, url, { background = false, after = null, history = null, l
     },
   });
   const wc = view.webContents;
-  const tab = {
-    id: nextTabId++,
-    w,
-    view,
-    wc,
-    favicon: '', // data: URL shown in the tab strip
-    faviconSrc: '', // the page's icon URL being fetched
-    preview: '', // thumbnail data: URL for tab hover preview
-    prompts: [], // pending permission requests
-    blockedHosts: new Map(), // host -> requests blocked on this page (shield popup)
-    pageDownloads: 0, // downloads started since the user last clicked or typed in the page
-    auth: [], // pending HTTP sign-in requests
-    find: { open: false, text: '', active: 0, matches: 0 },
-    fullscreen: false,
-    blocked: 0, // ads/trackers blocked on the current page
-    created: Date.now(),
-    lastShown: Date.now(), // when the tab was last the active one (memory saver)
-    capture: new Map(), // frame key -> { camera, microphone, screen } reported by capture-preload.js
-    pinned: !!(history && history.pinned),
-    groupId: (history && history.groupId) || (after && after.groupId) || null,
-    workspace: (history && history.workspace) || (after && after.workspace) || w.activeWorkspace || 'Default',
-    openerId: after ? after.id : null,
-  };
-  const afterIdx = after ? w.tabs.indexOf(after) : -1;
-  if (afterIdx === -1) w.tabs.push(tab);
-  else w.tabs.splice(afterIdx + 1 + openerRunLength(w, after, afterIdx), 0, tab);
-  normalizeOrder(w);
+  tab.view = view;
+  tab.wc = wc;
   view.setVisible(false);
   w.win.contentView.addChildView(view);
-  if (extensions && !w.private) extensions.addTab(wc, w.win);
+  if (extensions && !w.private) {
+    // The library announces every new tab as the active one and asks us to select it, which would
+    // bring background tabs to the front (and wake a tab that is being put to sleep).
+    addingExtensionTab = true;
+    try {
+      extensions.addTab(wc, w.win);
+      const current = activeTab(w);
+      if (current && current !== tab && current.wc && !current.wc.isDestroyed()) extensions.selectTab(current.wc);
+    } finally {
+      addingExtensionTab = false;
+    }
+  }
+  protection.applyWebRtc(wc);
 
   wc.setWindowOpenHandler(({ url: target, disposition, features }) => {
     if (isBlockedNavigation(wc.getURL(), target)) return { action: 'deny' };
@@ -1763,6 +1800,7 @@ function createTab(w, url, { background = false, after = null, history = null, l
       tab.mixedContent = false;
       tab.quietAsk = null;
       if (tab.media) setMediaState(tab, null);
+      tab.floating = '';
       syncUserAgent(wc, details.url);
     }
   });
@@ -1797,6 +1835,7 @@ function createTab(w, url, { background = false, after = null, history = null, l
   });
   wc.on('did-navigate-in-page', (_e, u, isMainFrame) => {
     if (!isMainFrame) return;
+    if (hide.countFor(tab.w, siteOf(u))) hide.refreshTab(tab);
     recordHistory(tab, u);
     saveSession();
     sendTabs(tab.w);
@@ -1817,7 +1856,7 @@ function createTab(w, url, { background = false, after = null, history = null, l
     layout(tab.w);
   });
   wc.on('render-process-gone', (_e, details) => {
-    if (details.reason === 'clean-exit') return;
+    if (details.reason === 'clean-exit' || tab.wc !== wc) return; // (wc: the page of before the tab went to sleep)
     const url = tab.wc.getURL();
     tab.wc.loadURL(internalURL('error', { url: isInternalScheme(url) ? '' : url, desc: 'crashed' })).catch(() => {});
   });
@@ -1896,6 +1935,49 @@ function createTab(w, url, { background = false, after = null, history = null, l
     }
     wc.loadURL(internalURL('error', { url: failedUrl, desc })).catch(() => {});
   });
+}
+
+// options.background: open without switching to it
+// options.after: place right after this tab (links opened from a page)
+// options.history: { entries, index } to restore back/forward history instead of loading url
+// options.lazy: with history, don't load until the tab is first selected (restored sessions)
+function createTab(w, url, { background = false, after = null, history = null, lazy = false } = {}) {
+  if (w.app && w.tabs.length) {
+    // an app window has one page: anything else it opens goes to a browser window
+    const target = browserWindow() || createWindow({ empty: true });
+    const tab = createTab(target, url, { history });
+    if (!background) showWindow(target);
+    return tab;
+  }
+  const tab = {
+    id: nextTabId++,
+    w,
+    view: null, // the page (openPage); a tab that went to sleep gets a new one
+    wc: null,
+    favicon: '', // data: URL shown in the tab strip
+    faviconSrc: '', // the page's icon URL being fetched
+    preview: '', // thumbnail data: URL for tab hover preview
+    prompts: [], // pending permission requests
+    blockedHosts: new Map(), // host -> requests blocked on this page (shield popup)
+    pageDownloads: 0, // downloads started since the user last clicked or typed in the page
+    auth: [], // pending HTTP sign-in requests
+    find: { open: false, text: '', active: 0, matches: 0 },
+    fullscreen: false,
+    blocked: 0, // ads/trackers blocked on the current page
+    created: Date.now(),
+    lastShown: Date.now(), // when the tab was last the active one (memory saver)
+    capture: new Map(), // frame key -> { camera, microphone, screen } reported by capture-preload.js
+    pinned: !!(history && history.pinned),
+    groupId: (history && history.groupId) || (after && after.groupId) || null,
+    workspace: (history && history.workspace) || (after && after.workspace) || w.activeWorkspace || 'Default',
+    openerId: after ? after.id : null,
+  };
+  const afterIdx = after ? w.tabs.indexOf(after) : -1;
+  if (afterIdx === -1) w.tabs.push(tab);
+  else w.tabs.splice(afterIdx + 1 + openerRunLength(w, after, afterIdx), 0, tab);
+  normalizeOrder(w);
+  openPage(tab);
+  const { wc } = tab;
 
   layout(w);
   if (history && history.entries.length && lazy && background) {
@@ -1931,6 +2013,7 @@ function popupOptions(features, w) {
 // browser's own pages, and opens its own links as tabs in the opener's window.
 function setupPopup(popup, opener) {
   const pwc = popup.webContents;
+  protection.applyWebRtc(pwc);
   syncUserAgent(pwc, pwc.getURL());
   pwc.on('did-start-navigation', (d) => d.isMainFrame && !d.isSameDocument && syncUserAgent(pwc, d.url));
   const titled = () => {
@@ -2078,6 +2161,7 @@ function selectTab(w, id, keepSelection = false) {
     if (previous) {
       previous.lastShown = Date.now();
       captureTabPreview(previous);
+      setImmediate(() => !onScreen(previous) && floatVideo(previous));
     }
     exitFullscreen(previous);
     w.statusText = '';
@@ -2090,6 +2174,8 @@ function selectTab(w, id, keepSelection = false) {
     }
   }
   w.activeId = id;
+  unfloatVideo(tab);
+  (w.lastInWorkspace ||= new Map()).set(w.activeWorkspace || 'Default', id);
   if (tab.pending) {
     const history = tab.pending;
     tab.pending = null;
@@ -2467,25 +2553,39 @@ function toggleSplitView(w, partnerId = null) {
 function switchWorkspace(w, name) {
   if (!w || !name) return;
   if (!w.workspaces.includes(name)) w.workspaces.push(name);
+  // a workspace that was only looked at (one untouched new tab) is left empty again
+  const leaving = w.activeWorkspace || 'Default';
+  const own = w.tabs.filter((t) => !t.pinned && (t.workspace || 'Default') === leaving);
+  const untouched = own.length === 1 && !own[0].pending && !own[0].wc.isDestroyed() && internalName(own[0].wc.getURL()) === 'newtab' && own[0].wc.navigationHistory.length() <= 1 ? own[0] : null;
   w.activeWorkspace = name;
   w.splitId = null;
   w.splitOrder = null;
   const vis = visibleTabs(w);
   const nonPinned = vis.filter((t) => !t.pinned);
   if (nonPinned.length) {
-    selectTab(w, nonPinned[nonPinned.length - 1].id);
+    const last = w.lastInWorkspace && w.lastInWorkspace.get(name); // where you were in it
+    selectTab(w, (nonPinned.find((t) => t.id === last) || nonPinned[nonPinned.length - 1]).id);
   } else {
     createTab(w, internalURL('newtab'));
   }
+  if (untouched && leaving !== name) finishCloseTab(untouched, null);
   sendTabs(w);
   saveSession();
+  if (liveWindow(w)) w.chromeView.webContents.send('workspace:shown', { name, index: w.workspaces.indexOf(name), count: w.workspaces.length });
 }
 
-function showWorkspaceMenu(w) {
+// The workspace next to this one (two-finger swipe on the tab strip, or the shortcuts).
+function stepWorkspace(w, step) {
+  if (!w || w.app) return;
+  const next = w.workspaces[w.workspaces.indexOf(w.activeWorkspace || 'Default') + step];
+  if (next) switchWorkspace(w, next);
+}
+
+function workspaceMenuItems(w) {
   w.workspaces ||= ['Default', 'Work', 'Personal'];
   const presets = ['Default', 'Work', 'Personal', 'Research', 'School', 'Shopping'];
   const nextName = presets.find((p) => !w.workspaces.includes(p)) || `Workspace ${w.workspaces.length + 1}`;
-  Menu.buildFromTemplate([
+  return [
     ...w.workspaces.map((ws) => {
       const count = w.tabs.filter((t) => !t.pinned && (t.workspace || 'Default') === ws).length;
       return {
@@ -2513,8 +2613,9 @@ function showWorkspaceMenu(w) {
           },
         ]
       : []),
-  ]).popup({ window: w.win });
+  ];
 }
+const showWorkspaceMenu = (w) => Menu.buildFromTemplate(workspaceMenuItems(w)).popup({ window: w.win });
 
 // Tabs whose page would warn about unsaved changes (capture-preload.js answers for each frame).
 const UNLOAD_CHECK = `(() => { const f = window[Symbol.for('operecs.wouldWarnOnUnload')]; return typeof f === 'function' ? f() === true : false; })()`;
@@ -3027,7 +3128,7 @@ function updateHistoryTitle(tab) {
 
 // A tab's back/forward history, trimmed for storage. Error pages restore as their original URL.
 function tabHistory(tab) {
-  if (tab.pending) return { ...tab.pending, pinned: tab.pinned, groupId: tab.groupId || null, workspace: tab.workspace || 'Default' }; // restored but never opened
+  if (tab.pending) return { entries: tab.pending.entries.map(({ url, title }) => ({ url, title })), index: tab.pending.index, pinned: tab.pinned, groupId: tab.groupId || null, workspace: tab.workspace || 'Default' }; // restored but never opened
   if (tab.wc.isDestroyed()) return null;
   const nav = tab.wc.navigationHistory;
   let entries = nav.getAllEntries().map((e) => {
@@ -3462,59 +3563,8 @@ function taskList() {
 
 // ---------------------------------------------------------------- memory saver
 
-// A sleeping tab keeps its history in tab.pending (like a restored tab) and its page is
-// replaced by an empty one; selecting it loads it again.
-function sleepTab(tab) {
-  const history = tabHistory(tab);
-  if (!history || tab.pending) return;
-  const favicon = tab.favicon;
-  tab.pending = { entries: history.entries, index: history.index };
-  tab.wc.loadURL('about:blank').then(() => {
-    if (tab.wc.isDestroyed()) return;
-    tab.wc.navigationHistory.clear();
-    tab.favicon = favicon;
-    sendTabs(tab.w);
-  }, () => {});
-}
-
-// "Keep This Site Awake" (tab menu): quiet chats and dashboards that must not go to sleep.
-const awakeSites = () => store.data.settings.awakeSites || [];
-function toggleSiteAwake(tab) {
-  const site = siteOf(tab.wc.getURL());
-  if (!site) return;
-  store.data.settings.awakeSites = awakeSites().includes(site) ? awakeSites().filter((s) => s !== site) : [...awakeSites(), site];
-  store.save();
-}
-
-function canSleep(tab) {
-  const w = tab.w;
-  return (
-    !w.app &&
-    tab.id !== w.activeId &&
-    tab.id !== w.splitId &&
-    !tab.pending &&
-    !tab.pinned &&
-    !tab.wc.isDestroyed() &&
-    !awakeSites().includes(siteOf(tab.wc.getURL())) &&
-    !tab.wc.isCurrentlyAudible() &&
-    !captureState(tab) &&
-    !tab.prompts.length &&
-    !tab.auth.length &&
-    isWeb(tab.wc.getURL())
-  );
-}
-
-setInterval(() => {
-  if (!store) return;
-  // Energy saver: on battery, idle tabs sleep after 10 minutes (even with memory saver off).
-  const onBattery = store.data.settings.energySaver && app.isReady() && require('electron').powerMonitor.isOnBatteryPower();
-  if (!store.data.settings.memorySaver && !onBattery) return;
-  let limit = store.data.settings.memorySaver ? (store.data.settings.memorySaverMinutes || 30) * 60000 : Infinity;
-  if (onBattery) limit = Math.min(limit, 10 * 60000);
-  for (const tab of allTabs()) {
-    if (canSleep(tab) && Date.now() - (tab.lastShown || tab.created || Date.now()) > limit) sleepTab(tab);
-  }
-}, 60000).unref();
+// Putting tabs to sleep: lib/memory.js
+const { awakeSites, toggleSiteAwake } = memory;
 
 // ---------------------------------------------------------------- HTTPS-Only
 
@@ -3975,7 +4025,10 @@ function showPageMenu(tab, params) {
   }
   const extensionItems = extensions && !w.private ? extensions.getContextMenuItems(wc, params) : [];
   if (extensionItems.length) groups.push(extensionItems);
-  groups.push([{ label: 'Inspect Element', click: () => wc.inspectElement(params.x, params.y) }]);
+  groups.push([
+    ...(isWeb(wc.getURL()) ? [{ label: 'Hide Something on This Page…', accelerator: getShortcutAccelerator('hide-element', 'CmdOrCtrl+Shift+H'), click: () => hide.startPicker(w) }] : []),
+    { label: 'Inspect Element', click: () => wc.inspectElement(params.x, params.y) },
+  ]);
 
   const template = groups.flatMap((g, i) => (i ? [{ type: 'separator' }, ...g] : g));
   Menu.buildFromTemplate(template).popup({ window: w.win });
@@ -4717,6 +4770,8 @@ app.whenReady().then(() => {
   app.on('login', onLogin);
 
   setupIpc();
+  memory.init();
+  hide.init();
   setupSync();
   remote.init();
   agent.init({
@@ -4835,6 +4890,7 @@ function onUpdateState() {
 // have none, like Chrome's default. The Chrome Web Store can install them
 // (electron-chrome-web-store), after the user confirms.
 let extensions = null;
+let addingExtensionTab = false;
 
 const windowOfBrowserWindow = (win) => windows.find((x) => x.win === win) || null;
 const normalWindow = () => browserWindow();
@@ -4849,7 +4905,7 @@ function setupExtensions() {
       return [tab.wc, tab.w.win];
     },
     selectTab: (wc) => {
-      const tab = tabOfWc(wc);
+      const tab = addingExtensionTab ? null : tabOfWc(wc);
       if (!tab) return;
       if (tab.w.activeId !== tab.id) selectTab(tab.w, tab.id); // (also called back when we select a tab)
       tab.w.win.focus();

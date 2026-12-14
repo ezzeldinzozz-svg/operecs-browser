@@ -473,10 +473,12 @@ if (/^https?:$/.test(location.protocol) && window === window.top) {
 // auto-reject, registerProtocolHandler, two-finger swipe back/forward, selection screenshot,
 // and read aloud.
 
+let operecsHideCss = ''; // CSS for what the user hid on this site (applied further down)
 if (/^https?:$/.test(location.protocol)) {
   let siteFeatures = null;
   try {
     siteFeatures = ipcRenderer.sendSync('site:features');
+    operecsHideCss = (siteFeatures && siteFeatures.hideCss) || '';
   } catch {
     siteFeatures = null;
   }
@@ -912,7 +914,7 @@ if (window === window.top && location.href !== 'browser://ui/') {
         if (!translateHost) break;
         const batch = nodes.slice(i, i + 30);
         const texts = batch.map((n) => n.nodeValue.trim());
-        const out = await ipcRenderer.invoke('translate:batch', { texts, to: targetLang });
+        const out = await ipcRenderer.invoke('translate:batch', texts, targetLang);
         if (Array.isArray(out)) {
           batch.forEach((n, idx) => {
             if (out[idx] && typeof out[idx] === 'string') {
@@ -929,3 +931,158 @@ if (window === window.top && location.href !== 'browser://ui/') {
   });
 }
 
+// ---- Memory saver: is something typed here and not sent yet? (lib/memory.js keeps such tabs awake)
+if (/^https?:$/.test(location.protocol)) {
+  const typed = new Set();
+  document.addEventListener('input', (e) => {
+    const el = e.composedPath()[0];
+    if (e.isTrusted && el instanceof Element && !(el instanceof HTMLInputElement && /^(search|checkbox|radio|range|color)$/.test(el.type))) typed.add(el);
+  }, true);
+  document.addEventListener('submit', (e) => {
+    for (const el of typed) if (e.target instanceof Element && e.target.contains(el)) typed.delete(el);
+  }, true);
+  ipcRenderer.on('typed:ask', (_e, id) => {
+    const text = (el) => ('value' in el ? el.value : el.textContent) || '';
+    ipcRenderer.send('typed:answer', id, [...typed].some((el) => el.isConnected && text(el).trim()));
+  });
+}
+
+// ---- Hide any element for good: what's hidden on this site, and the picker (lib/hide.js)
+if (/^https?:$/.test(location.protocol) && window === window.top) {
+  let cssKey = null;
+  const setCss = (css) => {
+    if (cssKey) webFrame.removeInsertedCSS(cssKey);
+    cssKey = css ? webFrame.insertCSS(css, { cssOrigin: 'user' }) : null;
+  };
+  setCss(operecsHideCss);
+  ipcRenderer.on('hide:css', (_e, css) => setCss(String(css || '')));
+
+  // A selector for the element that should still fit after a reload: its id, else its classes and
+  // where it sits. Names that look generated (hashes, long numbers) are skipped.
+  const steady = (name) => /^[A-Za-z_][\w-]*$/.test(name) && name.length <= 40 && !/\d{3}|^(css|sc|jsx|svelte)-|__[\w-]{5,}$|^[a-z]{1,3}[A-Z0-9][\w]{3,6}$/.test(name);
+  const one = (selector) => {
+    try {
+      return document.querySelectorAll(selector).length === 1;
+    } catch {
+      return false;
+    }
+  };
+  function selectorFor(target) {
+    const parts = [];
+    let byPlace = false;
+    for (let el = target; el && el !== document.documentElement; el = el.parentElement) {
+      if (el.id && steady(el.id) && one(`#${CSS.escape(el.id)}`)) {
+        parts.unshift(`#${CSS.escape(el.id)}`);
+        break;
+      }
+      if (el === document.body) {
+        parts.unshift('body');
+        break;
+      }
+      let part = CSS.escape(el.localName) + [...el.classList].filter(steady).slice(0, 3).map((c) => `.${CSS.escape(c)}`).join('');
+      const twins = [...el.parentElement.children].filter((x) => x.matches(part));
+      if (twins.length > 1) {
+        part = `${CSS.escape(el.localName)}:nth-of-type(${[...el.parentElement.children].filter((x) => x.localName === el.localName).indexOf(el) + 1})`;
+        byPlace = true;
+      }
+      parts.unshift(part);
+      if (part.includes('.') && one(parts.join(' > '))) break;
+    }
+    const selector = parts.join(' > ');
+    // Nothing in it names the element, only its place: right for this page, a guess on others.
+    const named = /[#.]/.test(selector) && !byPlace;
+    return one(selector) ? { s: selector, ...(named ? {} : { p: location.pathname }) } : null;
+  }
+
+  let stopPicking = null;
+  ipcRenderer.on('hide:pick', () => {
+    if (stopPicking) return stopPicking();
+    const host = document.createElement('div');
+    const root = host.attachShadow({ mode: 'closed' });
+    const style = document.createElement('style');
+    style.textContent = `
+      :host { all: initial !important; }
+      .ov { position: fixed; inset: 0; z-index: 2147483647; cursor: crosshair; }
+      .box { position: fixed; display: none; pointer-events: none; box-sizing: border-box; border: 2px solid #9b6cff; border-radius: 6px; background: rgba(155, 108, 255, .2); box-shadow: 0 0 0 1px rgba(255, 255, 255, .5); }
+      .bar { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 7px 8px 7px 16px; border-radius: 999px; background: rgba(20, 17, 28, .95); color: #f3f1f7; border: 1px solid rgba(155, 108, 255, .4); box-shadow: 0 12px 32px rgba(0, 0, 0, .5); font: 500 13px/1.2 -apple-system, "Segoe UI", sans-serif; white-space: nowrap; cursor: default; }
+      button { border: 0; background: rgba(255, 255, 255, .1); color: #f3f1f7; padding: 7px 13px; border-radius: 999px; cursor: pointer; font: inherit; }
+      button:hover { background: rgba(155, 108, 255, .35); }
+      button:focus-visible { outline: 2px solid #c3a6ff; outline-offset: 2px; }
+      button[hidden] { display: none; }
+      .keys { color: #a9a2b8; margin-right: 4px; }
+    `;
+    const make = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+    const ov = make('div', 'ov', '');
+    const box = make('div', 'box', '');
+    const bar = make('div', 'bar', '');
+    const label = make('span', '', 'Click what you want to hide');
+    const keys = make('span', 'keys', '↑ more · ↓ less');
+    const undo = make('button', '', 'Undo');
+    const done = make('button', '', 'Done');
+    undo.hidden = true;
+    bar.setAttribute('role', 'status');
+    bar.append(label, keys, undo, done);
+    root.append(style, ov, box, bar);
+    document.documentElement.append(host);
+
+    let chain = []; // the element under the pointer, then its parents
+    let depth = 0;
+    const hidden = [];
+    const current = () => chain[depth];
+    const outline = () => {
+      const r = current() && current().getBoundingClientRect();
+      box.style.display = r ? 'block' : 'none';
+      if (r) Object.assign(box.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+    };
+    const aim = (e) => {
+      const under = document.elementsFromPoint(e.clientX, e.clientY).find((el) => el !== host);
+      if (under === chain[0]) return;
+      chain = [];
+      for (let el = under; el && el !== document.body && el !== document.documentElement; el = el.parentElement) chain.push(el);
+      depth = 0;
+      outline();
+    };
+    const onKey = (e) => {
+      if (!['Escape', 'ArrowUp', 'ArrowDown', 'Enter'].includes(e.key) || (e.key === 'Enter' && root.activeElement)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (e.key === 'Escape') return stopPicking();
+      if (e.key === 'Enter') return e.isTrusted && pick();
+      depth = Math.min(Math.max(0, depth + (e.key === 'ArrowUp' ? 1 : -1)), Math.max(0, chain.length - 1));
+      outline();
+    };
+    const say = () => {
+      label.textContent = hidden.length ? `Hidden: ${hidden.length}. It stays hidden on this site` : 'Click what you want to hide';
+      undo.hidden = !hidden.length;
+      keys.hidden = !!hidden.length;
+    };
+    function pick() {
+      const rule = current() && selectorFor(current());
+      if (!rule) return void (label.textContent = 'This one can’t be hidden. Try ↑ for the part around it');
+      hidden.push(rule.s);
+      ipcRenderer.send('hide:add', rule);
+      chain = [];
+      outline();
+      say();
+    }
+    ov.addEventListener('mousemove', aim);
+    ov.addEventListener('wheel', () => setTimeout(() => ((chain = []), outline()), 50), { passive: true });
+    ov.addEventListener('click', (e) => {
+      if (!e.isTrusted) return; // only the user's own clicks, never ones the page makes up
+      aim(e);
+      pick();
+    });
+    undo.addEventListener('click', (e) => {
+      if (!e.isTrusted || !hidden.length) return;
+      ipcRenderer.send('hide:undo', hidden.pop());
+      say();
+    });
+    done.addEventListener('click', () => stopPicking());
+    window.addEventListener('keydown', onKey, true);
+    stopPicking = () => {
+      window.removeEventListener('keydown', onKey, true);
+      host.remove();
+      stopPicking = null;
+    };
+  });
+}

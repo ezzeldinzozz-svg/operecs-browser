@@ -749,9 +749,42 @@ $('tabstrip').addEventListener('mouseleave', () => {
   }
 });
 $('tabstrip').addEventListener('contextmenu', (e) => {
-  if (e.target.closest('.tab, .tab-group, #workspace')) return;
+  if (e.target.closest('.tab, .tab-group')) return;
   e.preventDefault();
   api.tabstripMenu();
+});
+
+
+// ---- workspaces: a two-finger swipe on the tab strip (or the sidebar) moves to the one beside it
+let swiped = 0;
+let swipeDone = false; // one step per swipe, however long it keeps rolling
+let swipeEnd = null;
+$('tabstrip').addEventListener('wheel', (e) => {
+  if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.3 || e.ctrlKey || e.shiftKey) return; // (Shift turns a mouse wheel sideways)
+  const list = $('tablist');
+  const more = e.deltaX > 0 ? list.scrollLeft + list.clientWidth < list.scrollWidth - 1 : list.scrollLeft > 0;
+  clearTimeout(swipeEnd);
+  swipeEnd = setTimeout(() => {
+    swiped = 0;
+    swipeDone = false;
+  }, 160);
+  if (more && list.contains(e.target)) swipeDone = true; // the tabs themselves scroll first
+  if (swipeDone) return;
+  swiped += e.deltaX;
+  if (Math.abs(swiped) < 70) return;
+  swipeDone = true;
+  api.stepWorkspace(swiped > 0 ? 1 : -1);
+}, { passive: true });
+
+let pillTimer = null;
+api.onWorkspaceShown(({ name, index, count }) => {
+  const pill = $('spacepill');
+  const dots = el('span');
+  for (let i = 0; i < count; i++) dots.append(el('i', i === index ? 'here' : ''));
+  pill.replaceChildren(document.createTextNode(name), dots);
+  pill.classList.add('on');
+  clearTimeout(pillTimer);
+  pillTimer = setTimeout(() => pill.classList.remove('on'), 1300);
 });
 
 $('newtab').addEventListener('click', () => api.newTab());
@@ -1349,6 +1382,22 @@ async function openShieldPopup() {
     sec.append(btn, el('div', 'note', info.on ? 'Turn off if the site doesn\u2019t work right. The page reloads.' : 'The page reloads.'));
     pop.append(sec);
   }
+  const hide = el('div', 'sec');
+  const pick = el('button', 'btn', 'Hide something on this page');
+  pick.addEventListener('click', () => {
+    closeSitePopup();
+    api.hideElements();
+  });
+  hide.append(pick);
+  if (info.hidden) {
+    const show = el('button', 'btn', 'Show everything again');
+    show.addEventListener('click', () => {
+      api.showHiddenElements();
+      closeSitePopup();
+    });
+    hide.append(show, el('div', 'note', `You hid ${info.hidden} thing${info.hidden === 1 ? '' : 's'} on ${info.site}.`));
+  }
+  pop.append(hide);
   anchorPopup(pop, $('shield'));
   pop.hidden = false;
   $('backdrop').hidden = false;

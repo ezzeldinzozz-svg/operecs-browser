@@ -121,11 +121,12 @@ first, because most of the rest sits on it.
 - [ ] New tab extras: daily wallpaper, weather, clock, notes; News and Finance pages (optional)
 
 **6. Browsing ideas (Search, Mind)**
-- [ ] Hide any element on a site, for good (⇧⌘H, then click it)
-- [ ] Video that follows you: leaving a playing tab floats the video above other apps
-- [ ] Swipe between spaces with two fingers
-- [ ] Protection slider: Off / Standard / Strict (Strict adds HTTPS-only, referrer trimming, WebRTC leak blocking)
-- [ ] Lighter and faster: sleep background tabs sooner, fewer processes, smaller download. (Search is 6 MB because it uses the Mac's own WebKit instead of carrying Chromium; matching that means a native WebKit edition, a rewrite — a decision, not a task)
+- [x] Hide any element on a site, for good (⇧⌘H, then click it) (2026-12-14)
+- [x] Video that follows you: leaving a playing tab floats the video above other apps (2026-12-14)
+- [x] Swipe between spaces with two fingers, on the tab strip or sidebar (2026-12-14)
+- [x] Protection slider: Off / Standard / Strict (Strict adds referrer trimming and WebRTC leak blocking; HTTPS-Only is on already) (2026-12-14)
+- [x] Sleeping tabs give their memory back, and sleep sooner when memory is short (2026-12-14)
+- [ ] Lighter and faster: smaller download. (Search is 6 MB because it uses the Mac's own WebKit instead of carrying Chromium; matching that means a native WebKit edition, a rewrite — a decision, not a task)
 
 **7. Put off earlier**
 - [x] Encrypted sync of settings, bookmarks, history, open tabs, addresses, site settings and the extension list (Settings → Sync; server at https://browser.operecs.com)

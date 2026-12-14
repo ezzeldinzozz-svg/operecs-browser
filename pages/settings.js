@@ -212,6 +212,10 @@ document.getElementById('tab-next').addEventListener('click', () => {
   if (idx < TAB_ORDER.length - 1) selectSettingsTab(TAB_ORDER[idx + 1]);
 });
 
+// (here, not with the shortcuts code below: opening Settings at a section uses them right away)
+let recordingShortcutId = null;
+let recordingShortcutEl = null;
+
 function handleHashNavigation() {
   const h = (location.hash || '').replace(/^#/, '');
   if (!h) return updateTabPager();
@@ -319,6 +323,32 @@ async function loadSettings() {
   document.getElementById('download-dir').textContent = s.downloadDirShown;
   document.getElementById('ask-download').checked = s.askDownloadLocation;
   adblock.checked = s.adblock;
+  showProtection(s.protectionLevel);
+  document.getElementById('trim-referrer').checked = !!s.trimReferrer;
+  document.getElementById('hide-local-address').checked = !!s.hideLocalAddress;
+  document.getElementById('float-video').checked = s.floatVideo !== false;
+  document.getElementById('hide-keys').textContent = /Mac/.test(navigator.platform) ? '⇧⌘H' : 'Ctrl+Shift+H';
+  renderPaginatedList(
+    document.getElementById('hidden-elements'),
+    Object.entries(s.hiddenElements || {}).sort((a, b) => a[0].localeCompare(b[0])),
+    8,
+    ([site, rules]) => {
+      const row = document.createElement('div');
+      row.className = 'row';
+      const main = document.createElement('div');
+      main.className = 'main t';
+      main.textContent = `${site} (${rules.length})`;
+      const remove = document.createElement('button');
+      remove.textContent = 'Show again';
+      remove.addEventListener('click', async () => {
+        await browserAPI.clearHiddenElements(site);
+        loadSettings();
+      });
+      row.append(main, remove);
+      return row;
+    },
+    'None.',
+  );
   renderPaginatedList(
     allowlist,
     s.adblockAllowlist || [],
@@ -672,6 +702,37 @@ document.getElementById('download-dir-change').addEventListener('click', async (
 document.getElementById('ask-download').addEventListener('change', (e) =>
   browserAPI.setSetting('askDownloadLocation', e.target.checked),
 );
+
+// ---- Protection slider: sets the switches below it together
+
+const LEVELS = ['off', 'standard', 'strict'];
+const LEVEL_NOTES = {
+  off: 'Sites can track you and show ads. Warnings about dangerous sites stay on.',
+  standard: 'Blocks ads, trackers, cookie banners and fingerprinting. Works with nearly every site.',
+  strict: 'Standard, and other sites learn less: no page addresses when you follow a link, no network addresses, and a warning before any site without a secure connection. A few sites may not work right.',
+  custom: 'Your own mix of the switches below. Move the slider to go back to a preset.',
+};
+const protection = document.getElementById('protection');
+function showProtection(level) {
+  if (level !== 'custom') protection.value = String(LEVELS.indexOf(level));
+  protection.classList.toggle('custom', level === 'custom');
+  protection.setAttribute('aria-valuetext', level === 'custom' ? 'Custom' : level[0].toUpperCase() + level.slice(1));
+  document.getElementById('protection-note').textContent = LEVEL_NOTES[level];
+}
+const setProtection = async () => {
+  await browserAPI.setProtection(LEVELS[Number(protection.value)]);
+  loadSettings();
+};
+protection.addEventListener('change', setProtection);
+// from "Custom", clicking the stop the handle is already on changes nothing by itself
+protection.addEventListener('click', () => protection.classList.contains('custom') && setProtection());
+// the switches move the slider
+for (const id of ['adblock', 'reject-cookies', 'fingerprinting-protection', 'gpc', 'strip-tracking', 'https-only', 'trim-referrer', 'hide-local-address']) {
+  document.getElementById(id).addEventListener('change', () => setTimeout(async () => showProtection((await browserAPI.getSettings()).protectionLevel))); // after the switch itself is saved
+}
+document.getElementById('trim-referrer').addEventListener('change', (e) => browserAPI.setSetting('trimReferrer', e.target.checked));
+document.getElementById('hide-local-address').addEventListener('change', (e) => browserAPI.setSetting('hideLocalAddress', e.target.checked));
+document.getElementById('float-video').addEventListener('change', (e) => browserAPI.setSetting('floatVideo', e.target.checked));
 
 // ---- Third-party cookies
 
@@ -1294,8 +1355,6 @@ function eventToShortcutAccelerator(e) {
   return parts.join('+');
 }
 
-let recordingShortcutId = null;
-let recordingShortcutEl = null;
 
 function stopShortcutRecording() {
   if (!recordingShortcutId && !recordingShortcutEl) return;

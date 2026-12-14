@@ -216,6 +216,12 @@
 
         <div class="settings-card">
           <h2>Privacy</h2>
+          <div class="protection">
+            <label for="protection">Protection</label>
+            <input id="protection" type="range" min="0" max="2" step="1" aria-describedby="protection-note">
+            <div class="protection-stops" aria-hidden="true"><span>Off</span><span>Standard</span><span>Strict</span></div>
+            <p id="protection-note" class="hint" role="status"></p>
+          </div>
           <label class="check"><input id="adblock" type="checkbox"> Block ads and trackers</label>
           <label class="check"><input id="reject-cookies" type="checkbox"> Automatically reject cookie banners on websites</label>
           <label class="check"><input id="fingerprinting-protection" type="checkbox"> Protect against browser fingerprinting (adds subtle noise to canvas, WebGL and audio)</label>
@@ -225,6 +231,8 @@
           <p id="crash-reports-restart" class="hint" hidden>Takes effect after restarting Operecs. <button id="crash-reports-restart-now">Restart now</button></p>
           <label class="check"><input id="gpc" type="checkbox"> Ask sites not to sell or share my data (Global Privacy Control)</label>
           <label class="check"><input id="strip-tracking" type="checkbox"> Remove tracking parameters (utm_, fbclid, gclid…) from addresses I open</label>
+          <label class="check"><input id="trim-referrer" type="checkbox"> Tell other sites only which site I came from, never which page</label>
+          <label class="check"><input id="hide-local-address" type="checkbox"> Keep this computer's network addresses from sites (WebRTC; with a proxy, some video calls may not connect)</label>
           <label class="check"><input id="https-only" type="checkbox"> Always use secure connections (HTTPS-Only: warn before opening sites that only support HTTP)</label>
           <label class="check"><input id="danger-warnings" type="checkbox"> Warn me before opening known phishing and malware sites (lists checked on this computer)</label>
           <p class="hint"><a href="browser://privacy/">Privacy: what Operecs sends over the network →</a></p>
@@ -282,6 +290,12 @@
           <h2>Ad-blocking exceptions</h2>
           <p class="hint">Sites where blocking is turned off (use the shield in the toolbar to change a site):</p>
           <div id="allowlist"></div>
+        </div>
+
+        <div class="settings-card">
+          <h2>Hidden parts of sites</h2>
+          <p class="hint">What you hid on websites. To hide something, open the site and press <span id="hide-keys">⇧⌘H</span>, then click it.</p>
+          <div id="hidden-elements"></div>
         </div>
 
         <div class="settings-card">
@@ -549,15 +563,16 @@
 
         <div class="settings-card">
           <h2>Performance</h2>
+          <label class="check"><input id="float-video" type="checkbox"> When I leave a tab with a playing video, float the video above other windows</label>
           <label class="check"><input id="energy-saver" type="checkbox"> Energy saver: on battery, let tabs I haven't used for 10 minutes sleep</label>
           <label class="check"><input id="memory-saver" type="checkbox"> Memory saver: let tabs I haven't used for a while sleep</label>
           <label class="dns">Put tabs to sleep after
             <select id="memory-saver-minutes">
-              <option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option>
+              <option value="5">5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option>
               <option value="120">2 hours</option><option value="240">4 hours</option>
             </select>
           </label>
-          <p class="hint">Sleeping tabs reload when you open them. Pinned tabs, tabs playing sound and tabs using your camera or microphone stay awake. <a href="browser://tasks/">Open Task Manager →</a></p>
+          <p class="hint">Sleeping tabs give their memory back and reload where you left them when you open them. When memory runs short or many tabs are open, the ones you used longest ago sleep sooner. Pinned tabs, tabs playing sound, tabs using your camera or microphone and pages where you typed something stay awake. <a href="browser://tasks/">Open Task Manager →</a></p>
         </div>
 
         <div class="settings-card">
