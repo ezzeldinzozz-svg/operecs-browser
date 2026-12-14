@@ -3,7 +3,7 @@
 Everything needed to pick this project up on any device. **Keep this file current:** update it
 in the same commit as any change to features, architecture, setup, or plans.
 
-_Last updated: 2026-12-14 · Current release: v0.24.2 (Apple silicon + Intel Mac, Windows; Linux stays on v0.23.0)_
+_Last updated: 2026-12-14 · Current release: v0.25.0 (Apple silicon + Intel Mac, Windows; Linux dropped, stays on v0.23.0)_
 
 **Unreleased (in `next` of pages/changelog.json):** the phone remote (its relay still has to be deployed: `/v1/remote/…` on browser.operecs.com answers 404 until then, 401 after), and a UI round: Clear all history asks first, no app installs from private windows, keyboard use of tab buttons, site icons in History/Bookmarks, short names on the new tab page, a quieter site panel, the narrow-window "More" menu, thin website scrollbars on Windows, downloads search, Keep Awake, clean link copying, real web app windows with background running, the notifications list, and restore from an export.
 
