@@ -48,46 +48,6 @@ jobs:
           path: dist/*.exe
           if-no-files-found: error
 
-  linux:
-    timeout-minutes: 25
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - name: Package (AppImage and .deb)
-        run: npx electron-builder --linux --x64 --publish never
-      # Ubuntu 24.04 restricts unprivileged user namespaces, which Chromium's sandbox needs.
-      # Allow them on the runner so the test runs with the sandbox on, as for real users who
-      # install the .deb (its chrome-sandbox helper) or have namespaces enabled.
-      - name: Allow user namespaces for Chromium's sandbox
-        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-      - name: Smoke test
-        run: xvfb-run -a node scripts/smoke-test.js dist/linux-unpacked/browser
-      - name: Feature tests (the same end-to-end checks as on the Mac)
-        run: xvfb-run -a node scripts/feature-test.js
-      - name: Sync tests (local sync server, two browsers)
-        run: xvfb-run -a node scripts/sync-test.js
-      - name: Agent control tests (MCP)
-        run: xvfb-run -a node scripts/agent-test.js
-      - name: Phone remote tests (local relay, the phone's page)
-        run: xvfb-run -a node scripts/remote-test.js
-      - name: Web app tests (install, app window, background)
-        run: xvfb-run -a node scripts/webapp-test.js
-      - uses: actions/upload-artifact@v4
-        with:
-          name: browser-linux
-          path: |
-            dist/*.AppImage
-            dist/*.deb
-          if-no-files-found: error
-
-  # Install version 0.0.1, serve this version as a signed update (throwaway key), and check the
-  # old app downloads, verifies, installs and relaunches it.
   windows-update:
     timeout-minutes: 25
     runs-on: windows-latest
@@ -125,34 +85,3 @@ jobs:
         run: |
           Get-ChildItem $env:TEMP -Directory -Filter 'browser-update-*' -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "== $($_.FullName)"; Get-ChildItem $_.FullName | Format-Table Name, Length }
           Get-ChildItem $env:TEMP -Filter install-update.log -Recurse -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "== $($_.FullName)"; Get-Content $_.FullName }
-
-  linux-update:
-    timeout-minutes: 25
-    runs-on: ubuntu-24.04
-    env:
-      DISPLAY: ':99'
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - name: AppImage runtime (FUSE), sandbox and a display that outlives the test
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq libfuse2t64 xvfb
-          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-          (Xvfb :99 -screen 0 1280x800x24 >/dev/null 2>&1 &)
-      - name: Build an old (0.0.1) and the current AppImage
-        run: |
-          npx electron-builder --linux AppImage --x64 --publish never "-c.extraMetadata.version=0.0.1" "-c.directories.output=dist-old"
-          npx electron-builder --linux AppImage --x64 --publish never
-      - name: Sign the update with a test key and serve it
-        run: |
-          node scripts/ci-sign-test-update.js linux-x64 latest-linux.json "dist/Operecs-$(node -p "require('./package.json').version").AppImage" update-server
-          (cd update-server && python3 -m http.server 8780 >/dev/null 2>&1 &)
-      - name: Install 0.0.1
-        run: mkdir -p ~/Apps && cp dist-old/Operecs-0.0.1.AppImage ~/Apps/Browser.AppImage && chmod +x ~/Apps/Browser.AppImage
-      - name: Update from inside the app
-        run: node scripts/update-test.js ~/Apps/Browser.AppImage update-server

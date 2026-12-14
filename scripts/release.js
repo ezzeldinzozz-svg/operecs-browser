@@ -4,8 +4,7 @@
 //
 //   npm run release            -> bumps the patch version (0.2.0 -> 0.2.1)
 //   npm run release -- 0.3.0   -> releases that exact version (Apple silicon Mac)
-//   npm run release -- 0.3.0 --all-platforms -> also Intel Mac, Windows (CI) and Linux (CI)
-//   npm run release -- 0.3.0 --all-platforms --no-linux -> Mac (both) and Windows, no Linux
+//   npm run release -- 0.3.0 --all-platforms -> also Intel Mac and Windows (CI). No Linux: dropped 2026-12-14
 //   npm run release -- --resume [--all-platforms] -> finishes a release whose tag is already
 //                                pushed but that stopped before publishing (e.g. a failed build)
 //
@@ -154,7 +153,7 @@ function main() {
   // Focus is Apple silicon Mac (see CLAUDE.md); --all-platforms also ships Intel Mac, Windows and Linux.
   const ALL = args.includes('--all-platforms');
   // --no-linux (with --all-platforms): Mac and Windows only; Linux copies keep their version
-  const LINUX = ALL && !args.includes('--no-linux');
+  const LINUX = false; // Linux builds are dropped (2026-12-14): CI no longer makes them; installed Linux copies keep their version
   // --critical: a security fix; installed copies ask to restart now and restart by themselves soon
   const CRITICAL = args.includes('--critical');
   const RESUME = args.includes('--resume');
