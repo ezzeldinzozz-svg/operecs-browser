@@ -209,7 +209,6 @@ body.win #tabstrip { padding-right: 144px; }
   width: 16px; height: 16px; border-radius: 5px; flex: none;
   background: var(--surface-hover); color: var(--fg-dim); font-size: 10px; font-weight: 600; line-height: 16px; text-align: center;
 }
-.tab:not(.pinned) .letter { display: none; }
 .tab .audio {
   display: flex; align-items: center; justify-content: center;
   width: 20px; height: 20px; flex: none; padding: 0; border-radius: 999px; color: var(--fg-dim);

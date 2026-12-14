@@ -842,7 +842,7 @@ function sendTabs(w) {
         title: (pendingEntry ? pendingEntry.title : t.wc.getTitle()) || displayUrl(url) || 'New Tab',
         url: displayUrl(url),
         loading: t.wc.isLoading(),
-        favicon: t.favicon,
+        favicon: tabIcon(t),
         canGoBack: canGo(t.wc, 'back'),
         canGoForward: canGo(t.wc, 'forward'),
         pinned: t.pinned,
@@ -876,7 +876,7 @@ function mediaTabs(w) {
       id: t.id,
       title: t.wc.getTitle() || displayUrl(t.wc.getURL()),
       site: siteOf(t.wc.getURL()) || '',
-      favicon: t.favicon,
+      favicon: tabIcon(t),
       playing: t.media === 'playing',
       current: t === current,
     }));
@@ -1677,7 +1677,7 @@ function createTab(w, url, { background = false, after = null, history = null, l
     updateHistoryTitle(tab);
     sendTabs(tab.w);
   });
-  wc.on('page-favicon-updated', (_e, favicons) => loadFavicon(tab, favicons[0]));
+  wc.on('page-favicon-updated', (_e, favicons) => loadFavicon(tab, favicons));
   wc.on('audio-state-changed', () => sendTabs(tab.w));
   wc.on('update-target-url', (_e, url) => {
     if (tab.id === tab.w.activeId || tab.id === tab.w.splitId) showStatus(tab.w, url);
@@ -1722,7 +1722,11 @@ function createTab(w, url, { background = false, after = null, history = null, l
     tab.capture.clear();
     applySiteZoom(tab);
     if (siteMuted(u)) tab.wc.setAudioMuted(true);
-    tab.favicon = tab.faviconSrc = '';
+    // Chromium doesn't announce the icon again when the next page has the same one, so it stays
+    // while moving within a site
+    const site = isWeb(u) ? siteOf(u) : '';
+    if (!site || site !== tab.faviconSite) tab.favicon = tab.faviconSrc = '';
+    tab.faviconSite = site;
     dismissPrompts(tab); // a prompt must never carry over to a different page
     cancelAuth(tab);
     tab.find.active = tab.find.matches = 0;
@@ -1938,23 +1942,55 @@ function rememberBookmarkIcon(tab) {
 }
 const siteIconsSaved = new Set();
 
-async function loadFavicon(tab, url) {
-  tab.faviconSrc = url || '';
+async function loadFavicon(tab, urls) {
+  const key = (tab.faviconSrc = (urls || []).join('\n'));
   tab.favicon = '';
   sendTabs(tab.w);
-  if (!url || !isWeb(url)) return;
-  try {
-    const res = await tab.wc.session.fetch(url, { credentials: 'omit' });
-    const type = (res.headers.get('content-type') || '').split(';')[0].trim();
-    if (!res.ok || !type.startsWith('image/')) return;
-    const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length > FAVICON_MAX_BYTES || tab.faviconSrc !== url || tab.wc.isDestroyed()) return;
-    tab.favicon = `data:${type};base64,${buf.toString('base64')}`;
+  for (const url of (urls || []).slice(0, 4)) {
+    const icon = await fetchFavicon(tab, url);
+    if (tab.faviconSrc !== key || tab.wc.isDestroyed()) return;
+    if (!icon) continue; // the site's next icon
+    tab.favicon = icon;
     sendTabs(tab.w);
     rememberBookmarkIcon(tab);
-  } catch {
-    // no icon is fine
+    return;
   }
+}
+
+// An icon as a data: URL, or ''. Some sites only give theirs with cookies, or call it
+// application/octet-stream, so those are tried too.
+async function fetchFavicon(tab, url) {
+  if (/^data:image\//i.test(url)) return url.length < FAVICON_MAX_BYTES * 1.4 ? url : '';
+  if (!isWeb(url)) return '';
+  for (const credentials of ['omit', 'include']) {
+    try {
+      const res = await tab.wc.session.fetch(url, { credentials });
+      if (!res.ok) continue;
+      let type = (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+      if (!type.startsWith('image/')) {
+        if (type && type !== 'application/octet-stream' && type !== 'binary/octet-stream') continue;
+        type = /\.svg(\?|$)/i.test(url) ? 'image/svg+xml' : 'image/x-icon'; // <img> recognizes PNG, GIF… by content
+      }
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (buf.length && buf.length <= FAVICON_MAX_BYTES) return `data:${type};base64,${buf.toString('base64')}`;
+    } catch {
+      // try the next way
+    }
+  }
+  return '';
+}
+
+// What the tab strip shows: the page's icon, or the one remembered for its site (sleeping tabs
+// restored from the last session, and pages whose icon is still loading).
+const siteIconCache = new Map();
+function tabIcon(tab) {
+  if (tab.favicon || tab.w.private || tab.wc.isDestroyed()) return tab.favicon;
+  const entry = tab.pending && tab.pending.entries[tab.pending.index];
+  const url = entry ? entry.url : tab.wc.getURL();
+  const site = isWeb(url) ? siteOf(url) : '';
+  if (!site) return '';
+  if (!siteIconCache.get(site)) siteIconCache.set(site, historyDb.siteIcon(site));
+  return siteIconCache.get(site);
 }
 
 // keepSelection: leave the multi-tab selection (Cmd/Ctrl- or Shift-click) as it is.

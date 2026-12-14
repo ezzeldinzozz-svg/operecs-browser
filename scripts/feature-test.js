@@ -80,7 +80,15 @@ const server = http.createServer((req, res) => {
   let body = '';
   req.on('data', (c) => (body += c));
   req.on('end', () => {
+    // a page with an icon that reloads itself within the site, like YouTube does
+    if (req.url === '/icon.png') {
+      res.setHeader('content-type', 'image/png');
+      return res.end(fs.readFileSync(path.join(ROOT, 'build', 'icon.png')));
+    }
     res.setHeader('content-type', 'text/html');
+    if (req.url.startsWith('/icon')) {
+      return res.end(`<title>Icon</title><link rel="icon" href="/icon.png">${req.url === '/icon' ? "<script>setTimeout(() => location.replace('/icon?again'), 1200)</script>" : ''}`);
+    }
     if (req.url.startsWith('/thanks')) return res.end(`<title>Thanks</title><pre id="got">${body.replace(/</g, '&lt;')} ${Date.now()}</pre>`);
     res.end(FORM);
   });
@@ -196,6 +204,10 @@ const server = http.createServer((req, res) => {
     check('closing a window with unsaved changes asks, Cancel keeps it', (await main('globalThis.__asked.join("|")')).includes('Leave site') && (await main("process.mainModule.require('electron').BaseWindow.getAllWindows().length")) >= 1);
     // take the handler away again, so leaving the page doesn't open a real (native) "Leave site?"
     await evalIn('https://example.com', "removeEventListener('beforeunload', window.__warn); 1");
+
+    console.log('Tabs');
+    await go('http://localhost:8798/icon', 4500);
+    check('tab keeps its icon when the site moves to another page', (await ui("!!document.querySelector('.tab.active img')")) === true);
 
     console.log('Pages');
     await go('browser://newtab', 1500);
