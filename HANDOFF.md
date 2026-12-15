@@ -3,7 +3,7 @@
 Everything needed to pick this project up on any device. **Keep this file current:** update it
 in the same commit as any change to features, architecture, setup, or plans.
 
-_Last updated: 2026-12-14 · Current release: v0.26.1 (Apple silicon + Intel Mac, Windows; Linux dropped, stays on v0.23.0)_
+_Last updated: 2026-12-15 · Current release: v0.26.1 (Apple silicon + Intel Mac, Windows; Linux dropped, stays on v0.23.0)_
 
 **v0.26.1 added:** settings for each site (permissions, clear data, reset), tab previews with memory use, shorter Settings texts, aligned dropdowns, a toolbar preview.
 
@@ -165,6 +165,7 @@ solid, safe, daily-usable basic browser. Repo: https://github.com/ezzeldinzozz-s
 - macOS packaging (ad-hoc signed DMG) and a free self-updater using our own Ed25519 key + GitHub Releases (tested end to end: 0.1.9 → 0.2.0). Visible status: a toolbar pill shows "Updating… N%" while downloading and "Restart to update" when ready; Settings → About Browser shows the version, last check and a Check for updates button
 
 **Known issues**
+- YouTube: the sidebar, the video or a Short is sometimes invisible until a refresh (owner, 2026-12-15; not investigated, details at the top of `FEATURES.md`)
 - Restored tabs may show pages from cache (same as Chrome), including pages that needed a sign-in
 - Google sign-in may block Electron despite the Chrome user agent
 - DRM: Widevine works (castlabs Electron), but Netflix-class services also need the VMP signature (see Roadmap → DRM)

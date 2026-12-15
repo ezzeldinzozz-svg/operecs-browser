@@ -12,6 +12,7 @@ Edit freely: move lines between sections, delete what you don't want, add your o
 
 ## To do — must have for 1.0
 
+- [ ] **Bug: parts of YouTube are invisible until a refresh** (owner, 2026-12-15). Happens often, only noticed on YouTube: the sidebar is missing or grayed out when opening YouTube, the video itself isn't there after clicking a video, a Short doesn't appear after clicking it. Refreshing always fixes it. Not investigated yet. First things to try: the same clicks with the shield off for youtube.com (ad-block hiding rules and scripts), then with "Reject cookie banners" and fingerprinting protection off
 - [x] Check by hand: password-manager extensions sign in and autofill (Bitwarden confirmed 2026-10-10)
 - [x] Check by hand: device chooser for Serial / Bluetooth in the installed app (confirmed 2026-10-23)
 - [x] Check by hand: dragging a file onto the window opens it (fixed and confirmed 2026-10-23)
@@ -24,6 +25,7 @@ Edit freely: move lines between sections, delete what you don't want, add your o
 
 ## To do — should have
 
+- [ ] Show the download speed while a file is downloading (owner, 2026-12-15)
 - [x] Profiles: everything separate per profile (each runs as its own Operecs process with its own folder); profile button with the profile's color in the toolbar; add / rename / recolor / delete in Settings. Each open profile has its own Dock icon
 - [x] Address & contact form autofill (not passwords): pick a saved address under a focused field; offered to save on submit; Settings → Addresses
 - [x] Print preview with page range and layout — on Mac the system print panel provides it (preview, pages, orientation, scale, Save as PDF); a built-in preview is only needed for Windows/Linux (parked)
