@@ -113,3 +113,8 @@ dialog .wide + .wide { margin-top: -10px; color: var(--ink-2); }
    page zoomed out with a sideways scroll, so it's cut off at the edges of the page itself. */
 html, body { overflow-x: clip; max-width: 100%; }
 #app, main { overflow-x: clip; }
+/* A grid column grows to its widest unbreakable line (a long tab title kept on one line), which
+   made the whole page wider than the phone. Columns may shrink; long titles end in "…" instead. */
+#app { grid-template-columns: minmax(0, 1fr); }
+#app > *, #tabs li, #tabs .go, .now { min-width: 0; }
+.now h1 { overflow-wrap: anywhere; }
