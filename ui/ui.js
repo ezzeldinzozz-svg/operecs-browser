@@ -1163,7 +1163,6 @@ async function openSitePopup() {
     addTool('Read aloud', () => api.readAloud());
     addTool('Screenshot', () => api.takeScreenshot('visible'));
     if (!info.private && !document.body.classList.contains('app')) addTool('Install as app', () => api.installSiteAsApp());
-    addTool('Site settings', () => api.openSiteSettings());
     if (info.qr) {
       const qrBtn = el('button', 'btn', 'QR code');
       const qrBox = el('div', 'qr-box');
@@ -1185,7 +1184,14 @@ async function openSitePopup() {
       await api.clearSiteData();
       closeSitePopup();
     });
-    data.append(clear);
+    const settings = el('button', 'btn', 'Site settings');
+    settings.addEventListener('click', () => {
+      closeSitePopup();
+      api.openSiteSettings();
+    });
+    const row = el('div', 'actions-grid');
+    row.append(settings, clear);
+    data.append(row);
     if (info.private) data.append(el('div', 'note', 'Changes here last until this private window closes.'));
     pop.append(data);
   }

@@ -1,6 +1,7 @@
 {
   "_comment": "Shown on browser://whatsnew after an update. Add user-visible changes to \"next\" as they land; `npm run release` renames \"next\" to the version it releases (and refuses to release without notes).",
   "next": [
+    "The lock icon panel keeps Site settings next to Clear cookies and site data",
     "Built-in pages line up: History, Bookmarks, Downloads, the Task Manager and Extensions share one width, and pinned shortcuts on the new tab page show their dot on the icon"
   ],
   "0.26.1": [
