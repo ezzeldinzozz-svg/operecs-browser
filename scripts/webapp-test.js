@@ -58,7 +58,7 @@ async function main(body, modules = true) {
 
 async function launch(...args) {
   const extra = process.platform === 'linux' ? ['--password-store=basic'] : process.platform === 'darwin' ? ['--use-mock-keychain'] : [];
-  const proc = spawn(require('electron'), ['--inspect=9271', '.', ...extra, ...args], { cwd: ROOT, env: { ...process.env, BROWSER_PROFILE_DIR: PROFILE, OPERECS_APPS_DIR: APPS }, stdio: process.env.VERBOSE ? 'inherit' : 'ignore' });
+  const proc = spawn(require('electron'), ['--inspect=9271', '.', ...extra, ...args], { cwd: ROOT, env: { ...process.env, OPERECS_TEST_BACKGROUND: '1', BROWSER_PROFILE_DIR: PROFILE, OPERECS_APPS_DIR: APPS }, stdio: process.env.VERBOSE ? 'inherit' : 'ignore' });
   for (let i = 0; i < 80; i++) {
     await sleep(500);
     // only look, don't load modules, while the app is starting

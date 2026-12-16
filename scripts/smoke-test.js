@@ -61,7 +61,7 @@ async function main() {
     '--use-mock-keychain',
   ];
   const child = spawn(exe, args, {
-    env: { ...process.env, BROWSER_PROFILE_DIR: profile },
+    env: { ...process.env, OPERECS_TEST_BACKGROUND: '1', BROWSER_PROFILE_DIR: profile },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let output = '';

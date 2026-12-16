@@ -763,8 +763,23 @@ function browserWindow() {
   const normal = windows.filter((w) => liveWindow(w) && !w.private && !w.agent && !w.app);
   return normal.includes(lastFocused) ? lastFocused : normal.at(-1) || null;
 }
+// Automated tests (OPERECS_TEST_BACKGROUND=1) never take the screen from the person at the computer:
+// no Dock icon, and windows open behind theirs without becoming active.
+// (Mac only: the Windows test machine has nobody to disturb, and its typing checks need focus.)
+const TEST_BACKGROUND = process.env.OPERECS_TEST_BACKGROUND === '1' && isMac;
+if (TEST_BACKGROUND) {
+  // nothing may bring Operecs forward: no activation, no focusing windows
+  app.setActivationPolicy('prohibited');
+  app.focus = () => {};
+  BaseWindow.prototype.focus = function () {};
+  BaseWindow.prototype.show = function () {
+    this.showInactive();
+  };
+}
+
 function showWindow(w) {
   if (w.win.isMinimized()) w.win.restore();
+  if (TEST_BACKGROUND) return void w.win.showInactive();
   w.win.show();
   w.win.focus();
   if (isMac) app.focus({ steal: true });
@@ -1257,7 +1272,7 @@ function createWindow({ private: isPrivate = false, agent: isAgent = false, sess
   watchTheme();
   const win = new BaseWindow({
     ...(webApp && !saved ? { width: 1120, height: 780 } : restoredBounds(saved)),
-    show: !hidden,
+    show: !hidden && !TEST_BACKGROUND,
     minWidth: 480,
     minHeight: 320,
     title: webApp ? webApp.title : isAgent ? 'Operecs — Agent' : isPrivate ? 'Operecs — Private' : readProfiles().length > 1 ? `Operecs — ${profileInfo().name}` : 'Operecs',
@@ -1298,6 +1313,7 @@ function createWindow({ private: isPrivate = false, agent: isAgent = false, sess
   };
   windows.push(w);
   if (!hidden) lastFocused = w;
+  if (TEST_BACKGROUND && !hidden) win.showInactive();
   webapps.brand(w);
   win.contentView.addChildView(chromeView);
   chromeView.setBackgroundColor('#00000000');

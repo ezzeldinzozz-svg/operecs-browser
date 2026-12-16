@@ -46,7 +46,7 @@ function launch(name, inspectPort) {
   const extra = process.platform === 'linux' ? ['--password-store=basic'] : process.platform === 'darwin' ? ['--use-mock-keychain'] : [];
   const proc = spawn(require('electron'), [`--inspect=${inspectPort}`, '.', ...extra], {
     cwd: ROOT,
-    env: { ...process.env, BROWSER_PROFILE_DIR: profile },
+    env: { ...process.env, OPERECS_TEST_BACKGROUND: '1', BROWSER_PROFILE_DIR: profile },
     stdio: process.env.SYNC_TEST_VERBOSE ? ['ignore', 'inherit', 'inherit'] : 'ignore',
   });
   // evaluate in the main process; `S` is sync.js, `M` main's helpers via require cache

@@ -83,7 +83,7 @@ const until = async (fn, ms = 10000) => {
   const server = spawn(process.execPath, [path.join(ROOT, 'sync-server', 'server.js')], { env: { ...process.env, PORT: '8796', DATA: data, WEBSITE: path.join(ROOT, 'website') }, stdio: 'ignore' });
   fs.writeFileSync(path.join(profile, 'browser-data.json'), JSON.stringify({ settings: { remoteControl: true, remotePower: false, autoplay: 'allow', theme: 'dark' } }));
   const extra = process.platform === 'linux' ? ['--password-store=basic'] : process.platform === 'darwin' ? ['--use-mock-keychain'] : [];
-  const app = spawn(require('electron'), ['--inspect=9261', '.', ...extra], { cwd: ROOT, env: { ...process.env, BROWSER_PROFILE_DIR: profile, OPERECS_REMOTE_SERVER: SERVER }, stdio: 'ignore' });
+  const app = spawn(require('electron'), ['--inspect=9261', '.', ...extra], { cwd: ROOT, env: { ...process.env, OPERECS_TEST_BACKGROUND: '1', BROWSER_PROFILE_DIR: profile, OPERECS_REMOTE_SERVER: SERVER }, stdio: 'ignore' });
   // the "phone"
   fs.writeFileSync(path.join(phoneDir, 'package.json'), '{"main":"main.js"}');
   fs.writeFileSync(

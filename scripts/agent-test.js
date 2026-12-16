@@ -49,7 +49,7 @@ function rpc(port, token, body, headers = {}) {
   await new Promise((r) => site.listen(8799, r));
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'operecs-agent-test-'));
   fs.writeFileSync(path.join(profile, 'browser-data.json'), JSON.stringify({ settings: { agentAccess: true }, agent: { token: 'test-token-0123456789', port: 47900 } }));
-  const app = spawn(require('electron'), ['.'], { cwd: ROOT, env: { ...process.env, BROWSER_PROFILE_DIR: profile }, stdio: 'ignore' });
+  const app = spawn(require('electron'), ['.'], { cwd: ROOT, env: { ...process.env, OPERECS_TEST_BACKGROUND: '1', BROWSER_PROFILE_DIR: profile }, stdio: 'ignore' });
   const port = 47900;
   const token = 'test-token-0123456789';
   let id = 1;

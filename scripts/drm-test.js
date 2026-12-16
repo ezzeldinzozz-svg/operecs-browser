@@ -37,7 +37,7 @@ async function main(expr) {
 (async () => {
   let failed = false;
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'operecs-drm-test-'));
-  const app = spawn(require('electron'), ['--inspect=9251', '.'], { cwd: ROOT, env: { ...process.env, BROWSER_PROFILE_DIR: profile }, stdio: 'ignore' });
+  const app = spawn(require('electron'), ['--inspect=9251', '.'], { cwd: ROOT, env: { ...process.env, OPERECS_TEST_BACKGROUND: '1', BROWSER_PROFILE_DIR: profile }, stdio: 'ignore' });
   const E = "process.mainModule.require('electron')";
   try {
     for (let i = 0; i < 60; i++) {

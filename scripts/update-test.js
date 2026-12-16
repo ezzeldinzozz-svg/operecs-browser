@@ -79,7 +79,7 @@ async function main() {
   const child = spawn(exe, [`--remote-debugging-port=${PORT}`, '--use-mock-keychain'], {
     env: {
       ...process.env,
-      BROWSER_PROFILE_DIR: profile,
+      OPERECS_TEST_BACKGROUND: '1', BROWSER_PROFILE_DIR: profile,
       BROWSER_UPDATE_TEST: '1',
       BROWSER_UPDATE_URL: 'http://127.0.0.1:8780',
       BROWSER_UPDATE_KEY: path.resolve(serveDir, 'test-public-key.pem'),
