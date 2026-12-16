@@ -1160,6 +1160,18 @@ function pageFrames(w) {
   return [withDevice(w.activeId, { x: x0, y: top, width: availW, height: availH })];
 }
 
+// A tab whose page is already gone (closed, or swapped for a fresh one when the tab went to sleep)
+// must never be shown: Electron throws "destroyed". Rare and not yet explained (seen in tests,
+// 2026-12-16), so it's skipped and reported once per tab with where it came from.
+function goneTab(t) {
+  if (!t.wc.isDestroyed()) return false;
+  if (!t.reportedGone) {
+    t.reportedGone = true;
+    console.warn(`Tab ${t.id} has a destroyed page; skipped.`, new Error('where').stack);
+  }
+  return true;
+}
+
 function layout(w) {
   if (!liveWindow(w)) return;
   if (process.platform === 'win32' && w.windowButtonsHeight !== windowButtonsHeight(!!w.app)) {
@@ -1181,6 +1193,7 @@ function layout(w) {
   const splitGap = PAGE_INSET;
   const halfW = splitTab ? Math.max(0, Math.floor((availW - splitGap) / 2)) : availW;
   for (const t of w.tabs) {
+    if (goneTab(t)) continue;
     const visible = t.id === w.activeId || (splitTab && t.id === splitTab.id);
     t.view.setVisible(!!visible);
     let box;
@@ -1207,7 +1220,7 @@ function layout(w) {
   }
   if (!w.overlay && top > 0) {
     for (const t of w.tabs) {
-      if (t.id === w.activeId || (splitTab && t.id === splitTab.id)) {
+      if ((t.id === w.activeId || (splitTab && t.id === splitTab.id)) && !goneTab(t)) {
         w.win.contentView.addChildView(t.view);
         for (const v of devices.mirrorViews(t)) w.win.contentView.addChildView(v); // side-by-side devices
       }
@@ -2184,7 +2197,7 @@ function tabIcon(tab) {
 // keepSelection: leave the multi-tab selection (Cmd/Ctrl- or Shift-click) as it is.
 function selectTab(w, id, keepSelection = false) {
   const tab = getTab(w, id);
-  if (!tab) return;
+  if (!tab || goneTab(tab)) return;
   if (w.win.isFocused()) setImmediate(() => notifications.seen(tab));
   if (!keepSelection) {
     w.multi.clear();

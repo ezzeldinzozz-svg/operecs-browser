@@ -3,7 +3,9 @@
 Everything needed to pick this project up on any device. **Keep this file current:** update it
 in the same commit as any change to features, architecture, setup, or plans.
 
-_Last updated: 2026-12-15 · Current release: v0.26.1 (Apple silicon + Intel Mac, Windows; Linux dropped, stays on v0.23.0)_
+_Last updated: 2026-12-16 · Current release: v0.26.2 (Apple silicon + Intel Mac, Windows; Linux dropped, stays on v0.23.0)_
+
+**v0.26.2 added:** the YouTube fix (scriptlets run early and each in its own scope; YouTube video ads play unless the user blocks them, asked once), download speed and time left, one sound at a time, the phone touchpad, keyboard and computer volume, guards against destroyed tab pages.
 
 **v0.26.1 added:** settings for each site (permissions, clear data, reset), tab previews with memory use, shorter Settings texts, aligned dropdowns, a toolbar preview.
 
@@ -125,6 +127,7 @@ solid, safe, daily-usable basic browser. Repo: https://github.com/ezzeldinzozz-s
 - Tab previews: `tab:preview` returns `image`, `url`, `sleeping`, `memoryMB` (the toolbar read `image` while it sent `preview`, so no picture ever showed); `tabPreview` / `tabPreviewMemory` settings
 - Settings texts were shortened 2026-12-14; keep new ones to a short name plus a few words in brackets (they become the second line). Once on this Mac `browsing-test.js` stopped with "Object has been destroyed" (not reproduced in 3 later runs)
 - Ad blocker scriptlets (adblock.js, capture-preload.js): the library ran them from the main process after the page's own scripts had started, each in the same scope, so most failed ("JSONPath has already been declared"). Now capture-preload.js gets them synchronously (`adblock:scripts`) and runs each in its own block before the page; the library's handler only inserts the CSS. On YouTube they're skipped unless `settings.youtubeAds`: YouTube detects them and holds videos back 5–20 s (measured: under 2 s without). A test that walks real YouTube: `/private` scratch only, not in the repo (network-dependent)
+- `goneTab(t)` (main.js) skips tabs whose page is destroyed in `layout` and `selectTab` and logs once where it came from: the rare "Object has been destroyed" error (tests only, cause unknown) can no longer break showing tabs
 - Downloads: speed and time left are computed in lib/downloads.js (`speeds`, in memory) and added by `visibleDownloads`; the Dock/taskbar progress is `setProgressBar` in `notifyDownloads`
 - One sound at a time: `oneSoundAtATime` on `audio-state-changed` (main.js), skips tabs using the camera or microphone; `settings.oneSound`
 - Phone remote touchpad/keyboard and computer volume: lib/remote-input.js (pointer drawn by capture-preload.js `remote:pointer`; volume by osascript on the Mac, volume keys on Windows), phone UI in website/remote.*
