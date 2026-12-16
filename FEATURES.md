@@ -26,6 +26,8 @@ Edit freely: move lines between sections, delete what you don't want, add your o
 ## To do — should have
 
 - [ ] Show the download speed while a file is downloading (owner, 2026-12-15)
+- [ ] Download progress on the Dock icon (taskbar on Windows), with time left next to the speed (2026-12-16)
+- [ ] One sound at a time: when a tab starts playing sound, other playing tabs pause; can be turned off in Settings (2026-12-16)
 - [x] Profiles: everything separate per profile (each runs as its own Operecs process with its own folder); profile button with the profile's color in the toolbar; add / rename / recolor / delete in Settings. Each open profile has its own Dock icon
 - [x] Address & contact form autofill (not passwords): pick a saved address under a focused field; offered to save on submit; Settings → Addresses
 - [x] Print preview with page range and layout — on Mac the system print panel provides it (preview, pages, orientation, scale, Save as PDF); a built-in preview is only needed for Windows/Linux (parked)
