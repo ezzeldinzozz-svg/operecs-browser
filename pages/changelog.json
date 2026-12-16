@@ -1,7 +1,7 @@
 {
   "_comment": "Shown on browser://whatsnew after an update. Add user-visible changes to \"next\" as they land; `npm run release` renames \"next\" to the version it releases (and refuses to release without notes).",
   "next": [
-    "Fixed: YouTube's sidebar, videos and Shorts sometimes stayed empty until a refresh. Videos now start right away; YouTube's own in-video ads show, unless you turn on \"Block ads in YouTube videos\" (Settings, Privacy), which makes YouTube hold some videos back",
+    "Fixed: YouTube's sidebar, videos and Shorts sometimes stayed empty until a refresh. Videos now start right away; YouTube's own in-video ads show, unless you choose to block them: Operecs asks the first time you open YouTube, and the shield has the switch. Blocking them makes YouTube hold some videos back",
     "Ad blocking works better on many sites: its page scripts now run before the site's own, and no longer fail when several share a name",
     "Downloads show their speed and time left",
     "One sound at a time: a tab that starts playing pauses the others (calls never pause). Settings, System",

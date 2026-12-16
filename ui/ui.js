@@ -1402,6 +1402,16 @@ async function openShieldPopup() {
     sec.append(btn, el('div', 'note', info.on ? 'Turn off if the site doesn\u2019t work right. The page reloads.' : 'The page reloads.'));
     pop.append(sec);
   }
+  if (info.youtube !== null && info.youtube !== undefined && info.on) {
+    const yt = el('div', 'sec');
+    const b = el('button', 'btn', info.youtube ? 'Let YouTube\u2019s video ads play' : 'Block YouTube\u2019s video ads');
+    b.addEventListener('click', () => {
+      api.setYoutubeAds(!info.youtube);
+      closeSitePopup();
+    });
+    yt.append(b, el('div', 'note', info.youtube ? 'Video ads are blocked; YouTube makes some videos wait 5 to 20 seconds.' : 'Video ads play so videos start right away. Blocking them makes YouTube hold some videos back.'));
+    pop.append(yt);
+  }
   const hide = el('div', 'sec');
   const pick = el('button', 'btn', 'Hide something on this page');
   pick.addEventListener('click', () => {

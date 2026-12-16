@@ -296,6 +296,17 @@ const shot = async (name, match) => {
     await inPage(at('two'), "document.getElementById('v').pause(); return 1");
     await main(`M.closeTab(w, ${v1}); M.closeTab(w, ${v2}); return 1`);
 
+    console.log('YouTube ads question');
+    await open(at('yt'));
+    await main("M.store.data.youtubeAdsAsked = false; M.activeTab(w).wc.emit('did-navigate', {}, 'https://www.youtube.com/'); return 1");
+    await sleep(300);
+    const q = await inPage('browser://ui/', "return document.getElementById('prompt').hidden ? '' : document.getElementById('prompt-text').textContent + ' | ' + document.getElementById('prompt-allow').textContent");
+    check('the first YouTube visit asks about its video ads', /video ads.*\| Block ads$/.test(q), q.slice(0, 80));
+    await main("M.resolvePrompt(w, M.activeTab(w).prompts[0].id, 'allow'); return 1");
+    check('"Block ads" turns blocking on', (await main('return M.store.data.settings.youtubeAds')) === true);
+    await main("M.store.data.settings.youtubeAds = false; const t = M.activeTab(w); t.wc.emit('did-navigate', {}, 'https://www.youtube.com/watch'); const n = t.prompts.length; M.closeTab(w, t.id); return n");
+    check('…and it’s only asked once', (await main("return M.allTabs().some((t) => t.prompts.some((p) => p.kind === 'youtube-ads'))")) === false);
+
     console.log('Downloads');
     await main(`M.activeTab(w).wc.downloadURL('${at('d', '/slow.bin')}'); return 1`);
     const dl = await until(() => main("const d = M.visibleDownloads(w).find((x) => x.filename === 'slow.bin' && x.speed); return d ? JSON.stringify({ speed: d.speed, left: d.secondsLeft }) : ''"), 8000);

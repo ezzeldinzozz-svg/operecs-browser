@@ -246,6 +246,7 @@ if (location.protocol === 'browser:' && window === window.top) {
     stepWorkspace: call('workspace:step'),
     onWorkspaceShown: on('workspace:shown'),
     hideElements: call('hide:pick'),
+    setYoutubeAds: call('adblock:youtube'),
     showHiddenElements: call('hide:clear-page'),
     toggleSplit: call('split:toggle'),
     togglePip: call('media:pip'),

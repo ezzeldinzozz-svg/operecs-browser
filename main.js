@@ -834,9 +834,11 @@ function sendTabs(w) {
     prompt: prompt
       ? {
           id: prompt.id,
-          allowLabel: prompt.kind === 'save-address' ? 'Save' : 'Allow',
-          blockLabel: prompt.kind === 'save-address' ? 'Not now' : 'Block',
-          text: prompt.kind === 'save-address'
+          allowLabel: prompt.kind === 'save-address' ? 'Save' : prompt.kind === 'youtube-ads' ? 'Block ads' : 'Allow',
+          blockLabel: prompt.kind === 'save-address' ? 'Not now' : prompt.kind === 'youtube-ads' ? 'Keep fast' : 'Block',
+          text: prompt.kind === 'youtube-ads'
+            ? 'Operecs lets YouTube\u2019s video ads play, so videos start right away. Block them? YouTube then makes some videos wait 5 to 20 seconds. You can change this in the shield.'
+            : prompt.kind === 'save-address'
             ? `Save this address for filling in forms? ${[prompt.address.name, prompt.address.street || prompt.address.email].filter(Boolean).join(', ')}`
             : prompt.kind === 'protocol-handler'
             ? `${new URL(prompt.origin).host} wants to open \u201c${prompt.scheme}:\u201d links`
@@ -1017,6 +1019,20 @@ async function inFrames(tab, code) {
     }
   }
   return 0;
+}
+
+// The first time YouTube opens (a normal window, blocking on): tell the user its video ads play,
+// and offer to block them (lib: adblock.js, settings.youtubeAds). Asked once.
+function offerYoutubeAds(tab, url) {
+  if (store.data.youtubeAdsAsked || tab.w.private || tab.w.app || !/^https:\/\/(www\.|m\.)?youtube\.com\//i.test(url)) return;
+  if (store.data.settings.youtubeAds || !blockingOnFor(tab.w, siteOf(url))) return;
+  store.data.youtubeAdsAsked = true;
+  store.save();
+  tab.prompts.push({ id: nextPromptId++, origin: 'https://www.youtube.com', keys: [], kind: 'youtube-ads', callbacks: [] });
+  if (tab.id === tab.w.activeId) {
+    layout(tab.w);
+    sendTabs(tab.w);
+  }
 }
 
 // "One sound at a time": a tab that starts making sound pauses the others that are. Tabs in a call
@@ -1852,6 +1868,7 @@ function openPage(tab) {
     if (!site || site !== tab.faviconSite) tab.favicon = tab.faviconSrc = '';
     tab.faviconSite = site;
     dismissPrompts(tab); // a prompt must never carry over to a different page
+    offerYoutubeAds(tab, u);
     cancelAuth(tab);
     tab.find.active = tab.find.matches = 0;
     recordHistory(tab, u);
@@ -1861,6 +1878,7 @@ function openPage(tab) {
   wc.on('did-navigate-in-page', (_e, u, isMainFrame) => {
     if (!isMainFrame) return;
     if (hide.countFor(tab.w, siteOf(u))) hide.refreshTab(tab);
+    offerYoutubeAds(tab, u);
     recordHistory(tab, u);
     saveSession();
     sendTabs(tab.w);
@@ -3442,6 +3460,16 @@ function resolvePrompt(w, promptId, decision) {
     const [p] = tab.prompts.splice(idx, 1);
     if (p.kind === 'save-address') {
       if (decision === 'allow') saveAddress(p.address);
+      layout(w);
+      sendTabs(w);
+      return;
+    }
+    if (p.kind === 'youtube-ads') {
+      if (decision === 'allow') {
+        store.data.settings.youtubeAds = true;
+        store.save();
+        if (!tab.wc.isDestroyed()) tab.wc.reload();
+      }
       layout(w);
       sendTabs(w);
       return;
