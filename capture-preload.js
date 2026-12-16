@@ -9,6 +9,19 @@
 
 const { contextBridge, ipcRenderer, webFrame } = require('electron');
 
+// ---- Ad blocker scriptlets (adblock.js), before any of the page's own scripts run
+if (/^https?:$/.test(location.protocol)) {
+  let scripts = [];
+  try {
+    scripts = ipcRenderer.sendSync('adblock:scripts') || [];
+  } catch {
+    scripts = [];
+  }
+  // Each in its own block: several declare the same helpers (class JSONPath…) at the top, and in one
+  // shared scope every one after the first failed with "already declared"
+  for (const code of scripts) webFrame.executeJavaScript(`{\n${code}\n}`).catch(() => {});
+}
+
 // ---- Windows: thinner scrollbars on websites (Chromium's overlay scrollbar flags do nothing
 // there in Electron). A user-level style, so a site's own scrollbar style always wins.
 if (process.platform === 'win32' && /^https?:$/.test(location.protocol)) {
@@ -1109,5 +1122,26 @@ if (/^https?:$/.test(location.protocol) && window === window.top) {
       host.remove();
       stopPicking = null;
     };
+  });
+}
+
+// ---- Phone remote touchpad: where the phone's pointer is on this page (lib/remote-input.js)
+if (window === window.top) {
+  let dot = null;
+  let hideTimer = null;
+  ipcRenderer.on('remote:pointer', (_e, p) => {
+    if (!dot || !document.documentElement.contains(dot.host)) {
+      const host = document.createElement('div');
+      const root = host.attachShadow({ mode: 'closed' });
+      const el = document.createElement('div');
+      el.style.cssText = 'position:fixed;z-index:2147483647;left:0;top:0;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;pointer-events:none;background:rgba(155,108,255,.85);box-shadow:0 0 0 2px #fff,0 2px 10px rgba(0,0,0,.45);transition:opacity .3s';
+      root.append(el);
+      document.documentElement.append(host);
+      dot = { host, el };
+    }
+    dot.el.style.transform = `translate(${Number(p.x) || 0}px, ${Number(p.y) || 0}px)`;
+    dot.el.style.opacity = '1';
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => dot && (dot.el.style.opacity = '0'), 2500);
   });
 }

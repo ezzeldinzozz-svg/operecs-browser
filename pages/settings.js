@@ -335,6 +335,8 @@ async function loadSettings() {
   document.getElementById('trim-referrer').checked = !!s.trimReferrer;
   document.getElementById('hide-local-address').checked = !!s.hideLocalAddress;
   document.getElementById('float-video').checked = s.floatVideo !== false;
+  document.getElementById('one-sound').checked = s.oneSound !== false;
+  document.getElementById('youtube-ads').checked = s.youtubeAds === true;
   document.getElementById('hide-keys').textContent = /Mac/.test(navigator.platform) ? '⇧⌘H' : 'Ctrl+Shift+H';
   renderPaginatedList(
     document.getElementById('hidden-elements'),
@@ -2016,3 +2018,5 @@ document.getElementById('sd-reset').addEventListener('click', async () => {
   loadSites();
 });
 loadSites();
+document.getElementById('one-sound').addEventListener('change', (e) => browserAPI.setSetting('oneSound', e.target.checked));
+document.getElementById('youtube-ads').addEventListener('change', (e) => browserAPI.setSetting('youtubeAds', e.target.checked));

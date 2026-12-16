@@ -12,7 +12,7 @@ Edit freely: move lines between sections, delete what you don't want, add your o
 
 ## To do — must have for 1.0
 
-- [ ] **Bug: parts of YouTube are invisible until a refresh** (owner, 2026-12-15). Happens often, only noticed on YouTube: the sidebar is missing or grayed out when opening YouTube, the video itself isn't there after clicking a video, a Short doesn't appear after clicking it. Refreshing always fixes it. Not investigated yet. First things to try: the same clicks with the shield off for youtube.com (ad-block hiding rules and scripts), then with "Reject cookie banners" and fingerprinting protection off
+- [x] **Bug: parts of YouTube are invisible until a refresh** (fixed 2026-12-16: the ad blocker's YouTube scripts failed half-way and YouTube held videos back; they're now off on YouTube unless "Block ads in YouTube videos" is on) (owner, 2026-12-15). Happens often, only noticed on YouTube: the sidebar is missing or grayed out when opening YouTube, the video itself isn't there after clicking a video, a Short doesn't appear after clicking it. Refreshing always fixes it. Not investigated yet. First things to try: the same clicks with the shield off for youtube.com (ad-block hiding rules and scripts), then with "Reject cookie banners" and fingerprinting protection off
 - [x] Check by hand: password-manager extensions sign in and autofill (Bitwarden confirmed 2026-10-10)
 - [x] Check by hand: device chooser for Serial / Bluetooth in the installed app (confirmed 2026-10-23)
 - [x] Check by hand: dragging a file onto the window opens it (fixed and confirmed 2026-10-23)
@@ -25,9 +25,9 @@ Edit freely: move lines between sections, delete what you don't want, add your o
 
 ## To do — should have
 
-- [ ] Show the download speed while a file is downloading (owner, 2026-12-15)
-- [ ] Download progress on the Dock icon (taskbar on Windows), with time left next to the speed (2026-12-16)
-- [ ] One sound at a time: when a tab starts playing sound, other playing tabs pause; can be turned off in Settings (2026-12-16)
+- [x] Show the download speed while a file is downloading (owner, 2026-12-15)
+- [x] Download progress on the Dock icon (taskbar on Windows), with time left next to the speed (2026-12-16)
+- [x] One sound at a time: when a tab starts playing sound, other playing tabs pause; can be turned off in Settings (2026-12-16)
 - [x] Profiles: everything separate per profile (each runs as its own Operecs process with its own folder); profile button with the profile's color in the toolbar; add / rename / recolor / delete in Settings. Each open profile has its own Dock icon
 - [x] Address & contact form autofill (not passwords): pick a saved address under a focused field; offered to save on submit; Settings → Addresses
 - [x] Print preview with page range and layout — on Mac the system print panel provides it (preview, pages, orientation, scale, Save as PDF); a built-in preview is only needed for Windows/Linux (parked)
@@ -138,7 +138,7 @@ first, because most of the rest sits on it.
 - [ ] Sync on phones
 - [x] Phone remote (2026-12-14): media, tabs, volume and opening links from a phone's browser, from anywhere, end-to-end encrypted (Settings → Phone remote; https://browser.operecs.com/remote)
 - [x] Turn the computer off from the phone: shut down, restart, sleep, lock; now, after a time, at a time, or when the video ends (2026-12-14)
-- [ ] Phone remote: touchpad and keyboard; the computer's own volume
+- [x] Phone remote: touchpad and keyboard (for the page in front, not the whole computer); the computer's own volume (exact on the Mac, steps on Windows) (2026-12-16)
 - [x] Mobile view: see a page as it looks on a phone or tablet (device sizes, touch, user agent, rotate) — Device Mode, 2026-12-08
 - [x] Several devices side by side with mirrored scrolling, clicks and typing (device bar → +, up to four; 2026-12-08)
 - [x] Import bookmarks, history and sign-ins (cookies) from Chrome/Arc/Brave/Edge/Vivaldi, Firefox and Safari without exporting a file first (browser://import; 2026-12-08). Arc's spaces and pinned tabs aren't imported yet

@@ -1539,6 +1539,15 @@ address.addEventListener('blur', renderAddressView);
 
 // ---- downloads panel
 
+// "2.4 MB/s · 3 min left"
+function speedText(d) {
+  if (!d.speed) return '';
+  const rate = d.speed >= 1048576 ? `${(d.speed / 1048576).toFixed(1)} MB/s` : `${Math.max(1, Math.round(d.speed / 1024))} KB/s`;
+  const s = d.secondsLeft;
+  const left = s == null ? '' : s < 60 ? `${Math.max(1, s)} s left` : s < 3600 ? `${Math.round(s / 60)} min left` : `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min left`;
+  return [rate, left].filter(Boolean).join(' · ');
+}
+
 function sizeText(bytes) {
   if (!bytes) return '0 B';
   const units = ['B', 'KB', 'MB', 'GB'];
@@ -1565,7 +1574,7 @@ async function renderDownloadPanel() {
     };
     if (d.state === 'progressing') {
       const pct = d.total ? Math.floor((d.received / d.total) * 100) : null;
-      main.append(el('div', 'st', `${sizeText(d.received)}${d.total ? ` of ${sizeText(d.total)}` : ''}`));
+      main.append(el('div', 'st', [`${sizeText(d.received)}${d.total ? ` of ${sizeText(d.total)}` : ''}`, speedText(d)].filter(Boolean).join(' · ')));
       const bar = el('div', 'bar');
       const fill = document.createElement('span');
       fill.style.width = `${pct ?? 30}%`;

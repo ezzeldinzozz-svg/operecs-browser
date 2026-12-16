@@ -73,6 +73,24 @@
     </div>
   </section>
 
+  <section id="computer-volume" hidden>
+    <h2>Computer volume</h2>
+    <div class="volume" id="cv-slider">
+      <button id="cv-mute" class="round" aria-label="Mute the computer"><svg class="i"><use href="#i-low"/></svg></button>
+      <input id="cv" type="range" min="0" max="100" aria-label="Computer volume">
+      <svg class="i" aria-hidden="true"><use href="#i-high"/></svg>
+    </div>
+    <div class="steps" id="cv-steps">
+      <button class="pill" data-cv="mute">Mute</button>
+      <button class="pill" data-cv="-5">Quieter</button>
+      <button class="pill" data-cv="5">Louder</button>
+    </div>
+  </section>
+
+  <section>
+    <button id="open-pad" class="pill wide">Touchpad and keyboard</button>
+  </section>
+
   <section>
     <form id="send" autocomplete="off">
       <input id="link" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Open on the computer" placeholder="Link or search">
@@ -110,6 +128,26 @@
     <button id="power-go" value="go" class="solid wide"></button>
     <button value="close" class="wide">Close</button>
   </form>
+</dialog>
+<dialog id="pad" aria-labelledby="pad-title">
+  <h2 id="pad-title">Touchpad</h2>
+  <p class="hint">Move a finger to move the pointer on the page in front. Tap to click, tap with two fingers for the right-click menu, drag with two fingers to scroll.</p>
+  <div id="surface" role="application" aria-label="Touchpad"></div>
+  <div class="steps">
+    <button class="pill" data-click="left">Click</button>
+    <button class="pill" data-click="right">Right-click</button>
+  </div>
+  <input id="keys" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Type on the computer" aria-label="Type on the computer">
+  <div class="steps keyrow">
+    <button class="pill" data-key="Escape">Esc</button>
+    <button class="pill" data-key="Tab">Tab</button>
+    <button class="pill" data-key="Left" aria-label="Left">←</button>
+    <button class="pill" data-key="Up" aria-label="Up">↑</button>
+    <button class="pill" data-key="Down" aria-label="Down">↓</button>
+    <button class="pill" data-key="Right" aria-label="Right">→</button>
+    <button class="pill" data-key="Enter">Enter</button>
+  </div>
+  <button id="pad-close" class="solid wide">Done</button>
 </dialog>
 <p id="toast" role="alert" hidden></p>
 </body>

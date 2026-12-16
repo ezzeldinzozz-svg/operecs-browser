@@ -480,6 +480,8 @@ function defaultSettings() {
     hiddenElements: {}, // site -> [{ s: selector, p: path }] hidden by the user (lib/hide.js)
     tabPreview: true, // pointing at a tab shows a picture of it
     tabPreviewMemory: true, // …and how much memory it uses
+    youtubeAds: false, // also remove YouTube's in-video ads (YouTube then holds videos back)
+    oneSound: true, // a tab that starts playing sound pauses the others
     floatVideo: true, // leaving a tab with a playing video floats it above other windows
     stripTracking: true, // remove utm_ / fbclid / gclid… from addresses you open
     theme: 'system', // 'system' | 'light' | 'dark' (browser UI, internal pages, and sites that follow it)
@@ -1015,6 +1017,17 @@ async function inFrames(tab, code) {
     }
   }
   return 0;
+}
+
+// "One sound at a time": a tab that starts making sound pauses the others that are. Tabs in a call
+// (camera or microphone in use) are never paused, and private windows only pause each other.
+function oneSoundAtATime(tab) {
+  if (store.data.settings.oneSound === false || tab.wc.isAudioMuted()) return;
+  for (const other of allTabs()) {
+    if (other === tab || other.pending || other.w.private !== tab.w.private || other.wc.isDestroyed()) continue;
+    if (!other.wc.isCurrentlyAudible() || other.wc.isAudioMuted() || captureState(other)) continue;
+    if (other.media === 'playing') toggleMedia(other);
+  }
 }
 
 const onScreen = (tab) => tab.id === tab.w.activeId || tab.id === tab.w.splitId;
@@ -1784,7 +1797,10 @@ function openPage(tab) {
     sendTabs(tab.w);
   });
   wc.on('page-favicon-updated', (_e, favicons) => loadFavicon(tab, favicons));
-  wc.on('audio-state-changed', () => sendTabs(tab.w));
+  wc.on('audio-state-changed', ({ audible }) => {
+    if (audible) oneSoundAtATime(tab);
+    sendTabs(tab.w);
+  });
   wc.on('update-target-url', (_e, url) => {
     if (tab.id === tab.w.activeId || tab.id === tab.w.splitId) showStatus(tab.w, url);
   });
@@ -4815,6 +4831,7 @@ app.whenReady().then(() => {
     cacheFile: path.join(app.getPath('userData'), 'adblock-engine.bin'),
     shouldBlock,
     onBlocked,
+    youtubeAds: () => store.data.settings.youtubeAds === true,
     beforeRequest: (details) => {
       rememberMainFrameRequest(details);
       noteMixedContent(details);

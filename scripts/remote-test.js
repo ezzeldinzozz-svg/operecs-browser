@@ -45,6 +45,7 @@ const site = http.createServer((req, res) => {
   }
   if (req.url === '/art.png') return res.writeHead(200, { 'content-type': 'image/png' }).end(fs.readFileSync(path.join(ROOT, 'build', 'icon.png')));
   res.writeHead(200, { 'content-type': 'text/html' });
+  if (req.url === '/pad') return res.end(`<title>Pad</title><button id="b" style="position:fixed;left:0;right:0;top:0;height:45%" onclick="document.title='clicked'">Top half</button><input id="i" style="position:fixed;bottom:20px;left:20px">`);
   res.end(req.url === '/player' ? PLAYER : `<title>Other page</title><h1>Other</h1>`);
 });
 
@@ -169,6 +170,21 @@ const until = async (fn, ms = 10000) => {
     check('switch tabs', !!(await until(() => pc('return M.windows[0].activeId === __t.id'))));
     await phone("[...document.querySelectorAll('#tabs li')].find((l) => l.textContent.includes('Other page')).querySelector('.x').click(); return 1;");
     check('close a tab', !!(await until(() => pc("return !M.allTabs().some((t) => !t.wc.isDestroyed() && t.wc.getTitle() === 'Other page')"))));
+    console.log('Touchpad, keyboard, computer volume');
+    await pc(`const w = M.windows[0]; M.createTab(w, '${SITE}/pad'); M.showWindow(w); return 1;`);
+    await sleep(1500);
+    const onPad = (code) => pc(`const t = M.activeTab(M.windows[0]); return t.wc.executeJavaScript(${JSON.stringify('(() => { ' + '__CODE__' + ' })()')}.replace('__CODE__', ${JSON.stringify(code)}));`);
+    await phone("quiet('pointer', { dx: 0, dy: -200 }); return 1;");
+    await sleep(500);
+    await phone("cmd('click', { button: 'left' }); return 1;");
+    check('touchpad: moving and tapping clicks on the page in front', await until(async () => (await onPad('return document.title')) === 'clicked', 4000));
+    await onPad("document.getElementById('i').focus(); return 1");
+    await phone("quiet('type', { text: 'hello' }); quiet('key', { key: 'Backspace' }); return 1;");
+    check('keyboard: typing reaches the page', await until(async () => (await onPad("return document.getElementById('i').value")) === 'hell', 4000), await onPad("return document.getElementById('i').value"));
+    check('a key that isn’t on the list does nothing', (await pc("await req('./lib/remote-input').COMMANDS.key({ key: 'Meta' }); return 1;")) === 1);
+    const cv = await until(() => phone('return state && state.computer && JSON.stringify(state.computer)'), 8000);
+    check('the phone gets the computer’s volume', process.platform === 'linux' || /level|steps/.test(cv || ''), cv);
+
     await pc(`M.createWindow({ private: true, empty: true }); M.createTab(M.windows.find((w) => w.private), '${SITE}/secret'); return 1;`);
     await sleep(2500);
     check('private tabs are never shown', !(await phone("return JSON.stringify(state.tabs).includes('Other page')")));

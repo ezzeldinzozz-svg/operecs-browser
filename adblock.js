@@ -11,6 +11,8 @@ const fs = require('fs');
 const { ipcMain, net } = require('electron');
 const { ElectronBlocker, fromElectronDetails } = require('@ghostery/adblocker-electron');
 
+const { parse } = require('tldts-experimental');
+
 const PRELOAD_PATH = require.resolve('@ghostery/adblocker-electron-preload');
 const REFRESH_EVERY_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -52,16 +54,59 @@ function init(options) {
   cacheFile = options.cacheFile;
   hooks = options;
 
-  // Cosmetic filtering: the engine's preload asks which CSS/scriptlets to inject.
+  // Cosmetic filtering: the engine's preload asks which CSS to inject. Its scriptlets are not run
+  // from here: the library runs them after this round trip, once the page's own scripts are already
+  // running, which is too late. YouTube then notices the blocker and holds videos back for about
+  // 10 seconds (measured 2026-12-16). capture-preload.js runs them first instead (adblock:scripts).
   ipcMain.handle('@ghostery/adblocker/inject-cosmetic-filters', (event, url, msg) => {
     if (!engine || !hooks.shouldBlock(event.sender.id)) return undefined;
-    return engine.onInjectCosmeticFilters(event, url, msg);
+    const { hostname = '', domain = '' } = parse(url);
+    const first = msg === undefined;
+    const { active, styles } = engine.getCosmeticsFilters({
+      domain: domain || '',
+      hostname: hostname || '',
+      url,
+      classes: msg && msg.classes,
+      hrefs: msg && msg.hrefs,
+      ids: msg && msg.ids,
+      getBaseRules: first,
+      getInjectionRules: false,
+      getExtendedRules: false,
+      getRulesFromHostname: first,
+      getRulesFromDOM: !first,
+      callerContext: { frameId: event.frameId, processId: event.processId, lifecycle: msg && msg.lifecycle },
+    });
+    if (active !== false && styles.length > 0) event.sender.insertCSS(styles, { cssOrigin: 'user' });
+    return undefined;
+  });
+  // capture-preload.js, at the very start of every frame: the scriptlets for that frame's page.
+  // Not on YouTube unless the user asks (settings.youtubeAds): YouTube notices the scripts that
+  // remove its video ads and holds videos back 5–20 seconds (measured 2026-12-16).
+  ipcMain.on('adblock:scripts', (event) => {
+    const url = event.senderFrame ? event.senderFrame.url : '';
+    const youtube = /^https:\/\/([a-z0-9-]+\.)*youtube(-nocookie)?\.com\//i.test(url);
+    event.returnValue = engine && /^https?:/.test(url) && hooks.shouldBlock(event.sender.id) && !(youtube && !hooks.youtubeAds()) ? scriptsFor(url) : [];
   });
   ipcMain.handle('@ghostery/adblocker/is-mutation-observer-enabled', (event) =>
     engine && hooks.shouldBlock(event.sender.id) ? engine.config.enableMutationObserver : false,
   );
 
   return load();
+}
+
+function scriptsFor(url) {
+  const { hostname = '', domain = '' } = parse(url);
+  const { active, scripts } = engine.getCosmeticsFilters({
+    domain: domain || '',
+    hostname: hostname || '',
+    url,
+    getBaseRules: false,
+    getInjectionRules: true,
+    getExtendedRules: false,
+    getRulesFromHostname: true,
+    getRulesFromDOM: false,
+  });
+  return active === false ? [] : scripts;
 }
 
 function attach(ses) {

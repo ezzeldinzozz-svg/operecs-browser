@@ -10,12 +10,21 @@ function size(bytes) {
   return `${(bytes / 1024 ** i).toFixed(i ? 1 : 0)} ${units[i]}`;
 }
 
+// "2.4 MB/s · 3 min left"
+function speedText(d) {
+  if (!d.speed) return '';
+  const rate = d.speed >= 1048576 ? `${(d.speed / 1048576).toFixed(1)} MB/s` : `${Math.max(1, Math.round(d.speed / 1024))} KB/s`;
+  const s = d.secondsLeft;
+  const left = s == null ? '' : s < 60 ? `${Math.max(1, s)} s left` : s < 3600 ? `${Math.round(s / 60)} min left` : `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min left`;
+  return [rate, left].filter(Boolean).join(' · ');
+}
+
 function status(d) {
   switch (d.state) {
     case 'progressing': {
       const of = d.total ? ` of ${size(d.total)}` : '';
       const pct = d.total ? ` · ${Math.floor((d.received / d.total) * 100)}%` : '';
-      return `${d.paused ? 'Paused · ' : ''}${size(d.received)}${of}${pct}`;
+      return [`${d.paused ? 'Paused · ' : ''}${size(d.received)}${of}${pct}`, speedText(d)].filter(Boolean).join(' · ');
     }
     case 'completed':
       return `Completed · ${size(d.received)}`;
@@ -49,7 +58,7 @@ async function refresh() {
   const items = all.filter((d) => words.every((w) => `${d.filename} ${d.url}`.toLowerCase().includes(w)));
   document.getElementById('bar').hidden = !all.length;
   // only progress changed: update the text in place, so buttons keep their place and focus
-  const snapshot = JSON.stringify([words, items.map(({ received, total, ...d }) => ({ ...d, url: d.url }))]);
+  const snapshot = JSON.stringify([words, items.map(({ received, total, speed, secondsLeft, ...d }) => ({ ...d, url: d.url }))]);
   if (snapshot === last) {
     for (const d of items) {
       const u = list.querySelector(`[data-id="${CSS.escape(String(d.id))}"] .u`);

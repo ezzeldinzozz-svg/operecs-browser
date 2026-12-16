@@ -118,3 +118,15 @@ html, body { overflow-x: clip; max-width: 100%; }
 #app { grid-template-columns: minmax(0, 1fr); }
 #app > *, #tabs li, #tabs .go, .now { min-width: 0; }
 .now h1 { overflow-wrap: anywhere; }
+
+/* computer volume, touchpad and keyboard */
+.pill { height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); }
+.pill.wide { width: 100%; }
+.steps { display: flex; flex-wrap: wrap; gap: 8px; }
+.steps .pill { flex: 1 1 0; min-width: 0; padding: 0 10px; }
+#pad { display: grid; gap: 14px; max-height: 100dvh; overflow: auto; }
+#pad:not([open]) { display: none; }
+#pad .hint { color: var(--ink-2); font-size: 14px; }
+#surface { height: 42dvh; min-height: 220px; border-radius: 22px; border: 1px solid var(--line); background: var(--surface); touch-action: none; -webkit-user-select: none; user-select: none; }
+#keys { width: 100%; height: 46px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--ink); font: inherit; outline: 0; }
+.keyrow .pill { flex: 1 1 13%; }

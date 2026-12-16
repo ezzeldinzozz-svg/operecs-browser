@@ -124,6 +124,10 @@ solid, safe, daily-usable basic browser. Repo: https://github.com/ezzeldinzozz-s
 - Site settings (`lib/sitesettings.js`): Settings → Sites & Permissions lists every site Operecs knows (cookies, permissions, zoom, ad-block exceptions, hidden parts, grouped by `siteKey`); `#site=<site>` opens one: permissions per origin, Clear data (cookies, storage and `clearData` cache), Reset site. The lock panel's Site settings button goes there
 - Tab previews: `tab:preview` returns `image`, `url`, `sleeping`, `memoryMB` (the toolbar read `image` while it sent `preview`, so no picture ever showed); `tabPreview` / `tabPreviewMemory` settings
 - Settings texts were shortened 2026-12-14; keep new ones to a short name plus a few words in brackets (they become the second line). Once on this Mac `browsing-test.js` stopped with "Object has been destroyed" (not reproduced in 3 later runs)
+- Ad blocker scriptlets (adblock.js, capture-preload.js): the library ran them from the main process after the page's own scripts had started, each in the same scope, so most failed ("JSONPath has already been declared"). Now capture-preload.js gets them synchronously (`adblock:scripts`) and runs each in its own block before the page; the library's handler only inserts the CSS. On YouTube they're skipped unless `settings.youtubeAds`: YouTube detects them and holds videos back 5–20 s (measured: under 2 s without). A test that walks real YouTube: `/private` scratch only, not in the repo (network-dependent)
+- Downloads: speed and time left are computed in lib/downloads.js (`speeds`, in memory) and added by `visibleDownloads`; the Dock/taskbar progress is `setProgressBar` in `notifyDownloads`
+- One sound at a time: `oneSoundAtATime` on `audio-state-changed` (main.js), skips tabs using the camera or microphone; `settings.oneSound`
+- Phone remote touchpad/keyboard and computer volume: lib/remote-input.js (pointer drawn by capture-preload.js `remote:pointer`; volume by osascript on the Mac, volume keys on Windows), phone UI in website/remote.*
 - Workspaces have no button (the owner removed it): two-finger swipe on `#tabstrip` (`stepWorkspace`), the tab strip's right-click menu, and two unassigned shortcuts; `#spacepill` shows the name for a moment
 - Languages: `applyLanguages()` sets Accept-Language (via `setUserAgent`) and spellcheck per session
 - Popups: `window.open` with size features (`disposition: 'new-window'`) becomes a real popup BrowserWindow (keeps `window.opener` for sign-in flows; title shows the site; its links open as tabs); everything else opens as a tab
@@ -165,7 +169,6 @@ solid, safe, daily-usable basic browser. Repo: https://github.com/ezzeldinzozz-s
 - macOS packaging (ad-hoc signed DMG) and a free self-updater using our own Ed25519 key + GitHub Releases (tested end to end: 0.1.9 → 0.2.0). Visible status: a toolbar pill shows "Updating… N%" while downloading and "Restart to update" when ready; Settings → About Browser shows the version, last check and a Check for updates button
 
 **Known issues**
-- YouTube: the sidebar, the video or a Short is sometimes invisible until a refresh (owner, 2026-12-15; not investigated, details at the top of `FEATURES.md`)
 - Restored tabs may show pages from cache (same as Chrome), including pages that needed a sign-in
 - Google sign-in may block Electron despite the Chrome user agent
 - DRM: Widevine works (castlabs Electron), but Netflix-class services also need the VMP signature (see Roadmap → DRM)

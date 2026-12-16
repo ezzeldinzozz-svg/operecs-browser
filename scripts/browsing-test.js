@@ -40,6 +40,17 @@ const VIDEO = `<!doctype html><title>Video</title><style>body{margin:0}</style><
 </script>`;
 const site = http.createServer((req, res) => {
   referrers[`${req.headers.host}${req.url}`] = req.headers.referer || '';
+  if (req.url === '/slow.bin') {
+    // 2 MB, a little at a time, so the download is running long enough to have a speed
+    res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-disposition': 'attachment; filename="slow.bin"', 'content-length': 2 * 1048576 });
+    let sent = 0;
+    const t = setInterval(() => {
+      if (res.destroyed || sent >= 2 * 1048576) return clearInterval(t), res.end();
+      res.write(Buffer.alloc(65536));
+      sent += 65536;
+    }, 100);
+    return;
+  }
   res.writeHead(200, { 'content-type': 'text/html' });
   res.end(req.url === '/video' ? VIDEO : page(req.url));
 });
@@ -271,6 +282,26 @@ const shot = async (name, match) => {
     await inPage('browser://settings', "window.confirm = () => true; document.getElementById('sd-reset').click(); return 1");
     await sleep(1200);
     check('Reset site forgets them', (await main("return JSON.stringify([M.store.data.permissions['https://e.localhost:" + PORT + "'] || null, M.store.data.zoom['e.localhost'] || null])")) === '[null,null]');
+
+    console.log('One sound at a time');
+    const v1 = await open(at('one', '/video'));
+    const v2 = await open(at('two', '/video'));
+    for (const host of ['one', 'two']) await until(() => inPage(at(host), "return document.title === 'Ready'"), 12000);
+    await inPage(at('one'), "document.getElementById('v').volume = 1; await document.getElementById('v').play(); return 1");
+    await until(() => main(`return M.getTab(w, ${v1}).wc.isCurrentlyAudible()`), 6000);
+    await inPage(at('two'), "document.getElementById('v').volume = 1; await document.getElementById('v').play(); return 1");
+    const paused = await until(() => inPage(at('one'), "return document.getElementById('v').paused"), 6000);
+    check('a second tab starting to play pauses the first', paused === true);
+    check('…and keeps playing itself', (await inPage(at('two'), "return !document.getElementById('v').paused")) === true);
+    await inPage(at('two'), "document.getElementById('v').pause(); return 1");
+    await main(`M.closeTab(w, ${v1}); M.closeTab(w, ${v2}); return 1`);
+
+    console.log('Downloads');
+    await main(`M.activeTab(w).wc.downloadURL('${at('d', '/slow.bin')}'); return 1`);
+    const dl = await until(() => main("const d = M.visibleDownloads(w).find((x) => x.filename === 'slow.bin' && x.speed); return d ? JSON.stringify({ speed: d.speed, left: d.secondsLeft }) : ''"), 8000);
+    check('a running download has a speed and time left', /"speed":\d+,"left":\d+/.test(dl || ''), dl);
+    check('the speed isn’t saved with the download list', (await main("return JSON.stringify(M.store.data.downloads)")).includes('speed') === false);
+    await main("for (const [, item] of M.liveDownloads) item.cancel(); return 1");
 
     console.log('Translate');
     // Google is replaced by a stand-in: no page text leaves the computer

@@ -1,6 +1,11 @@
 {
   "_comment": "Shown on browser://whatsnew after an update. Add user-visible changes to \"next\" as they land; `npm run release` renames \"next\" to the version it releases (and refuses to release without notes).",
   "next": [
+    "Fixed: YouTube's sidebar, videos and Shorts sometimes stayed empty until a refresh. Videos now start right away; YouTube's own in-video ads show, unless you turn on \"Block ads in YouTube videos\" (Settings, Privacy), which makes YouTube hold some videos back",
+    "Ad blocking works better on many sites: its page scripts now run before the site's own, and no longer fail when several share a name",
+    "Downloads show their speed and time left",
+    "One sound at a time: a tab that starts playing pauses the others (calls never pause). Settings, System",
+    "Phone remote: a touchpad and keyboard for the page in front, and the computer's own volume",
     "The lock icon panel keeps Site settings next to Clear cookies and site data",
     "Built-in pages line up: History, Bookmarks, Downloads, the Task Manager and Extensions share one width, and pinned shortcuts on the new tab page show their dot on the icon"
   ],

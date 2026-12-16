@@ -194,6 +194,100 @@ const cmd = (c, args = {}) => {
   });
 };
 
+// Sent without a toast when one is lost: the touchpad sends many small ones.
+const quiet = (c, args = {}) => {
+  if (!state) return;
+  seq = Math.max(seq + 1, Date.now());
+  link.send({ t: 'cmd', session: state.session, seq, c, ...args });
+};
+
+// ---- the computer's own volume
+$('cv').addEventListener('input', () => {
+  held = 'cv';
+  slide($('cv'), $('cv').value);
+});
+$('cv').addEventListener('change', () => {
+  held = '';
+  cmd('computer-volume', { to: $('cv').value / 100 });
+});
+$('cv-mute').addEventListener('click', () => cmd('computer-volume', { mute: true }));
+for (const b of document.querySelectorAll('[data-cv]')) {
+  b.addEventListener('click', () => cmd('computer-volume', b.dataset.cv === 'mute' ? { mute: true } : { step: Number(b.dataset.cv) }));
+}
+function drawComputerVolume() {
+  const v = state && state.computer;
+  $('computer-volume').hidden = !v;
+  if (!v) return;
+  $('cv-slider').hidden = !!v.steps;
+  $('cv-steps').hidden = !v.steps;
+  if (!v.steps && held !== 'cv') slide($('cv'), v.muted ? 0 : Math.round(v.level * 100));
+}
+
+// ---- touchpad and keyboard
+$('open-pad').addEventListener('click', () => $('pad').showModal());
+$('pad-close').addEventListener('click', () => $('pad').close());
+for (const b of document.querySelectorAll('[data-click]')) b.addEventListener('click', () => cmd('click', { button: b.dataset.click }));
+for (const b of document.querySelectorAll('[data-key]')) b.addEventListener('click', () => cmd('key', { key: b.dataset.key }));
+$('keys').addEventListener('beforeinput', (e) => {
+  if (e.inputType === 'insertText' || e.inputType === 'insertReplacementText' || e.inputType === 'insertFromPaste') quiet('type', { text: e.data || (e.dataTransfer && e.dataTransfer.getData('text')) || '' });
+  else if (e.inputType === 'deleteContentBackward') quiet('key', { key: 'Backspace' });
+  else if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') quiet('key', { key: 'Enter' });
+  else return;
+  e.preventDefault();
+});
+$('keys').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    quiet('key', { key: 'Enter' });
+  }
+});
+
+{
+  const touches = new Map(); // pointerId -> { x, y }
+  let start = null; // { at, fingers, moved }
+  let move = { dx: 0, dy: 0, scroll: false };
+  let timer = null;
+  const flush = () => {
+    timer = null;
+    if (!move.dx && !move.dy) return;
+    quiet(move.scroll ? 'scroll' : 'pointer', { dx: Math.round(move.dx), dy: Math.round(move.dy) });
+    move = { dx: 0, dy: 0, scroll: move.scroll };
+  };
+  const surface = $('surface');
+  surface.addEventListener('pointerdown', (e) => {
+    surface.setPointerCapture(e.pointerId);
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size === 1) start = { at: Date.now(), fingers: 1, moved: 0 };
+    else if (start) start.fingers = Math.max(start.fingers, touches.size);
+  });
+  surface.addEventListener('pointermove', (e) => {
+    const t = touches.get(e.pointerId);
+    if (!t) return;
+    const dx = e.clientX - t.x;
+    const dy = e.clientY - t.y;
+    t.x = e.clientX;
+    t.y = e.clientY;
+    if (start) start.moved += Math.abs(dx) + Math.abs(dy);
+    const scroll = touches.size > 1;
+    if (scroll !== move.scroll) flush();
+    move.scroll = scroll;
+    // two fingers move together: count one; faster swipes go further
+    if (scroll && e.pointerId !== touches.keys().next().value) return;
+    const speed = scroll ? 2.5 : 1.6 + Math.min(2, Math.hypot(dx, dy) / 12);
+    move.dx += dx * speed;
+    move.dy += dy * speed;
+    timer ||= setTimeout(flush, 80);
+  });
+  const end = (e) => {
+    if (!touches.delete(e.pointerId) || touches.size || !start) return;
+    if (start.moved < 10 && Date.now() - start.at < 300) cmd('click', { button: start.fingers > 1 ? 'right' : 'left' });
+    start = null;
+    flush();
+  };
+  surface.addEventListener('pointerup', end);
+  surface.addEventListener('pointercancel', end);
+}
+
 let toastTimer = 0;
 function toast(text) {
   $('toast').textContent = text;
@@ -243,6 +337,7 @@ const position = () => {
 };
 
 function draw() {
+  drawComputerVolume();
   const live = !!(link.online && link.pc && state);
   $('app').classList.toggle('live', live);
   $('state').textContent = live ? 'Connected' : !link.online ? 'Connecting…' : link.pc ? 'Connecting…' : 'Computer is off, asleep or Operecs is closed';
