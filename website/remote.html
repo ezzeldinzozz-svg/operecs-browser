@@ -131,7 +131,11 @@
 </dialog>
 <dialog id="pad" aria-labelledby="pad-title">
   <h2 id="pad-title">Touchpad</h2>
-  <p class="hint">Move a finger to move the pointer on the page in front. Tap to click, tap with two fingers for the right-click menu, drag with two fingers to scroll.</p>
+  <p class="hint">Move a finger to move the pointer. Tap to click, tap with two fingers for the right-click menu, drag with two fingers to scroll.</p>
+  <div class="steps" id="reach" role="radiogroup" aria-label="What the touchpad controls" hidden>
+    <button class="pill" role="radio" aria-checked="true" data-reach="page">This page</button>
+    <button class="pill" role="radio" aria-checked="false" data-reach="computer">Whole computer</button>
+  </div>
   <div id="surface" role="application" aria-label="Touchpad"></div>
   <div class="steps">
     <button class="pill" data-click="left">Click</button>

@@ -215,6 +215,7 @@ for (const b of document.querySelectorAll('[data-cv]')) {
   b.addEventListener('click', () => cmd('computer-volume', b.dataset.cv === 'mute' ? { mute: true } : { step: Number(b.dataset.cv) }));
 }
 function drawComputerVolume() {
+  $('reach').hidden = !(state && state.pointer);
   const v = state && state.computer;
   $('computer-volume').hidden = !v;
   if (!v) return;
@@ -224,21 +225,30 @@ function drawComputerVolume() {
 }
 
 // ---- touchpad and keyboard
+// "Whole computer" shows only when it's turned on in the computer's Settings
+let whole = false;
+for (const b of document.querySelectorAll('[data-reach]')) {
+  b.addEventListener('click', () => {
+    whole = b.dataset.reach === 'computer';
+    for (const x of document.querySelectorAll('[data-reach]')) x.setAttribute('aria-checked', String(x === b));
+  });
+}
+const reach = () => (whole && state && state.pointer ? { whole: true } : {});
 $('open-pad').addEventListener('click', () => $('pad').showModal());
 $('pad-close').addEventListener('click', () => $('pad').close());
-for (const b of document.querySelectorAll('[data-click]')) b.addEventListener('click', () => cmd('click', { button: b.dataset.click }));
-for (const b of document.querySelectorAll('[data-key]')) b.addEventListener('click', () => cmd('key', { key: b.dataset.key }));
+for (const b of document.querySelectorAll('[data-click]')) b.addEventListener('click', () => cmd('click', { button: b.dataset.click, ...reach() }));
+for (const b of document.querySelectorAll('[data-key]')) b.addEventListener('click', () => cmd('key', { key: b.dataset.key, ...reach() }));
 $('keys').addEventListener('beforeinput', (e) => {
-  if (e.inputType === 'insertText' || e.inputType === 'insertReplacementText' || e.inputType === 'insertFromPaste') quiet('type', { text: e.data || (e.dataTransfer && e.dataTransfer.getData('text')) || '' });
-  else if (e.inputType === 'deleteContentBackward') quiet('key', { key: 'Backspace' });
-  else if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') quiet('key', { key: 'Enter' });
+  if (e.inputType === 'insertText' || e.inputType === 'insertReplacementText' || e.inputType === 'insertFromPaste') quiet('type', { text: e.data || (e.dataTransfer && e.dataTransfer.getData('text')) || '', ...reach() });
+  else if (e.inputType === 'deleteContentBackward') quiet('key', { key: 'Backspace', ...reach() });
+  else if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') quiet('key', { key: 'Enter', ...reach() });
   else return;
   e.preventDefault();
 });
 $('keys').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') {
     e.preventDefault();
-    quiet('key', { key: 'Enter' });
+    quiet('key', { key: 'Enter', ...reach() });
   }
 });
 
@@ -250,7 +260,7 @@ $('keys').addEventListener('keydown', (e) => {
   const flush = () => {
     timer = null;
     if (!move.dx && !move.dy) return;
-    quiet(move.scroll ? 'scroll' : 'pointer', { dx: Math.round(move.dx), dy: Math.round(move.dy) });
+    quiet(move.scroll ? 'scroll' : 'pointer', { dx: Math.round(move.dx), dy: Math.round(move.dy), ...reach() });
     move = { dx: 0, dy: 0, scroll: move.scroll };
   };
   const surface = $('surface');
@@ -280,7 +290,7 @@ $('keys').addEventListener('keydown', (e) => {
   });
   const end = (e) => {
     if (!touches.delete(e.pointerId) || touches.size || !start) return;
-    if (start.moved < 10 && Date.now() - start.at < 300) cmd('click', { button: start.fingers > 1 ? 'right' : 'left' });
+    if (start.moved < 10 && Date.now() - start.at < 300) cmd('click', { button: start.fingers > 1 ? 'right' : 'left', ...reach() });
     start = null;
     flush();
   };

@@ -605,6 +605,7 @@ function render(state) {
   $('downloads').hidden = tb.downloads === false;
   $('profile').hidden = tb.profile === false;
   $('settings-btn').hidden = tb.settings === false;
+  $('markup').hidden = !state.pdf;
   // the order chosen in Settings (buttons not in the list keep their place after the others)
   const order = (state.uiPrefs && state.uiPrefs.toolbarOrder) || [];
   for (const [id, el] of Object.entries(TOOLBAR_ELEMENTS)) {
@@ -800,6 +801,7 @@ api.onWorkspaceShown(({ name, index, count }) => {
   pillTimer = setTimeout(() => pill.classList.remove('on'), 1300);
 });
 
+$('markup').addEventListener('click', () => api.markUpPdf());
 $('newtab').addEventListener('click', () => api.newTab());
 $('back').addEventListener('click', () => api.back());
 $('forward').addEventListener('click', () => api.forward());

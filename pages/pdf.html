@@ -1,0 +1,41 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Mark up PDF</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' blob: data:; img-src blob: data:">
+  <link rel="stylesheet" href="page.css">
+  <link rel="stylesheet" href="pdf.css">
+</head>
+<body class="pdf">
+  <header id="tools" role="toolbar" aria-label="PDF tools">
+    <div class="group" role="radiogroup" aria-label="Tool">
+      <button data-tool="select" aria-pressed="true" title="Select and move (V)">Select</button>
+      <button data-tool="highlight" aria-pressed="false" title="Highlight (H)">Highlight</button>
+      <button data-tool="draw" aria-pressed="false" title="Draw (D)">Draw</button>
+      <button data-tool="text" aria-pressed="false" title="Type text (T)">Type</button>
+      <button data-tool="sign" aria-pressed="false" title="Sign (S)">Sign</button>
+    </div>
+    <div class="group" id="colors" role="radiogroup" aria-label="Color"></div>
+    <label class="group">Size <input id="size" type="range" min="1" max="5" value="2"></label>
+    <div class="group">
+      <button id="undo" title="Undo" disabled>Undo</button>
+      <button id="remove" title="Delete the selected mark" disabled>Delete</button>
+    </div>
+    <div class="group">
+      <button id="out" aria-label="Zoom out">−</button><span id="zoom">100%</span><button id="in" aria-label="Zoom in">+</button>
+    </div>
+    <span id="place"></span>
+    <button id="save" class="primary" disabled>Save a copy…</button>
+  </header>
+  <p id="message" role="status">Opening…</p>
+  <main id="pages"></main>
+  <dialog id="pad" aria-labelledby="pad-title">
+    <h2 id="pad-title">Draw your signature</h2>
+    <canvas id="ink" width="960" height="320"></canvas>
+    <p class="hint">Use the trackpad or mouse. It's kept only until you close this page.</p>
+    <div class="row-actions"><button id="pad-clear">Clear</button><button id="pad-cancel">Cancel</button><button id="pad-use" class="primary">Use signature</button></div>
+  </dialog>
+  <script type="module" src="vendor/pdf-editor.js"></script>
+</body>
+</html>

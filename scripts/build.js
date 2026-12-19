@@ -19,6 +19,33 @@ esbuild.buildSync({
 });
 console.log('built gen/preload.js');
 
+// pages/vendor: the PDF editor (pages/pdf-editor.src.js with pdf.js and pdf-lib in it), pdf.js's
+// worker, and the fonts and decoders pdf.js reads
+{
+  const fs = require('fs');
+  const root = path.join(__dirname, '..');
+  const vendor = path.join(root, 'pages', 'vendor');
+  const pdfjs = path.join(root, 'node_modules', 'pdfjs-dist');
+  fs.mkdirSync(vendor, { recursive: true });
+  esbuild.buildSync({
+    entryPoints: { 'pdf-editor': path.join(root, 'pages', 'pdf-editor.src.js'), 'pdf.worker': path.join(pdfjs, 'build', 'pdf.worker.mjs') },
+    outdir: vendor,
+    bundle: true,
+    minify: true,
+    platform: 'browser',
+    format: 'esm',
+    target: 'chrome140',
+    logLevel: 'error',
+  });
+  for (const dir of ['cmaps', 'standard_fonts', 'wasm']) fs.cpSync(path.join(pdfjs, dir), path.join(vendor, dir), { recursive: true });
+  console.log('built pages/vendor (PDF tools)');
+  // the phone remote's pointer helper, for both kinds of Mac (lib/pointer.js)
+  if (process.platform === 'darwin') {
+    require('child_process').execFileSync('/usr/bin/xcrun', ['clang', '-O2', '-arch', 'arm64', '-arch', 'x86_64', '-mmacosx-version-min=12.0', '-framework', 'ApplicationServices', '-o', path.join(root, 'gen', 'operecs-input'), path.join(root, 'native', 'operecs-input.c')], { stdio: 'inherit' });
+    console.log('built gen/operecs-input');
+  }
+}
+
 // gen/licenses.json: name, version, license and license text of every production dependency,
 // shown at browser://licenses (required for redistribution, e.g. GPL and MIT notices).
 const fs = require('fs');
@@ -56,6 +83,8 @@ const visit = (deps) => {
   }
 };
 visit(tree.dependencies);
+// bundled into pages/vendor, so they ship without being production dependencies
+for (const name of ['pdfjs-dist', 'pdf-lib']) visit({ [name]: { version: JSON.parse(fs.readFileSync(path.join(root, 'node_modules', name, 'package.json'), 'utf8')).version } });
 const list = [...seen.values()].sort((a, b) => a.name.localeCompare(b.name));
 fs.writeFileSync(path.join(root, 'gen', 'licenses.json'), JSON.stringify(list));
 console.log(`built gen/licenses.json (${list.length} packages)`);

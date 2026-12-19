@@ -1821,6 +1821,11 @@ async function loadRemote() {
   $('remote-on').checked = st.on;
   $('remote-power').checked = !!s.remotePower;
   $('remote-power').disabled = !st.on;
+  const pt = await browserAPI.remotePointer();
+  $('remote-pointer-row').hidden = !pt.supported;
+  $('remote-pointer').checked = pt.on;
+  $('remote-pointer').disabled = !st.on;
+  $('remote-pointer-permission').hidden = !pt.on || pt.trusted;
   $('remote-details').hidden = !st.on;
   const showing = !!(st.pairing && remoteLink);
   if (!showing) remoteLink = '';
@@ -1865,6 +1870,12 @@ for (const [id, key] of [['remote-on', 'remoteControl'], ['remote-power', 'remot
     loadRemote();
   });
 }
+document.getElementById('remote-pointer').addEventListener('change', async (e) => {
+  await browserAPI.setRemotePointer(e.target.checked);
+  loadRemote();
+});
+document.getElementById('remote-pointer-open').addEventListener('click', () => browserAPI.remotePointerPermission());
+window.addEventListener('focus', () => !document.getElementById('remote-pointer-permission').hidden && loadRemote()); // back from System Settings
 document.getElementById('remote-pair').addEventListener('click', async () => {
   const r = await browserAPI.remotePair();
   const error = document.getElementById('remote-error');

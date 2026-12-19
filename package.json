@@ -18,7 +18,9 @@
     "@electron/fuses": "2.1.3",
     "electron": "github:castlabs/electron-releases#v44.11.6+wvcus",
     "electron-builder": "26.15.3",
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "6.5.438"
   },
   "author": "ezzeddinmagdy",
   "build": {
@@ -78,7 +80,13 @@
         "NSLocationWhenInUseUsageDescription": "Websites you allow can see your location.",
         "NSBluetoothAlwaysUsageDescription": "Websites you allow can connect to Bluetooth devices."
       },
-      "hardenedRuntime": false
+      "hardenedRuntime": false,
+      "extraResources": [
+        {
+          "from": "gen/operecs-input",
+          "to": "operecs-input"
+        }
+      ]
     },
     "dmg": {
       "title": "Operecs ${version}"

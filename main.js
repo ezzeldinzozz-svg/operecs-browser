@@ -61,6 +61,8 @@ const notifications = require('./lib/notifications');
 const memory = require('./lib/memory');
 const hide = require('./lib/hide');
 const protection = require('./lib/protection');
+const pdf = require('./lib/pdf');
+const pointer = require('./lib/pointer');
 const { importSources, importBookmarks, importHistory } = require('./lib/importer');
 const i18n = require('./i18n');
 const historyDb = require('./history-db');
@@ -93,6 +95,7 @@ Object.defineProperties(M, {
   siteName: { get: () => siteName },
   popupOpeners: { get: () => popupOpeners },
   tabHistory: { get: () => tabHistory },
+  cleanUrl: { get: () => cleanUrl },
   siteKey: { get: () => siteKey },
   openPage: { get: () => openPage },
   captureState: { get: () => captureState },
@@ -302,7 +305,7 @@ const PRELOAD = path.join(__dirname, 'gen', 'preload.js'); // bundled from prelo
 // The browser's own pages live at browser://<name>/ and are served from pages/<name>.html.
 // The toolbar is browser://ui/. Only these origins may call the privileged IPC API.
 const SCHEME = 'browser';
-const INTERNAL = new Set(['newtab', 'history', 'bookmarks', 'downloads', 'settings', 'error', 'welcome', 'privacy', 'extensions', 'shortcuts', 'licenses', 'tasks', 'reader', 'whatsnew', 'import']);
+const INTERNAL = new Set(['newtab', 'history', 'bookmarks', 'downloads', 'settings', 'error', 'welcome', 'privacy', 'extensions', 'shortcuts', 'licenses', 'tasks', 'reader', 'whatsnew', 'import', 'pdf', 'notes']);
 const UI_URL = `${SCHEME}://ui/`;
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -311,6 +314,11 @@ const MIME = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.woff2': 'font/woff2',
+  // read by the PDF tools (pages/vendor)
+  '.wasm': 'application/wasm',
+  '.bcmap': 'application/octet-stream',
+  '.pfb': 'application/octet-stream',
+  '.ttf': 'font/ttf',
 };
 const FAVICON_MAX_BYTES = 256 * 1024;
 const SESSION_ENTRY_LIMIT = 50; // back/forward entries kept per tab
@@ -406,6 +414,7 @@ function applySettingEffects(key, value) {
   if (key === 'remoteControl') remote.apply();
   if (key === 'runInBackground' || key === 'startAtLogin') webapps.applyBackground();
   if (key === 'remotePower' && !value) remote.cancelPower();
+  if (key === 'remotePointer' && !value) pointer.stop();
   if (['toolbarOrder', 'compactMode', 'compactToolbar', 'verticalTabs', 'verticalTabsCollapsed', 'verticalTabsExpandOnHover', 'verticalNewTabUnderTabs', 'showBookmarksBar', 'bookmarksBarHover'].includes(key)) {
     windows.forEach((w) => {
       layout(w);
@@ -437,6 +446,7 @@ function defaultSettings() {
     remoteControl: false, // phones added in Settings → Phone remote may control media and tabs (lib/remote.js)
     runInBackground: false, // Windows: stay (in the tray) when the last window closes
     startAtLogin: false, // start with the computer, hidden
+    remotePointer: false, // …and move the pointer and type in any app (lib/pointer.js)
     remotePower: false, // …and turn this computer off (lib/power.js)
     agentReadTabs: false, // …and read (not change) the user's own open tabs
     startup: null, // 'continue' | 'newtab' | 'pages' (null: derived from restoreSession)
@@ -775,6 +785,10 @@ const TEST_BACKGROUND = process.env.OPERECS_TEST_BACKGROUND === '1' && isMac;
 if (TEST_BACKGROUND) {
   // nothing may bring Operecs forward: no activation, no focusing windows
   app.setActivationPolicy('prohibited');
+  // macOS stops painting windows behind others; tests need theirs painted
+  app.commandLine.appendSwitch('disable-features', 'MacWebContentsOcclusion');
+  app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
+  app.commandLine.appendSwitch('disable-renderer-backgrounding');
   app.focus = () => {};
   BaseWindow.prototype.focus = function () {};
   BaseWindow.prototype.show = function () {
@@ -942,6 +956,7 @@ function sendTabs(w) {
     }),
     media: mediaTabs(w),
     notifications: w.private ? null : { count: notifications.count(), unread: notifications.unread().length },
+    pdf: !!(current && current.pdf),
     quietAsk: (current && current.quietAsk && siteOf(current.quietAsk)) || '',
     hiddenActions: store.data.settings.hiddenActions || [],
     profile: (() => {
@@ -1887,6 +1902,7 @@ function openPage(tab) {
   wc.on('did-stop-loading', () => {
     sendTabs(tab.w);
     checkReaderable(tab);
+    pdf.check(tab);
     setTimeout(() => captureTabPreview(tab), 350);
   });
   wc.on('did-start-navigation', (details) => {
@@ -1895,6 +1911,7 @@ function openPage(tab) {
       tab.blockedHosts.clear();
       tab.readerable = false;
       tab.mixedContent = false;
+      tab.pdf = false;
       tab.quietAsk = null;
       if (tab.media) setMediaState(tab, null);
       tab.floating = '';
@@ -2334,7 +2351,7 @@ function closeTab(w, id) {
   if (!tab || tab.closing) return;
   if (w.app && liveWindow(w)) return w.win.close(); // which hides it when it keeps running
   const history = tabHistory(tab); // read now; the page's history is gone after it closes
-  const page = !tab.pending && !tab.wc.isDestroyed() && !tab.wc.isCrashed() && isWeb(tab.wc.getURL());
+  const page = !tab.pending && !tab.wc.isDestroyed() && !tab.wc.isCrashed() && canWarn(tab.wc.getURL());
   if (!page) return finishCloseTab(tab, history);
   tab.closing = true;
   tab.closingHistory = history; // openPage's 'destroyed' listener finishes the job
@@ -2719,10 +2736,11 @@ const showWorkspaceMenu = (w) => Menu.buildFromTemplate(workspaceMenuItems(w)).p
 
 // Tabs whose page would warn about unsaved changes (capture-preload.js answers for each frame).
 const UNLOAD_CHECK = `(() => { const f = window[Symbol.for('operecs.wouldWarnOnUnload')]; return typeof f === 'function' ? f() === true : false; })()`;
+const canWarn = (url) => isWeb(url) || internalName(url) === 'pdf'; // pages that may hold unsaved work
 async function unsavedTabs(tabs) {
   const results = await Promise.all(
     tabs
-      .filter((t) => !t.pending && !t.wc.isDestroyed() && isWeb(t.wc.getURL()))
+      .filter((t) => !t.pending && !t.wc.isDestroyed() && canWarn(t.wc.getURL()))
       .map(async (t) => {
         for (const frame of t.wc.mainFrame.framesInSubtree) {
           try {
@@ -4795,7 +4813,7 @@ if (crashReportsOn) {
 
 // Every renderer is sandboxed, including any created by Electron internals.
 app.enableSandbox();
-protocol.registerSchemesAsPrivileged([{ scheme: SCHEME, privileges: { standard: true, secure: true } }]);
+protocol.registerSchemesAsPrivileged([{ scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
 // One running copy: opening the app again focuses an existing window.
 const isPrimaryInstance = app.requestSingleInstanceLock();

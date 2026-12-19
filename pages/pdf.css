@@ -1,0 +1,32 @@
+/* browser://pdf: marking up a PDF (pages/pdf-editor.src.js) */
+body.pdf { margin: 0; }
+#tools {
+  position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 16px;
+  background: var(--bg); border-bottom: 1px solid var(--border); font-size: 13px;
+}
+#tools .group { display: flex; align-items: center; gap: 4px; }
+#tools button { height: 32px; margin: 0; padding: 0 12px; }
+#tools [data-tool][aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-text); }
+#tools input[type=range] { width: 80px; margin: 0; accent-color: var(--accent); }
+#tools #save { margin-left: auto; }
+#zoom { min-width: 44px; text-align: center; }
+#place { color: var(--quiet); }
+.swatch { width: 24px; padding: 0 !important; height: 24px !important; border-radius: 50%; border: 2px solid var(--bg); box-shadow: 0 0 0 1px var(--border-strong); }
+.swatch[aria-checked=true] { box-shadow: 0 0 0 2px var(--fg); }
+#message { max-width: 520px; margin: 18vh auto; text-align: center; color: var(--dim); }
+#message[hidden] { display: none; }
+body.pdf main { max-width: none; padding: 20px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.sheet { position: relative; flex: none; background: #fff; box-shadow: 0 4px 24px rgba(0, 0, 0, .35); }
+.sheet canvas, .sheet svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sheet svg { touch-action: none; }
+body[data-tool=highlight] .sheet svg { cursor: text; }
+body[data-tool=draw] .sheet svg, body[data-tool=sign] .sheet svg { cursor: crosshair; }
+body[data-tool=text] .sheet svg { cursor: text; }
+body[data-tool=select] .mark { cursor: move; }
+.mark.sel { outline: 2px dashed #9b6cff; outline-offset: 3px; }
+.hl { mix-blend-mode: multiply; }
+.typing { position: absolute; min-width: 60px; padding: 0; margin: 0; border: 1px dashed #9b6cff; border-radius: 2px; background: rgba(255, 255, 255, .8); font-family: Helvetica, Arial, sans-serif; line-height: 1.2; resize: none; overflow: hidden; white-space: pre; outline: 0; }
+#pad { width: min(720px, 92vw); padding: 22px; border: 1px solid var(--border-strong); border-radius: 18px; background: var(--bg); color: var(--fg); }
+#pad::backdrop { background: rgba(0, 0, 0, .55); }
+#pad h2 { margin: 0 0 12px; }
+#ink { width: 100%; aspect-ratio: 3; border-radius: 12px; background: #fff; touch-action: none; cursor: crosshair; }
