@@ -3,7 +3,9 @@
 Everything needed to pick this project up on any device. **Keep this file current:** update it
 in the same commit as any change to features, architecture, setup, or plans.
 
-_Last updated: 2026-12-19 · Current release: v0.26.2 (Apple silicon + Intel Mac, Windows; Linux dropped, stays on v0.23.0)_
+_Last updated: 2026-12-19 · Current release: v0.27.0 (Apple silicon + Intel Mac, Windows; Linux dropped, stays on v0.23.0)_
+
+**v0.27.0 added:** notes beside the page with Satchel sync, PDF tools (highlight, draw, type, sign), the phone touchpad for the whole computer, and the fix for the error box that froze the browser.
 
 **v0.26.2 added:** the YouTube fix (scriptlets run early and each in its own scope; YouTube video ads play unless the user blocks them, asked once), download speed and time left, one sound at a time, the phone touchpad, keyboard and computer volume, guards against destroyed tab pages.
 
