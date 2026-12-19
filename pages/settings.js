@@ -2034,12 +2034,35 @@ document.getElementById('one-sound').addEventListener('change', (e) => browserAP
 document.getElementById('youtube-ads').addEventListener('change', (e) => browserAPI.setSetting('youtubeAds', e.target.checked));
 
 // ---- Notes and Satchel (lib/notes.js, lib/satchel.js)
+let satchelTimer = 0;
 async function loadSatchel() {
+  clearTimeout(satchelTimer);
   const s = await browserAPI.satchelState();
-  document.getElementById('satchel-form').hidden = s.connected;
+  const waiting = !!s.pairing && !s.pairing.error;
+  document.getElementById('satchel-form').hidden = s.connected || waiting;
+  document.getElementById('satchel-wait').hidden = s.connected || !waiting;
   document.getElementById('satchel-on').hidden = !s.connected;
   document.getElementById('satchel-host').textContent = `Connected to ${s.host}`;
+  if (waiting) {
+    document.getElementById('satchel-code').textContent = s.pairing.code;
+    satchelTimer = setTimeout(loadSatchel, 1000);
+  }
+  if (s.pairing && s.pairing.error) satchelProblem(s.pairing.error);
 }
+function satchelProblem(text) {
+  const error = document.getElementById('satchel-error');
+  error.hidden = !text;
+  error.textContent = text;
+}
+document.getElementById('satchel-use-key').addEventListener('click', () => {
+  const key = document.getElementById('satchel-key');
+  key.hidden = !key.hidden;
+  document.getElementById('satchel-use-key').textContent = key.hidden ? 'Use an access key' : 'Connect without a key';
+});
+document.getElementById('satchel-cancel').addEventListener('click', async () => {
+  await browserAPI.cancelSatchelPairing();
+  loadSatchel();
+});
 browserAPI.notesFolderInfo().then((dir) => (document.getElementById('notes-dir').textContent = dir));
 document.getElementById('notes-dir-change').addEventListener('click', async () => {
   document.getElementById('notes-dir').textContent = await browserAPI.chooseNotesFolder();
@@ -2047,12 +2070,16 @@ document.getElementById('notes-dir-change').addEventListener('click', async () =
 document.getElementById('satchel-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const key = document.getElementById('satchel-key');
-  const error = document.getElementById('satchel-error');
-  error.hidden = true;
-  const problem = await browserAPI.connectSatchel(document.getElementById('satchel-address').value, key.value);
-  error.hidden = !problem;
-  error.textContent = problem;
-  if (!problem) key.value = '';
+  const address = document.getElementById('satchel-address').value;
+  satchelProblem('');
+  if (key.hidden) {
+    const r = await browserAPI.pairSatchel(address);
+    if (r.error) return satchelProblem(r.error);
+  } else {
+    const problem = await browserAPI.connectSatchel(address, key.value);
+    if (problem) return satchelProblem(problem);
+    key.value = '';
+  }
   loadSatchel();
 });
 document.getElementById('satchel-off').addEventListener('click', async () => {

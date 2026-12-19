@@ -152,6 +152,8 @@ if (location.protocol === 'browser:' && window === window.top) {
     satchelPages: call('satchel:pages'),
     satchelOpen: call('satchel:open'),
     connectSatchel: call('satchel:connect'),
+    pairSatchel: call('satchel:pair'),
+    cancelSatchelPairing: call('satchel:pair-cancel'),
     disconnectSatchel: call('satchel:disconnect'),
     notesFolderInfo: call('notes:folder-info'),
     chooseNotesFolder: call('notes:folder-choose'),

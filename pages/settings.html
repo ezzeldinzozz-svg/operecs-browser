@@ -469,10 +469,15 @@
           <form id="satchel-form" hidden>
             <p class="hint">Connect your Operecs Satchel to keep chosen notes in step with its pages.</p>
             <input id="satchel-address" type="text" placeholder="satchel.example.com" aria-label="Satchel address" autocomplete="off" spellcheck="false">
-            <input id="satchel-key" type="password" placeholder="Access key" aria-label="Satchel access key" autocomplete="off">
-            <div class="row-actions"><button class="primary">Connect</button></div>
+            <input id="satchel-key" type="password" placeholder="Access key" aria-label="Satchel access key" autocomplete="off" hidden>
+            <div class="row-actions"><button class="primary">Connect</button> <button type="button" id="satchel-use-key">Use an access key</button></div>
             <p id="satchel-error" class="hint error" role="alert" hidden></p>
           </form>
+          <div id="satchel-wait" role="status" hidden>
+            <p>Satchel opened in a new tab. Allow Operecs there if it shows this code:</p>
+            <p id="satchel-code" class="pair-code"></p>
+            <button id="satchel-cancel">Cancel</button>
+          </div>
           <div id="satchel-on" class="about" hidden><div id="satchel-host" class="t"></div><button id="satchel-off">Disconnect</button></div>
         </div>
 

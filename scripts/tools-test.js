@@ -40,7 +40,16 @@ const TOOLS = {
     return { version: p.version };
   },
 };
+let allowed = ''; // the challenge its owner allowed
 const satchelServer = http.createServer(async (req, res) => {
+  if (req.url === '/') return res.writeHead(200, { 'content-type': 'text/html' }).end('<title>Satchel</title>');
+  if (req.url === '/api/connect/claim') {
+    let b = '';
+    for await (const c of req) b += c;
+    const ok = allowed && require('crypto').createHash('sha256').update(JSON.parse(b).secret).digest('hex') === allowed;
+    if (ok) allowed = '';
+    return res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ key: ok ? KEY : null }));
+  }
   if (req.headers.authorization !== `Bearer ${KEY}`) return res.writeHead(401).end();
   let body = '';
   for await (const c of req) body += c;
@@ -219,7 +228,14 @@ setTimeout(() => {
     console.log('Satchel (a stand-in)');
     check('a wrong key is refused', /accept this access key/.test(await main("return req('./lib/satchel').connect('http://127.0.0.1:8791', 'nope').then(() => '', (e) => e.message)")));
     check('only https, or this computer', (await main("const a = req('./lib/satchel').addressOf; return [a('satchel.example.com'), a('http://satchel.example.com'), a('javascript:1'), a('https://u:p@x.com')].join()")) === 'https://satchel.example.com/mcp,,,');
-    await main(`await req('./lib/satchel').connect('http://127.0.0.1:8791', '${KEY}'); return 1`);
+    const code = await main("return req('./lib/satchel').pair(w, 'http://127.0.0.1:8791', 200)");
+    const asked = await until(() => main("const m = /^http:\\/\\/127\\.0\\.0\\.1:8791\\/#\\/connect\\/([0-9a-f]{64})\\/.+/.exec(tab.wc.getURL()); return m && m[1]"));
+    check('connecting opens Satchel with the same short code', !!asked && `${asked.slice(0, 3)}-${asked.slice(3, 6)}`.toUpperCase() === code, `${code} ${asked}`);
+    await sleep(600);
+    check('nothing is connected before the owner allows it', (await main("return req('./lib/satchel').state().connected")) === false);
+    allowed = asked;
+    check('allowing it there connects Operecs, with no key to copy', (await until(() => main("return req('./lib/satchel').state().connected"))) === true);
+    await main('M.closeTab(w, tab.id); return 1');
     check('the key is kept encrypted', (await main('return JSON.stringify(M.store.data.satchel)')).includes(KEY) === false);
     await main("await req('./lib/notes').link('Reading list 1.md', 'Reading'); return 1");
     const pageOf = () => shelf.get('Reading/Reading list 1');
