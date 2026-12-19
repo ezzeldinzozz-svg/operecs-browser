@@ -3,7 +3,9 @@
 Everything needed to pick this project up on any device. **Keep this file current:** update it
 in the same commit as any change to features, architecture, setup, or plans.
 
-_Last updated: 2026-12-19 · Current release: v0.27.0 (Apple silicon + Intel Mac, Windows; Linux dropped, stays on v0.23.0)_
+_Last updated: 2026-12-19 · Current release: v0.27.1 (Apple silicon + Intel Mac, Windows; Linux dropped, stays on v0.23.0)_
+
+**v0.27.1 added:** connecting Satchel with one click (no access key to copy).
 
 **v0.27.0 added:** notes beside the page with Satchel sync, PDF tools (highlight, draw, type, sign), the phone touchpad for the whole computer, and the fix for the error box that froze the browser.
 
