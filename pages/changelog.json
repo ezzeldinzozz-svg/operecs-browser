@@ -1,6 +1,7 @@
 {
   "_comment": "Shown on browser://whatsnew after an update. Add user-visible changes to \"next\" as they land; `npm run release` renames \"next\" to the version it releases (and refuses to release without notes).",
-  "next": [
+  "next": [],
+  "0.27.1": [
     "Connect your Satchel with one click: Operecs opens it, you check the code and choose Allow. No access key to copy"
   ],
   "0.27.0": [

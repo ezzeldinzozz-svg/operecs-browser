@@ -7,6 +7,13 @@
   <id>https://browser.operecs.com/changes</id>
   <updated>2026-12-19T12:00:00Z</updated>
   <entry>
+    <title>Operecs 0.27.1</title>
+    <link href="https://browser.operecs.com/changes#v0.27.1"/>
+    <id>https://browser.operecs.com/changes#v0.27.1</id>
+    <updated>2026-12-19T12:00:00Z</updated>
+    <content type="html">&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Connect your Satchel with one click&lt;/strong&gt; — Operecs opens it, you check the code and choose Allow. No access key to copy&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
+  <entry>
     <title>Operecs 0.27.0</title>
     <link href="https://browser.operecs.com/changes#v0.27.0"/>
     <id>https://browser.operecs.com/changes#v0.27.0</id>
