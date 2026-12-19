@@ -272,7 +272,7 @@ body.win #tabstrip { padding-right: 144px; }
 #toolbar #more { display: none; }
 @media (max-width: 860px) {
   #toolbar #more { display: flex; }
-  #toolbar :is(#reader, #split-btn, #device-btn, #screenshot-btn, #translate-btn, #readaloud-btn, #bookmarks-btn, #history-btn, #extensions-btn, #settings-btn) { display: none; }
+  #toolbar :is(#reader, #notes-btn, #split-btn, #device-btn, #screenshot-btn, #translate-btn, #readaloud-btn, #bookmarks-btn, #history-btn, #extensions-btn, #settings-btn) { display: none; }
 }
 @media (max-width: 620px) {
   #toolbar :is(#home, #star, #downloads, #later) { display: none !important; }
@@ -1090,6 +1090,7 @@ body.app #toolbar #omnibox button { -webkit-app-region: no-drag; }
 .news-body { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 100%; overflow: hidden; white-space: pre-line; overflow-wrap: anywhere; color: var(--dim); font-size: 12px; }
 
 /* PDF open: the way into the PDF tools */
-#toolbar #markup { position: static; flex: none; width: auto; height: 24px; margin: 0 4px 0 auto; padding: 0 11px; border-radius: 999px; background: var(--capsule); border: 1px solid var(--capsule-line); color: var(--fg); font-size: 12px; white-space: nowrap; }
+#toolbar #markup, body.compact #toolbar #markup, body.compact-toolbar #toolbar #markup { order: -200; width: auto; padding: 0 11px; border-radius: 999px; color: var(--violet-text); font-size: 12.5px; white-space: nowrap; }
 #toolbar #markup[hidden] { display: none; }
 #toolbar #markup:hover { background: var(--surface-hover); }
+#toolbar #notes-btn.on { color: var(--violet-text); }

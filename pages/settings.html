@@ -43,7 +43,7 @@
         </button>
         <button type="button" class="settings-tab" role="tab" aria-selected="false" data-tab="sync">
           <svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14.3 4.9M4 12A8 8 0 0 1 18.3 7.1"/><path d="M18.5 3v4.3h-4.3M5.5 21v-4.3h4.3"/></svg>
-          <span>Sync</span>
+          <span>Sync &amp; Notes</span>
         </button>
         <button type="button" class="settings-tab" role="tab" aria-selected="false" data-tab="remote" hidden>
           <svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.2h3"/></svg>
@@ -456,6 +456,24 @@
         <div class="settings-panel-head">
           <div class="settings-panel-title">Sync</div>
           <div class="settings-panel-desc">Your settings, bookmarks, history, open tabs and more on all your devices. Encrypted on this device before it leaves: the sync server can't read any of it.</div>
+        </div>
+
+        <div class="settings-card">
+          <h2>Notes</h2>
+          <div class="about">
+            <div><div class="t">Notes folder</div><div id="notes-dir" class="u"></div></div>
+            <button id="notes-dir-change">Change…</button>
+          </div>
+          <p class="hint">Each note is a Markdown file. Open them beside any page with <kbd>⌥⌘N</kbd>.</p>
+          <h2>Satchel</h2>
+          <form id="satchel-form" hidden>
+            <p class="hint">Connect your Operecs Satchel to keep chosen notes in step with its pages.</p>
+            <input id="satchel-address" type="text" placeholder="satchel.example.com" aria-label="Satchel address" autocomplete="off" spellcheck="false">
+            <input id="satchel-key" type="password" placeholder="Access key" aria-label="Satchel access key" autocomplete="off">
+            <div class="row-actions"><button class="primary">Connect</button></div>
+            <p id="satchel-error" class="hint error" role="alert" hidden></p>
+          </form>
+          <div id="satchel-on" class="about" hidden><div id="satchel-host" class="t"></div><button id="satchel-off">Disconnect</button></div>
         </div>
 
         <div class="settings-card" id="sync-off">

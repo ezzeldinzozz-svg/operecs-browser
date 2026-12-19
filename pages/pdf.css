@@ -1,13 +1,13 @@
 /* browser://pdf: marking up a PDF (pages/pdf-editor.src.js) */
 body.pdf { margin: 0; }
 #tools {
-  position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 16px;
+  position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px;
   background: var(--bg); border-bottom: 1px solid var(--border); font-size: 13px;
 }
 #tools .group { display: flex; align-items: center; gap: 4px; }
-#tools button { height: 32px; margin: 0; padding: 0 12px; }
+#tools button { height: 30px; margin: 0; padding: 0 10px; font-size: 12.5px; }
 #tools [data-tool][aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-text); }
-#tools input[type=range] { width: 80px; margin: 0; accent-color: var(--accent); }
+#tools input[type=range] { width: 64px; margin: 0; accent-color: var(--accent); }
 #tools #save { margin-left: auto; }
 #zoom { min-width: 44px; text-align: center; }
 #place { color: var(--quiet); }

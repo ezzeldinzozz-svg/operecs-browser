@@ -102,8 +102,9 @@ first, because most of the rest sits on it.
 - [ ] Compare up to six tabs in one table; AI tab groups; history you can search by describing a page; projects map; voice (hold a key and speak)
 
 **3. Notes (Deta Surf, Mind, Zephium)**
-- [ ] Notes beside the page, each a Markdown file you own (edits from other apps show up)
-- [ ] Send highlighted text to a note with its source link
+- [x] Notes beside the page, each a Markdown file you own (edits from other apps show up) (2026-12-19)
+- [x] Notes linked to Operecs Satchel pages, both ways (2026-12-19)
+- [x] Send highlighted text to a note with its source link (2026-12-19)
 - [ ] Smart notes: @-mention tabs, notes and PDFs as context; AI writes in the note; citations jump to the exact spot (page section, PDF page, video time) in split view
 - [ ] "/" menu (headings, lists, to-dos, code), suggested questions about the open page, web search inside a note
 - [ ] Summarize a page or all open tabs into a note
@@ -121,7 +122,7 @@ first, because most of the rest sits on it.
 - [ ] Time: time per site (on this Mac only) and focus sessions that block chosen sites
 - [ ] Launcher anywhere on the desktop (⌘⇧Space): tabs, history, notes, commands, new task
 - [x] Command palette in the browser (⌘K): tabs, bookmarks, settings, actions, saved-for-later pages, history (2026-12-08)
-- [ ] PDF editor: highlight, draw, type, sign
+- [x] PDF editor: highlight, draw, type, sign (2026-12-19)
 - [ ] New tab extras: daily wallpaper, weather, clock, notes; News and Finance pages (optional)
 
 **6. Browsing ideas (Search, Mind)**
@@ -138,7 +139,7 @@ first, because most of the rest sits on it.
 - [ ] Sync on phones
 - [x] Phone remote (2026-12-14): media, tabs, volume and opening links from a phone's browser, from anywhere, end-to-end encrypted (Settings → Phone remote; https://browser.operecs.com/remote)
 - [x] Turn the computer off from the phone: shut down, restart, sleep, lock; now, after a time, at a time, or when the video ends (2026-12-14)
-- [x] Phone remote: touchpad and keyboard (for the page in front, not the whole computer); the computer's own volume (exact on the Mac, steps on Windows) (2026-12-16)
+- [x] Phone remote: touchpad and keyboard (for the page in front, or the whole computer when turned on); the computer's own volume (exact on the Mac, steps on Windows) (2026-12-16)
 - [x] Mobile view: see a page as it looks on a phone or tablet (device sizes, touch, user agent, rotate) — Device Mode, 2026-12-08
 - [x] Several devices side by side with mirrored scrolling, clicks and typing (device bar → +, up to four; 2026-12-08)
 - [x] Import bookmarks, history and sign-ins (cookies) from Chrome/Arc/Brave/Edge/Vivaldi, Firefox and Safari without exporting a file first (browser://import; 2026-12-08). Arc's spaces and pinned tabs aren't imported yet

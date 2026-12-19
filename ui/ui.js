@@ -3,7 +3,7 @@
 const api = window.browserAPI;
 // Settings' toolbar button ids -> the elements in #toolcluster
 const TOOLBAR_ELEMENTS = {
-  shield: 'shield', extensions: ['extensions', 'extensions-btn'], reader: 'reader', media: 'media', notifications: 'bell', star: 'star',
+  shield: 'shield', extensions: ['extensions', 'extensions-btn'], reader: 'reader', media: 'media', notifications: 'bell', star: 'star', notes: 'notes-btn',
   split: 'split-btn', screenshot: 'screenshot-btn', device: 'device-btn', translate: 'translate-btn', readAloud: 'readaloud-btn',
   bookmarks: 'bookmarks-btn', history: 'history-btn', downloads: 'downloads', profile: 'profile', settings: 'settings-btn',
 };
@@ -606,6 +606,8 @@ function render(state) {
   $('profile').hidden = tb.profile === false;
   $('settings-btn').hidden = tb.settings === false;
   $('markup').hidden = !state.pdf;
+  $('notes-btn').hidden = tb.notes === false || state.private || state.app;
+  $('notes-btn').classList.toggle('on', !!state.notes);
   // the order chosen in Settings (buttons not in the list keep their place after the others)
   const order = (state.uiPrefs && state.uiPrefs.toolbarOrder) || [];
   for (const [id, el] of Object.entries(TOOLBAR_ELEMENTS)) {
@@ -801,6 +803,7 @@ api.onWorkspaceShown(({ name, index, count }) => {
   pillTimer = setTimeout(() => pill.classList.remove('on'), 1300);
 });
 
+$('notes-btn').addEventListener('click', () => api.toggleNotes());
 $('markup').addEventListener('click', () => api.markUpPdf());
 $('newtab').addEventListener('click', () => api.newTab());
 $('back').addEventListener('click', () => api.back());

@@ -28,6 +28,7 @@ const TOOLBAR_ICONS = {
   extensions: '<path d="M4 6h5a2.5 2.5 0 0 1 5 0h4v5a2.5 2.5 0 0 1 0 5v4H4z"/>',
   reader: '<path d="M5 6h14M5 10h14M5 14h9M5 18h12"/>',
   media: '<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  notes: '<path d="M5 4.500h14v10l-5 5H5z"/><path d="M14 19.500v-5h5M8.500 9h7M8.500 12.500h4"/>',
   star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
   later: '<circle cx="6.8" cy="14.5" r="3.6"/><circle cx="17.2" cy="14.5" r="3.6"/><path d="M10.4 14.2c1-.8 2.2-.8 3.2 0M3.4 13.2 5.2 7.5M20.6 13.2 18.8 7.5"/>',
   split: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M12 4v16"/>',
@@ -137,7 +138,7 @@ const TAB_TITLES = {
   privacy: 'Privacy & Security',
   sites: 'Sites & Permissions',
   profiles: 'Profiles & Autofill',
-  sync: 'Sync',
+  sync: 'Sync & Notes',
   remote: 'Phone remote',
   system: 'Apps, System & About',
 };
@@ -2031,3 +2032,31 @@ document.getElementById('sd-reset').addEventListener('click', async () => {
 loadSites();
 document.getElementById('one-sound').addEventListener('change', (e) => browserAPI.setSetting('oneSound', e.target.checked));
 document.getElementById('youtube-ads').addEventListener('change', (e) => browserAPI.setSetting('youtubeAds', e.target.checked));
+
+// ---- Notes and Satchel (lib/notes.js, lib/satchel.js)
+async function loadSatchel() {
+  const s = await browserAPI.satchelState();
+  document.getElementById('satchel-form').hidden = s.connected;
+  document.getElementById('satchel-on').hidden = !s.connected;
+  document.getElementById('satchel-host').textContent = `Connected to ${s.host}`;
+}
+browserAPI.notesFolderInfo().then((dir) => (document.getElementById('notes-dir').textContent = dir));
+document.getElementById('notes-dir-change').addEventListener('click', async () => {
+  document.getElementById('notes-dir').textContent = await browserAPI.chooseNotesFolder();
+});
+document.getElementById('satchel-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const key = document.getElementById('satchel-key');
+  const error = document.getElementById('satchel-error');
+  error.hidden = true;
+  const problem = await browserAPI.connectSatchel(document.getElementById('satchel-address').value, key.value);
+  error.hidden = !problem;
+  error.textContent = problem;
+  if (!problem) key.value = '';
+  loadSatchel();
+});
+document.getElementById('satchel-off').addEventListener('click', async () => {
+  await browserAPI.disconnectSatchel();
+  loadSatchel();
+});
+loadSatchel();

@@ -1,0 +1,40 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Notes</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src data:">
+  <link rel="stylesheet" href="page.css">
+  <link rel="stylesheet" href="notes.css">
+</head>
+<body class="notes">
+  <section id="list-view">
+    <header><h1>Notes</h1><button id="new" class="primary">New note</button><button id="close" aria-label="Close notes">×</button></header>
+    <input id="find" type="search" placeholder="Search notes" aria-label="Search notes" autocomplete="off" spellcheck="false">
+    <div id="list" role="list"></div>
+    <footer><button id="from-satchel" hidden>Open from Satchel…</button><button id="folder">Show folder</button></footer>
+  </section>
+
+  <section id="note-view" hidden>
+    <header>
+      <button id="back" aria-label="All notes">‹</button>
+      <input id="title" aria-label="Title" spellcheck="false" autocomplete="off">
+      <button id="mode" aria-pressed="false">Read</button>
+      <button id="close2" aria-label="Close notes">×</button>
+    </header>
+    <div id="ask" role="alert" hidden><span id="ask-text"></span><button id="ask-theirs"></button><button id="ask-mine"></button></div>
+    <textarea id="text" aria-label="Note" placeholder="Write in Markdown…" spellcheck="true"></textarea>
+    <article id="shown" hidden></article>
+    <footer><span id="status" role="status"></span><button id="satchel" hidden></button><button id="trash">Move to Trash</button></footer>
+  </section>
+
+  <dialog id="pick" aria-labelledby="pick-title">
+    <h2 id="pick-title"></h2>
+    <div id="pick-list"></div>
+    <form id="pick-new" hidden><input id="pick-name" placeholder="New project" aria-label="New project" maxlength="120" autocomplete="off"><button>Create</button></form>
+    <p id="pick-note" class="hint"></p>
+    <button id="pick-cancel">Cancel</button>
+  </dialog>
+  <script src="notes.js"></script>
+</body>
+</html>

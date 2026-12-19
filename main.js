@@ -62,6 +62,7 @@ const memory = require('./lib/memory');
 const hide = require('./lib/hide');
 const protection = require('./lib/protection');
 const pdf = require('./lib/pdf');
+const notes = require('./lib/notes');
 const pointer = require('./lib/pointer');
 const { importSources, importBookmarks, importHistory } = require('./lib/importer');
 const i18n = require('./i18n');
@@ -95,7 +96,9 @@ Object.defineProperties(M, {
   siteName: { get: () => siteName },
   popupOpeners: { get: () => popupOpeners },
   tabHistory: { get: () => tabHistory },
+  toggleNotes: { get: () => toggleNotes },
   cleanUrl: { get: () => cleanUrl },
+  addToNote: { get: () => addToNote },
   siteKey: { get: () => siteKey },
   openPage: { get: () => openPage },
   captureState: { get: () => captureState },
@@ -370,6 +373,7 @@ const TOOLBAR_BUTTON_DEFAULTS = {
   notifications: true,
   star: true,
   later: true,
+  notes: true,
   split: false,
   screenshot: false,
   device: false,
@@ -390,6 +394,7 @@ const TOOLBAR_BUTTON_LABELS = {
   notifications: 'Notifications',
   star: 'Bookmark Star',
   later: 'Save for Later',
+  notes: 'Notes',
   split: 'Split View',
   screenshot: 'Take Screenshot',
   device: 'Device Mode',
@@ -472,6 +477,7 @@ function defaultSettings() {
     dns: 'automatic', // 'automatic' | 'off' | 'cloudflare' | 'quad9' | 'custom'
     dnsCustom: '',
     askDownloadLocation: false,
+    notesFolder: null, // null = "Operecs Notes" in the home folder (lib/notes.js)
     downloadDir: null, // null = the OS Downloads folder
     searchSuggestions: false, // send what's typed in the address bar to the search engine (opt-in)
     customEngines: [], // [{ name, keyword, url with %s }]
@@ -957,6 +963,7 @@ function sendTabs(w) {
     media: mediaTabs(w),
     notifications: w.private ? null : { count: notifications.count(), unread: notifications.unread().length },
     pdf: !!(current && current.pdf),
+    notes: !!w.notesView,
     quietAsk: (current && current.quietAsk && siteOf(current.quietAsk)) || '',
     hiddenActions: store.data.settings.hiddenActions || [],
     profile: (() => {
@@ -1170,6 +1177,42 @@ function stopCapture(tab) {
   }
 }
 
+// The notes panel on the right side (lib/notes.js, pages/notes.js), with the gap before it
+const NOTES_W = 340;
+function notesWidth(w) {
+  const tab = activeTab(w);
+  if (!w.notesView || (tab && tab.fullscreen)) return 0;
+  return Math.min(NOTES_W, Math.round(w.win.getContentSize()[0] * 0.55)) + PAGE_INSET;
+}
+function toggleNotes(w) {
+  if (!w || w.private || w.app || w.agent || !liveWindow(w)) return;
+  if (w.notesView) {
+    const { webContents: wc } = w.notesView;
+    w.win.contentView.removeChildView(w.notesView);
+    w.notesView = null;
+    layout(w);
+    // what was typed in the last moment is saved first (pages/notes.js, when it loses focus or closes)
+    if (!wc.isDestroyed()) wc.executeJavaScript('save()').catch(() => {}).finally(() => !wc.isDestroyed() && wc.close());
+    const tab = activeTab(w);
+    if (tab && !tab.wc.isDestroyed()) tab.wc.focus();
+    return sendTabs(w);
+  }
+  const view = new WebContentsView({ webPreferences: { preload: PRELOAD, sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: true } });
+  const wc = view.webContents;
+  view.setBorderRadius(PAGE_RADIUS);
+  view.setBackgroundColor(canvasColor(false));
+  wc.setWindowOpenHandler(() => ({ action: 'deny' }));
+  wc.on('will-navigate', (e) => e.preventDefault());
+  wc.on('before-input-event', (e, input) => handleShortcutBeforeInput(w, e, input));
+  wc.on('context-menu', (_e, params) => showChromeMenu(w, params, wc));
+  w.notesView = view;
+  w.win.contentView.addChildView(view);
+  notes.watch();
+  layout(w);
+  wc.loadURL(internalURL('notes')).then(() => w.notesView === view && wc.focus(), () => {});
+  sendTabs(w);
+}
+
 function pageFrames(w) {
   if (!liveWindow(w)) return [];
   const [width, height] = w.win.getContentSize();
@@ -1178,7 +1221,7 @@ function pageFrames(w) {
   const left = sidebarWidth(w);
   const inset = PAGE_INSET;
   const x0 = left > 0 ? (left + inset) : inset;
-  const availW = Math.max(0, width - x0 - inset);
+  const availW = Math.max(0, width - x0 - inset - notesWidth(w));
   const availH = Math.max(0, height - top - inset);
   const splitTab = w.splitId && w.splitId !== w.activeId && !(activeTab(w) && activeTab(w).fullscreen) ? getTab(w, w.splitId) : null;
   const pair = splitTab ? (w.splitOrder && w.splitOrder.includes(w.activeId) && w.splitOrder.includes(w.splitId) ? w.splitOrder : [w.activeId, w.splitId]) : null;
@@ -1231,7 +1274,7 @@ function layout(w) {
   w.chromeView.setBounds({ x: 0, y: 0, width, height: top > 0 ? height : 0 });
   const inset = top > 0 ? PAGE_INSET : 0;
   const x0 = left > 0 ? (left + inset) : inset;
-  const availW = Math.max(0, width - x0 - inset);
+  const availW = Math.max(0, width - x0 - inset - notesWidth(w));
   const availH = Math.max(0, height - top - inset);
   const splitTab = w.splitId && w.splitId !== w.activeId && !(activeTab(w) && activeTab(w).fullscreen) ? getTab(w, w.splitId) : null;
   const pair = splitTab ? (w.splitOrder && w.splitOrder.includes(w.activeId) && w.splitOrder.includes(w.splitId) ? w.splitOrder : [w.activeId, w.splitId]) : null;
@@ -1279,6 +1322,12 @@ function layout(w) {
     }
     if (w.statusView && w.statusText) w.win.contentView.addChildView(w.statusView);
     if (w.autofillView && w.autofillView.getVisible()) w.win.contentView.addChildView(w.autofillView);
+  }
+  if (w.notesView) {
+    const panel = notesWidth(w);
+    w.notesView.setVisible(panel > 0); // (with a toolbar popup open, the toolbar view is simply above it)
+    if (panel) w.notesView.setBounds({ x: width - inset - panel + PAGE_INSET, y: top, width: panel - PAGE_INSET, height: availH });
+    if (panel && !w.overlay && top > 0) w.win.contentView.addChildView(w.notesView);
   }
   if (w.statusView) layoutStatus(w);
 }
@@ -1553,6 +1602,7 @@ function onWindowClosed(w) {
   }
   if (!w.chromeView.webContents.isDestroyed()) w.chromeView.webContents.close();
   if (!w.statusView.webContents.isDestroyed()) w.statusView.webContents.close();
+  if (w.notesView && !w.notesView.webContents.isDestroyed()) w.notesView.webContents.close();
   if (w.private && !windows.some((o) => o.ses === w.ses)) {
     // Nothing from a private window outlives it.
     w.ses.clearStorageData().catch(() => {});
@@ -4164,6 +4214,7 @@ function showPageMenu(tab, params) {
   } else if (params.selectionText.trim()) {
     groups.push([
       { label: 'Copy', click: () => wc.copy() },
+      ...(w.private || w.app || w.agent ? [] : [{ label: 'Add to Note', accelerator: getShortcutAccelerator('note-selection', 'Alt+CmdOrCtrl+Shift+N'), click: () => addToNote(w, tab, params.selectionText) }]),
       {
         label: `Search ${searchEngine().name} for “${trimLabel(params.selectionText)}”`,
         click: () => createTab(w, searchUrl(params.selectionText.trim()), { after: tab }),
@@ -4181,6 +4232,7 @@ function showPageMenu(tab, params) {
       { label: 'Print…', click: () => printTab(tab) },
       ...(isMac && isWeb(wc.getURL()) ? [{ label: 'Share…', click: () => sharePage(w, tab) }] : []),
       ...sendToDeviceMenu(w, tab),
+      ...(isWeb(wc.getURL()) && !w.private && !w.app && !w.agent ? [{ label: 'Add Page to Note', click: () => addToNote(w, tab, '') }] : []),
       ...(isWeb(wc.getURL())
         ? [
             {
@@ -4218,9 +4270,8 @@ function macTextItems(wc, params) {
 }
 
 // The toolbar's own text fields (address bar, find, sign-in) get a plain edit menu.
-function showChromeMenu(w, params) {
+function showChromeMenu(w, params, wc = w.chromeView.webContents) {
   if (!params.isEditable) return;
-  const wc = w.chromeView.webContents;
   const f = params.editFlags;
   Menu.buildFromTemplate([
     { label: 'Cut', enabled: f.canCut, click: () => wc.cut() },
@@ -4228,6 +4279,16 @@ function showChromeMenu(w, params) {
     { label: 'Paste', enabled: f.canPaste, click: () => wc.paste() },
     { label: 'Select All', enabled: f.canSelectAll, click: () => wc.selectAll() },
   ]).popup({ window: w.win });
+}
+
+// The selected text (or just the page's link) goes to the open note, or a new one.
+async function addToNote(w, tab, text) {
+  if (!tab || tab.wc.isDestroyed() || w.private || w.app || w.agent) return;
+  // the menu's own copy of the selection loses its line breaks; the page's keeps them
+  if (text) text = (await tab.wc.executeJavaScriptInIsolatedWorld(READER_WORLD, [{ code: 'String(getSelection())' }]).catch(() => '')) || text;
+  notes.addFrom(w, { text, title: tab.wc.getTitle(), url: tab.wc.getURL() }).catch((err) => {
+    dialog.showMessageBox(w.win, { type: 'warning', message: 'This couldn’t be added to a note', detail: err.message, buttons: ['OK'] }).catch(() => {});
+  });
 }
 
 function openInNewWindow(url, isPrivate) {

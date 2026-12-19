@@ -24,6 +24,30 @@ const check = (name, ok, detail) => {
 };
 
 const PDF = { bytes: null };
+// A stand-in Satchel: pages with versions, one key, and the real one's rule that a change must start
+// from the version it has
+const KEY = 'test-key';
+const shelf = new Map([['Ideas/Plan', { project: 'Ideas', title: 'Plan', body: '# Plan\n', version: 3 }]]);
+const TOOLS = {
+  list_projects: () => [...new Set([...shelf.values()].map((p) => p.project))].map((project) => ({ project, pages: 1 })),
+  get_project_context: ({ project }) => [...shelf.values()].filter((p) => p.project === project),
+  read_page: ({ project, title }) => shelf.get(`${project}/${title}`) || Promise.reject(new Error(`No page "${title}" in project "${project}".`)),
+  create_page: ({ project, title, body }) => (shelf.set(`${project}/${title}`, { project, title, body, version: 1 }), { version: 1 }),
+  update_page: ({ project, title, body, base_version }) => {
+    const p = shelf.get(`${project}/${title}`);
+    if (p.version !== base_version) throw new Error('Page changed');
+    Object.assign(p, { body, version: p.version + 1 });
+    return { version: p.version };
+  },
+};
+const satchelServer = http.createServer(async (req, res) => {
+  if (req.headers.authorization !== `Bearer ${KEY}`) return res.writeHead(401).end();
+  let body = '';
+  for await (const c of req) body += c;
+  const { id, params } = JSON.parse(body);
+  const result = await Promise.resolve().then(() => TOOLS[params.name](params.arguments)).then((v) => ({ content: [{ type: 'text', text: JSON.stringify(v) }] }), (e) => ({ isError: true, content: [{ type: 'text', text: e.message }] }));
+  res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ jsonrpc: '2.0', id, result }));
+});
 const site = http.createServer((req, res) => {
   if (req.url === '/form.pdf') return res.writeHead(200, { 'content-type': 'application/pdf' }).end(PDF.bytes);
   res.writeHead(200, { 'content-type': 'text/html' });
@@ -156,7 +180,68 @@ setTimeout(() => {
       const said = require('child_process').execFileSync(path.join(ROOT, 'gen', 'operecs-input'), ['--check'], { input: 'm 5 -3\nc r\nk 36\nt 00480645\nrm -rf /\n' }).toString();
       check('the Mac helper understands them, and nothing else', said === 'move 5 -3\nclick r\nkey 36\ntype 2\n', JSON.stringify(said));
     }
-    //NOTES
+
+    console.log('Notes');
+    await new Promise((r) => satchelServer.listen(8791, '127.0.0.1', r));
+    const dir = path.join(profile, 'Notes');
+    const panel = (body) => inPage('browser://notes/', body);
+    const file = (n) => (fs.existsSync(path.join(dir, n)) ? fs.readFileSync(path.join(dir, n), 'utf8') : null);
+    const type = (text) => panel(`const t = document.getElementById('text'); t.value = ${JSON.stringify(text)}; t.dispatchEvent(new Event('input')); return 1`);
+    const asks = () => panel("return document.getElementById('ask').hidden ? '' : document.getElementById('ask-text').textContent");
+    await open(at('article'));
+    const wide = await main('return tab.view.getBounds().width');
+    await ui("document.getElementById('notes-btn').click(); return 1");
+    check('the panel opens beside the page', (await until(() => panel("return !!document.querySelector('#list .none')"))) === true && (await main('return tab.view.getBounds().width')) < wide - 300);
+    await inPage(at('article'), "getSelection().selectAllChildren(document.getElementById('p')); return 1");
+    await main("M.runShortcutAction('note-selection', w); return 1");
+    const want = `> Worth keeping: notes are plain files.\n\n[An article](${at('article')})\n`;
+    check('selected text becomes a note with its link', (await until(async () => file('An article.md') === want)) === true, file('An article.md'));
+    await until(() => panel("return document.getElementById('title').value === 'An article'"));
+    await type(`${want}\nMy own words`);
+    check('typing is saved by itself', (await until(async () => file('An article.md').endsWith('My own words'))) === true);
+    await main("M.runShortcutAction('note-selection', w); return 1");
+    check('a second clip goes to the open note', (await until(async () => file('An article.md').split('> Worth keeping').length === 3)) === true);
+    await panel("document.getElementById('title').value = 'Reading: list/1'; document.getElementById('title').dispatchEvent(new Event('change')); return 1");
+    check('renaming renames the file, safely', (await until(async () => file('Reading list 1.md') !== null && file('An article.md') === null)) === true, fs.readdirSync(dir).join());
+    fs.writeFileSync(path.join(dir, 'Reading list 1.md'), '# Changed\n\n- [ ] <img src=x onerror=alert(1)> **bold**\n- [x] done');
+    check('another app’s change shows up', (await until(() => panel("return document.getElementById('text').value.startsWith('# Changed')"))) === true);
+    await panel("document.getElementById('mode').click(); return 1");
+    check('reading shows it formatted, and never as HTML', (await panel("const s = document.getElementById('shown'); return [s.querySelectorAll('h1').length, s.querySelectorAll('strong').length, s.querySelectorAll('img').length, s.querySelectorAll('input:checked').length].join()")) === '1,1,0,1');
+    await panel("document.querySelector('#shown input').click(); document.getElementById('mode').click(); return 1");
+    check('ticking a box changes the file', (await until(async () => file('Reading list 1.md').includes('- [x] <img'))) === true);
+    await panel("const t = document.getElementById('text'); t.value = 'mine'; return 1"); // typed, not saved yet
+    fs.writeFileSync(path.join(dir, 'Reading list 1.md'), 'theirs');
+    check('both changed: it asks instead of overwriting', /Another app/.test((await until(asks)) || '') && file('Reading list 1.md') === 'theirs');
+    await panel("document.getElementById('ask-mine').click(); return 1");
+    check('"Keep mine" keeps it', (await until(async () => file('Reading list 1.md') === 'mine')) === true);
+    check('only notes can be read and written', (await panel("const r = []; for (const f of ['../browser-data.json', '/etc/hosts', '.x.md', 'a/b.md']) r.push(await browserAPI.notesRead(f).then(() => 'read', () => 'no')); return r.join()")) === 'no,no,no,no');
+
+    console.log('Satchel (a stand-in)');
+    check('a wrong key is refused', /accept this access key/.test(await main("return req('./lib/satchel').connect('http://127.0.0.1:8791', 'nope').then(() => '', (e) => e.message)")));
+    check('only https, or this computer', (await main("const a = req('./lib/satchel').addressOf; return [a('satchel.example.com'), a('http://satchel.example.com'), a('javascript:1'), a('https://u:p@x.com')].join()")) === 'https://satchel.example.com/mcp,,,');
+    await main(`await req('./lib/satchel').connect('http://127.0.0.1:8791', '${KEY}'); return 1`);
+    check('the key is kept encrypted', (await main('return JSON.stringify(M.store.data.satchel)')).includes(KEY) === false);
+    await main("await req('./lib/notes').link('Reading list 1.md', 'Reading'); return 1");
+    const pageOf = () => shelf.get('Reading/Reading list 1');
+    check('a note is sent as a page', pageOf() && pageOf().body === 'mine');
+    const sync = (choose) => main(`return (await req('./lib/notes').syncNote('Reading list 1.md'${choose ? `, '${choose}'` : ''})).state`);
+    await type('mine, longer');
+    check('changes here reach Satchel by themselves', (await until(async () => pageOf().body === 'mine, longer', 9000)) === true);
+    Object.assign(pageOf(), { body: 'from an AI tool', version: pageOf().version + 1 });
+    check('changes there reach the note', (await sync()) === 'received' && file('Reading list 1.md') === 'from an AI tool');
+    await until(() => panel("return document.getElementById('text').value === 'from an AI tool'"));
+    fs.writeFileSync(path.join(dir, 'Reading list 1.md'), 'A');
+    Object.assign(pageOf(), { body: 'B', version: pageOf().version + 1 });
+    check('both changed: nothing is overwritten', (await sync()) === 'conflict' && file('Reading list 1.md') === 'A' && pageOf().body === 'B');
+    check('…the panel asks', /Satchel page both changed/.test((await until(asks)) || ''));
+    check('…and the choice settles it', (await sync('mine')) === 'sent' && pageOf().body === 'A');
+    shelf.delete('Reading/Reading list 1');
+    check('a page deleted there never deletes the note', (await sync()) === 'gone' && file('Reading list 1.md') === 'A');
+    check('a Satchel page opens as a note', (await main("return req('./lib/notes').openPage('Ideas', 'Plan')")) === 'Plan.md' && file('Plan.md') === '# Plan\n');
+    await ui("document.getElementById('notes-btn').click(); return 1");
+    await sleep(500);
+    check('closing the panel gives the page its width back', (await main('return tab.view.getBounds().width')) === wide);
+    satchelServer.close();
   } catch (err) {
     check(`test run stopped: ${err.message}`, false); if (process.env.STACK) console.log(err.stack);
   } finally {

@@ -1,6 +1,10 @@
 {
   "_comment": "Shown on browser://whatsnew after an update. Add user-visible changes to \"next\" as they land; `npm run release` renames \"next\" to the version it releases (and refuses to release without notes).",
   "next": [
+    "Notes beside the page (⌥⌘N, or the toolbar): each note is a Markdown file in a folder you own. Select text on a page, right-click and Add to Note keeps it with its link. Notes save by themselves, and changes from other apps show up",
+    "Satchel: connect yours in Settings (Sync & Notes) and keep chosen notes in step with its pages, both ways. If both sides changed, Operecs asks which to keep",
+    "PDF tools: open a PDF and click Mark up to highlight, draw, type or sign, then save a copy. Nothing is uploaded",
+    "Phone remote: the touchpad can control the whole computer, in any app. Off until you turn it on in Settings",
     "Fixed: closing or reopening tabs quickly could, rarely, show an error box that froze the whole browser until you answered it"
   ],
   "0.26.2": [
