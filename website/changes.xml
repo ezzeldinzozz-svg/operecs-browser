@@ -5,7 +5,14 @@
   <link href="https://browser.operecs.com/changes.xml" rel="self"/>
   <link href="https://browser.operecs.com/changes"/>
   <id>https://browser.operecs.com/changes</id>
-  <updated>2026-12-16T12:00:00Z</updated>
+  <updated>2026-12-19T12:00:00Z</updated>
+  <entry>
+    <title>Operecs 0.27.0</title>
+    <link href="https://browser.operecs.com/changes#v0.27.0"/>
+    <id>https://browser.operecs.com/changes#v0.27.0</id>
+    <updated>2026-12-19T12:00:00Z</updated>
+    <content type="html">&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Notes beside the page (⌥⌘N, or the toolbar)&lt;/strong&gt; — Each note is a Markdown file in a folder you own. Select text on a page, right-click and Add to Note keeps it with its link. Notes save by themselves, and changes from other apps show up&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Satchel&lt;/strong&gt; — Connect yours in Settings (Sync &amp;amp; Notes) and keep chosen notes in step with its pages, both ways. If both sides changed, Operecs asks which to keep&lt;/li&gt;&lt;li&gt;&lt;strong&gt;PDF tools&lt;/strong&gt; — Open a PDF and click Mark up to highlight, draw, type or sign, then save a copy. Nothing is uploaded&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Phone remote&lt;/strong&gt; — The touchpad can control the whole computer, in any app. Off until you turn it on in Settings&lt;/li&gt;&lt;li&gt;Closing or reopening tabs quickly could, rarely, show an error box that froze the whole browser until you answered it&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
   <entry>
     <title>Operecs 0.26.2</title>
     <link href="https://browser.operecs.com/changes#v0.26.2"/>
