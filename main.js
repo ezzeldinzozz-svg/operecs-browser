@@ -41,7 +41,12 @@ process.on('uncaughtException', (err) => {
     return;
   }
   console.error(err);
-  dialog.showErrorBox('Something went wrong in Operecs', err && err.stack ? err.stack : String(err));
+  // Not showErrorBox: that one freezes the whole browser until it's answered. Automated tests
+  // have nobody to answer; they read the line above.
+  if (process.env.OPERECS_TEST_BACKGROUND === '1' || !app.isReady()) return;
+  dialog
+    .showMessageBox({ type: 'error', message: 'Something went wrong in Operecs', detail: err && err.stack ? err.stack : String(err), buttons: ['OK'] })
+    .catch(() => {});
 });
 
 const updater = require('./updater');
@@ -825,6 +830,8 @@ function updateHandoff(w) {
 
 function sendTabs(w) {
   updateHandoff(w);
+  const front = activeTab(w);
+  if (front && front.wc.isDestroyed()) return; // closing: finishCloseTab sends the list in a moment
   if (!liveWindow(w) || w.chromeView.webContents.isDestroyed()) return;
   const current = activeTab(w);
   const currentUrl = current ? current.wc.getURL() : '';
@@ -912,7 +919,7 @@ function sendTabs(w) {
       toolbarOrder: store.data.settings.toolbarOrder || [],
     },
     pageFrames: pageFrames(w),
-    tabs: shownTabs.map((t) => {
+    tabs: shownTabs.filter((t) => !t.wc.isDestroyed()).map((t) => {
       const pendingEntry = t.pending && t.pending.entries[t.pending.index];
       const url = pendingEntry ? pendingEntry.url : t.wc.getURL();
       return {
@@ -1176,8 +1183,7 @@ function pageFrames(w) {
 }
 
 // A tab whose page is already gone (closed, or swapped for a fresh one when the tab went to sleep)
-// must never be shown: Electron throws "destroyed". Rare and not yet explained (seen in tests,
-// 2026-12-16), so it's skipped and reported once per tab with where it came from.
+// must never be shown: Electron throws "destroyed". Skipped, and reported once per tab.
 function goneTab(t) {
   if (!t.wc.isDestroyed()) return false;
   if (!t.reportedGone) {
@@ -1185,6 +1191,15 @@ function goneTab(t) {
     console.warn(`Tab ${t.id} has a destroyed page; skipped.`, new Error('where').stack);
   }
   return true;
+}
+
+// Loads a sleeping or restored tab's page with its history; just the page if that fails. The tab
+// may be closed, or asleep again with another page, before the answer comes.
+function restoreHistory(tab, history) {
+  const { wc } = tab;
+  wc.navigationHistory.restore(history).catch(() => {
+    if (!wc.isDestroyed()) wc.loadURL(history.entries[history.index].url).catch(() => {});
+  });
 }
 
 function layout(w) {
@@ -1236,7 +1251,14 @@ function layout(w) {
   if (!w.overlay && top > 0) {
     for (const t of w.tabs) {
       if ((t.id === w.activeId || (splitTab && t.id === splitTab.id)) && !goneTab(t)) {
-        w.win.contentView.addChildView(t.view);
+        // While a tab closes, its view can be destroyed a moment before its page says so
+        // (reproduced 2026-12-19); the tab leaves the list as soon as the page does.
+        try {
+          w.win.contentView.addChildView(t.view);
+        } catch (err) {
+          if (!/destroyed/.test(err.message)) throw err;
+          continue;
+        }
         for (const v of devices.mirrorViews(t)) w.win.contentView.addChildView(v); // side-by-side devices
       }
     }
@@ -1797,6 +1819,11 @@ function openPage(tab) {
   tab.wc = wc;
   view.setVisible(false);
   w.win.contentView.addChildView(view);
+  // Registered before the extensions library's own listener: a tab whose page is gone leaves the
+  // list first, so nothing that runs after this can touch it. (Also for a page that goes by itself.)
+  wc.once('destroyed', () => {
+    if (tab.wc === wc && liveWindow(tab.w) && !quitting) finishCloseTab(tab, tab.closingHistory || null);
+  });
   if (extensions && !w.private) {
     // The library announces every new tab as the active one and asks us to select it, which would
     // bring background tabs to the front (and wake a tab that is being put to sleep).
@@ -2252,7 +2279,7 @@ function selectTab(w, id, keepSelection = false) {
   if (tab.pending) {
     const history = tab.pending;
     tab.pending = null;
-    tab.wc.navigationHistory.restore(history).catch(() => tab.wc.loadURL(history.entries[history.index].url).catch(() => {}));
+    restoreHistory(tab, history);
   }
   layout(w);
   tab.wc.focus();
@@ -2310,7 +2337,7 @@ function closeTab(w, id) {
   const page = !tab.pending && !tab.wc.isDestroyed() && !tab.wc.isCrashed() && isWeb(tab.wc.getURL());
   if (!page) return finishCloseTab(tab, history);
   tab.closing = true;
-  tab.wc.once('destroyed', () => finishCloseTab(tab, history));
+  tab.closingHistory = history; // openPage's 'destroyed' listener finishes the job
   tab.wc.close({ waitForBeforeUnload: true });
   // Safety net: a page that neither closes nor asks (hung renderer) mustn't leave a stuck tab.
   setTimeout(() => {
@@ -2617,7 +2644,7 @@ function toggleSplitView(w, partnerId = null) {
   if (partner.pending) {
     const h = partner.pending;
     partner.pending = null;
-    partner.wc.navigationHistory.restore(h).catch(() => partner.wc.loadURL(h.entries[h.index].url).catch(() => {}));
+    restoreHistory(partner, h);
   }
   layout(w);
   sendTabs(w);

@@ -64,7 +64,7 @@ function cdp(url, method, params) {
     // a step that gets no answer fails instead of waiting forever (it hung CI for 20 minutes once)
     const timer = setTimeout(() => {
       ws.close();
-      reject(new Error(`no answer after 30 s: ${String((params && params.expression) || method).slice(0, 140)}`));
+      reject(new Error(`no answer after 30 s: ${String((params && params.expression) || method).replace(/^.*activeTab\(w\);/s, '').trim().slice(0, 140)}`));
     }, 30000);
     ws.addEventListener('close', () => clearTimeout(timer));
     ws.onerror = () => reject(new Error('no connection'));

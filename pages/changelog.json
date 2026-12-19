@@ -1,6 +1,8 @@
 {
   "_comment": "Shown on browser://whatsnew after an update. Add user-visible changes to \"next\" as they land; `npm run release` renames \"next\" to the version it releases (and refuses to release without notes).",
-  "next": [],
+  "next": [
+    "Fixed: closing or reopening tabs quickly could, rarely, show an error box that froze the whole browser until you answered it"
+  ],
   "0.26.2": [
     "Fixed: YouTube's sidebar, videos and Shorts sometimes stayed empty until a refresh. Videos now start right away; YouTube's own in-video ads show, unless you choose to block them: Operecs asks the first time you open YouTube, and the shield has the switch. Blocking them makes YouTube hold some videos back",
     "Ad blocking works better on many sites: its page scripts now run before the site's own, and no longer fail when several share a name",
