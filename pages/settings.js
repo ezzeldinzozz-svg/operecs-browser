@@ -304,6 +304,7 @@ async function loadSettings() {
   document.getElementById('https-only').checked = s.httpsOnly;
   document.getElementById('danger-warnings').checked = s.dangerWarnings !== false;
   document.getElementById('memory-saver').checked = s.memorySaver;
+  document.getElementById('put-away-days').value = String(s.putAwayDays || 0);
   document.getElementById('memory-saver-minutes').value = String(s.memorySaverMinutes);
   document.getElementById('languages').value = s.languages.join(', ');
   document.getElementById('languages-hint').textContent = s.languages.length
@@ -960,6 +961,7 @@ function clearSearchFilter() {
 document.getElementById('https-only').addEventListener('change', (e) => browserAPI.setSetting('httpsOnly', e.target.checked));
 document.getElementById('danger-warnings').addEventListener('change', (e) => browserAPI.setSetting('dangerWarnings', e.target.checked));
 document.getElementById('memory-saver').addEventListener('change', (e) => browserAPI.setSetting('memorySaver', e.target.checked));
+document.getElementById('put-away-days').addEventListener('change', (e) => browserAPI.setSetting('putAwayDays', Number(e.target.value)));
 document.getElementById('memory-saver-minutes').addEventListener('change', (e) => browserAPI.setSetting('memorySaverMinutes', Number(e.target.value)));
 document.getElementById('spellcheck').addEventListener('change', (e) => browserAPI.setSetting('spellcheck', e.target.checked));
 document.getElementById('languages').addEventListener('change', async (e) => {

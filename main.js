@@ -60,6 +60,8 @@ const webapps = require('./lib/webapps');
 const notifications = require('./lib/notifications');
 const memory = require('./lib/memory');
 const hide = require('./lib/hide');
+const tidy = require('./lib/tidy');
+const peek = require('./lib/peek');
 const protection = require('./lib/protection');
 const pdf = require('./lib/pdf');
 const notes = require('./lib/notes');
@@ -98,6 +100,9 @@ Object.defineProperties(M, {
   tabHistory: { get: () => tabHistory },
   toggleNotes: { get: () => toggleNotes },
   toggleBare: { get: () => toggleBare },
+  laterIcon: { get: () => laterIcon },
+  setupPopup: { get: () => setupPopup },
+  canvasColor: { get: () => canvasColor },
   showBareButtons: { get: () => showBareButtons },
   cleanUrl: { get: () => cleanUrl },
   addToNote: { get: () => addToNote },
@@ -527,6 +532,7 @@ function defaultSettings() {
     newtab: { background: 'none', color: '#2a1f4d', showTiles: true, showBookmarks: true }, // background: none | color | image
     pinnedTiles: [], // [{ url, title }] shown first on the new tab page
     mutedSites: [], // sites muted in every tab ("Mute Site")
+    putAwayDays: 0, // tabs not looked at for this many days go to Tab → Put Away (0: never by itself)
     awakeSites: [], // sites whose tabs never sleep ("Keep This Site Awake")
     energySaver: true, // on battery: idle tabs sleep sooner
     privacyStats: true, // show ads and trackers blocked on the new tab page
@@ -1942,8 +1948,13 @@ function openPage(tab) {
   }
   protection.applyWebRtc(wc);
 
-  wc.setWindowOpenHandler(({ url: target, disposition, features }) => {
+  wc.setWindowOpenHandler(({ url: target, disposition, features, postBody, referrer }) => {
     if (isBlockedNavigation(wc.getURL(), target)) return { action: 'deny' };
+    // a Shift-click asks for a new window without saying how big; a page's own pop-ups do say
+    if (disposition === 'new-window' && !features && !postBody && isWeb(target)) {
+      peek.open(tab, target, referrer);
+      return { action: 'deny' };
+    }
     // window.open() with size features (sign-in popups such as "Sign in with Google") opens a
     // real popup that keeps window.opener, which those flows need to report back.
     if (disposition === 'new-window' && isWeb(target)) return { action: 'allow', overrideBrowserWindowOptions: popupOptions(features, tab.w) };
@@ -2174,7 +2185,7 @@ function createTab(w, url, { background = false, after = null, history = null, l
     fullscreen: false,
     blocked: 0, // ads/trackers blocked on the current page
     created: Date.now(),
-    lastShown: Date.now(), // when the tab was last the active one (memory saver)
+    lastShown: (history && history.seen) || Date.now(), // when the tab was last the active one (memory saver)
     capture: new Map(), // frame key -> { camera, microphone, screen } reported by capture-preload.js
     pinned: !!(history && history.pinned),
     groupId: (history && history.groupId) || (after && after.groupId) || null,
@@ -2256,8 +2267,9 @@ function setupPopup(popup, opener) {
       { label: 'Cut', enabled: params.editFlags.canCut, click: () => pwc.cut() },
       { label: 'Copy', enabled: params.editFlags.canCopy, click: () => pwc.copy() },
       { label: 'Paste', enabled: params.editFlags.canPaste, click: () => pwc.paste() },
-    ]).popup({ window: popup });
+    ]).popup({ window: popup.host || popup });
   });
+  if (popup.host) popupHosts.set(pwc, popup.host);
   titled();
 }
 
@@ -3000,6 +3012,7 @@ function showTabMenu(w, id) {
     { type: 'separator' },
     { label: 'Move to New Window', accelerator: acc('move-tab-window', ''), enabled: w.tabs.length > 1, click: () => moveTabToNewWindow(tab) },
     ...sendToDeviceMenu(w, tab),
+    ...tidy.menuFor(w, tab),
     { type: 'separator' },
     { label: 'Close', accelerator: acc('close-tab', 'CmdOrCtrl+W'), click: () => closeTab(w, tab.id) },
     {
@@ -3339,7 +3352,7 @@ function updateHistoryTitle(tab) {
 
 // A tab's back/forward history, trimmed for storage. Error pages restore as their original URL.
 function tabHistory(tab) {
-  if (tab.pending) return { entries: tab.pending.entries.map(({ url, title }) => ({ url, title })), index: tab.pending.index, pinned: tab.pinned, groupId: tab.groupId || null, workspace: tab.workspace || 'Default' }; // restored but never opened
+  if (tab.pending) return { entries: tab.pending.entries.map(({ url, title }) => ({ url, title })), index: tab.pending.index, pinned: tab.pinned, seen: tab.lastShown, groupId: tab.groupId || null, workspace: tab.workspace || 'Default' }; // restored but never opened
   if (tab.wc.isDestroyed()) return null;
   const nav = tab.wc.navigationHistory;
   let entries = nav.getAllEntries().map((e) => {
@@ -3355,7 +3368,7 @@ function tabHistory(tab) {
   if (!keep[index]) return null;
   index -= keep.slice(0, index).filter((k) => !k).length;
   entries = entries.filter((_e, i) => keep[i]);
-  return entries.length ? { entries, index, pinned: tab.pinned, groupId: tab.groupId || null, workspace: tab.workspace || 'Default' } : null;
+  return entries.length ? { entries, index, pinned: tab.pinned, seen: tab.w.activeId === tab.id ? Date.now() : tab.lastShown, groupId: tab.groupId || null, workspace: tab.workspace || 'Default' } : null;
 }
 
 // A window's tabs (with their back/forward history), size and groups, as session restore and
@@ -3521,11 +3534,12 @@ const windowOfSession = (ses) => windows.find((w) => w.ses === ses) || null;
 
 let nextPromptId = 1;
 
+const popupHosts = new WeakMap(); // a peeked page -> the window it's shown in
 const popupOpeners = new WeakMap(); // a pop-up window's page -> the tab that opened it
 
 // A pop-up has no toolbar for the question, so it's asked in a dialog on the pop-up itself.
 async function askInPopup(wc, w, origin, keys, callback) {
-  const { response } = await dialog.showMessageBox(BrowserWindow.fromWebContents(wc), {
+  const { response } = await dialog.showMessageBox(popupHosts.get(wc) || BrowserWindow.fromWebContents(wc), {
     type: 'question',
     message: `${new URL(origin).host} wants to ${keys.map((k) => PERM_LABELS[k]).join(' and ')}`,
     buttons: ['Allow', 'Not Now', 'Block'],
@@ -4177,6 +4191,7 @@ function showPageMenu(tab, params) {
   if (params.linkURL && isWeb(params.linkURL)) {
     groups.push([
       { label: 'Open Link in New Tab', click: () => createTab(w, params.linkURL, { after: tab, background: true }) },
+      { label: 'Peek at Link', click: () => peek.open(tab, params.linkURL) },
       { label: 'Open Link in New Window', click: () => openInNewWindow(params.linkURL, w.private) },
       ...(w.private
         ? []
@@ -5052,6 +5067,8 @@ app.whenReady().then(() => {
   setupIpc();
   memory.init();
   hide.init();
+  tidy.init();
+  peek.init();
   setupSync();
   remote.init();
   agent.init({

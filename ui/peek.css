@@ -1,0 +1,8 @@
+/* the header of a peek window (lib/peek.js: HEADER is its height) */
+body.peek { background: var(--canvas); }
+.peek header { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 6px 0 14px; -webkit-app-region: drag; }
+.peek button { flex: none; -webkit-app-region: no-drag; }
+.peek #host { flex: none; font-weight: 500; }
+.peek #title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--fg-dim); }
+.peek #close { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border-radius: 8px; color: var(--fg-dim); }
+.peek button:hover { background: var(--surface-hover); color: var(--fg); }

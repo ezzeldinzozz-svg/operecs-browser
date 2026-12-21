@@ -7,7 +7,10 @@
     "Hide everything but the page with ⇧⌘F; touch the edge of the window and the bars slide back in",
     "The window softly takes on the site's color (Settings → Appearance & Toolbar turns it off)",
     "Tabs open, close and move smoothly (not when Reduce Motion is on)",
-    "Settings, New Tab, notes, popups and dialogs match the new look"
+    "Settings, New Tab, notes, popups and dialogs match the new look",
+    "Peek: Shift-click a link to see it in a small window over the page; Esc closes it, Open as Tab keeps it",
+    "Snooze a tab until this evening, tomorrow or next week (right-click it)",
+    "Tidy tabs: close duplicates, and put away tabs you haven't looked at for days (Tab menu; Settings → Apps, System & About can do it by itself)"
   ],
   "0.27.1": [
     "Connect your Satchel with one click: Operecs opens it, you check the code and choose Allow. No access key to copy"

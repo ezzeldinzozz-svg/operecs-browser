@@ -1,0 +1,223 @@
+'use strict';
+
+// The window itself: bars and layouts, hiding them, the site's color, peeking at links, tidy and
+// snoozed tabs, accounts, in a
+// throwaway profile against a local site. Run after `npm run build`:
+//   node scripts/window-test.js   (SHOTS=<folder> saves pictures)
+
+const { spawn } = require('child_process');
+const fs = require('fs');
+const http = require('http');
+const os = require('os');
+const path = require('path');
+
+const ROOT = path.join(__dirname, '..');
+const PORT = 8794;
+const [MAIN, PAGES] = [9276, 9277];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let failures = 0;
+// Typing and clicking only reach a window in front, and test windows stay behind the person working
+// on this computer (OPERECS_TEST_BACKGROUND): on a local run those checks may be skipped; CI runs them.
+const inFront = (name, ok, detail) => (ok || process.env.CI ? check(name, ok, detail) : console.log(`  skip ${name} (needs the window in front; checked on CI)`));
+const check = (name, ok, detail) => {
+  if (!ok) failures++;
+  console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail !== undefined && detail !== '' ? ` — ${detail}` : ''}`);
+};
+
+const referrers = {};
+const page = (url) => `<!doctype html><title>Page ${url}</title><meta name="referrer" content="unsafe-url">
+  <style>body{margin:0;font:16px sans-serif} .promo-box{height:120px;background:#fc9} main p{margin:20px}</style>
+  <div class="promo-box"><b id="inner">Subscribe now</b></div><main>${[...Array(120)].map((_, i) => `<p>Row ${i}</p>`).join('')}</main>
+  <form><input id="name" type="text"></form>
+  <script>window.ballast = [...Array(200000)].map((_, i) => ({ i, s: 'x' + i }));</script>`;
+const site = http.createServer((req, res) => {
+  referrers[`${req.headers.host}${req.url}`] = req.headers.referer || '';
+  if (req.url === '/slow.bin') {
+    // 2 MB, a little at a time, so the download is running long enough to have a speed
+    res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-disposition': 'attachment; filename="slow.bin"', 'content-length': 2 * 1048576 });
+    let sent = 0;
+    const t = setInterval(() => {
+      if (res.destroyed || sent >= 2 * 1048576) return clearInterval(t), res.end();
+      res.write(Buffer.alloc(65536));
+      sent += 65536;
+    }, 100);
+    return;
+  }
+  res.writeHead(200, { 'content-type': 'text/html' });
+  res.end(page(req.url));
+});
+
+function cdp(url, method, params) {
+  const ws = new WebSocket(url);
+  return new Promise((resolve, reject) => {
+    // a step that gets no answer fails instead of waiting forever (it hung CI for 20 minutes once)
+    const timer = setTimeout(() => {
+      ws.close();
+      reject(new Error(`no answer after 30 s: ${String((params && params.expression) || method).replace(/^.*activeTab\(w\);/s, '').trim().slice(0, 140)}`));
+    }, 30000);
+    ws.addEventListener('close', () => clearTimeout(timer));
+    ws.onerror = () => reject(new Error('no connection'));
+    ws.onopen = () => ws.send(JSON.stringify({ id: 1, method, params }));
+    ws.onmessage = (m) => {
+      const d = JSON.parse(m.data);
+      if (d.id !== 1) return;
+      ws.close();
+      if (d.error) reject(new Error(d.error.message));
+      else if (d.result.exceptionDetails) reject(new Error(d.result.exceptionDetails.exception?.description || 'eval failed'));
+      else resolve(d.result.result ? d.result.result.value : d.result);
+    };
+  });
+}
+async function evaluate(port, expression, match) {
+  const list = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
+  // an exact address first: browser://ui/ is also the start of browser://ui/status.html
+  const t = match ? list.find((x) => x.url === match) || list.find((x) => x.url.startsWith(match)) : list[0];
+  if (!t) throw new Error(`no target ${match}`);
+  return cdp(t.webSocketDebuggerUrl, 'Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true });
+}
+const MOD = "const req = process.mainModule.require.bind(process.mainModule); const E = req('electron'); const M = req('./lib/context');";
+const main = (body) => evaluate(MAIN, `(async () => { ${MOD} const w = M.windows[0]; const tab = M.activeTab(w); ${body} })()`);
+const inPage = (url, body) => evaluate(PAGES, `(async () => { ${body} })()`, url);
+const until = async (fn, ms = 10000) => {
+  const end = Date.now() + ms;
+  for (;;) {
+    const v = await fn().catch(() => false);
+    if (v || Date.now() > end) return v;
+    await sleep(200);
+  }
+};
+const at = (host, p = '/') => `http://${host}.localhost:${PORT}${p}`;
+const open = async (url) => {
+  const id = await main(`return M.createTab(w, ${JSON.stringify(url)}).id`);
+  await until(() => main(`const t = M.getTab(w, ${id}); return !t.wc.isLoading() && t.wc.getURL() === ${JSON.stringify(url)}`));
+  return id;
+};
+const shot = async (name, match) => {
+  if (!process.env.SHOTS) return;
+  const list = await (await fetch(`http://127.0.0.1:${PAGES}/json`)).json();
+  const { data } = await cdp(list.find((x) => x.url.startsWith(match)).webSocketDebuggerUrl, 'Page.captureScreenshot', {});
+  fs.writeFileSync(path.join(process.env.SHOTS, `${name}.png`), Buffer.from(data, 'base64'));
+};
+
+// the whole run: a hang anywhere ends it with a clear failure
+setTimeout(() => {
+  console.log('  FAIL the test run took more than 12 minutes');
+  process.exit(1);
+}, 12 * 60000).unref();
+
+(async () => {
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'operecs-window-'));
+  fs.writeFileSync(path.join(profile, 'browser-data.json'), JSON.stringify({ welcomed: true, lastVersion: require('../package.json').version, cleanExit: true, settings: { memorySaverMinutes: 30, confirmClose: false, autoplay: 'allow', startup: 'newtab' } }));
+  await new Promise((r) => site.listen(PORT, r));
+  const extra = process.platform === 'linux' ? ['--password-store=basic'] : process.platform === 'darwin' ? ['--use-mock-keychain'] : [];
+  const app = spawn(require('electron'), [`--inspect=${MAIN}`, '.', `--remote-debugging-port=${PAGES}`, ...extra], { cwd: ROOT, env: { ...process.env, OPERECS_TEST_BACKGROUND: '1', BROWSER_PROFILE_DIR: profile }, stdio: process.env.VERBOSE ? 'inherit' : 'ignore' });
+  try {
+    await until(() => evaluate(MAIN, "(() => { const E = process.mainModule.require('electron'); return E.app.isReady() && E.BaseWindow.getAllWindows().length > 0 })()"), 30000);
+    await sleep(2500);
+
+    console.log('The window: bars, hiding them, the site’s color');
+    // where things end up, not how they get there: with the display asleep no frames are drawn and transitions never end
+    await inPage('browser://ui/', "const s = new CSSStyleSheet(); s.replaceSync('*{transition:none!important}'); document.adoptedStyleSheets = [s]; return 1");
+    // the page starts right where the bars end, in every layout: sizes live in main.js and in ui/style.css
+    for (const [name, set] of Object.entries({
+      normal: {}, compact: { compactMode: true, compactToolbar: true }, 'compact toolbar': { compactToolbar: true },
+      vertical: { verticalTabs: true }, 'vertical, compact': { verticalTabs: true, compactMode: true, compactToolbar: true },
+      'vertical, icons': { verticalTabs: true, verticalTabsCollapsed: true }, 'vertical, icons, compact': { verticalTabs: true, verticalTabsCollapsed: true, compactMode: true, compactToolbar: true },
+    })) {
+      const all = { compactMode: false, compactToolbar: false, verticalTabs: false, verticalTabsCollapsed: false, showBookmarksBar: false, ...set };
+      const page = JSON.parse(await main(`Object.assign(M.store.data.settings, ${JSON.stringify(all)}); M.applySettingEffects('verticalTabs'); const b = tab.view.getBounds(); return JSON.stringify([b.x, b.y])`));
+      const fit = async () => JSON.parse(await inPage('browser://ui/', "const t = document.getElementById('toolbar').getBoundingClientRect(); const s = document.getElementById('tabstrip').getBoundingClientRect(); return JSON.stringify([document.body.classList.contains('vertical') ? s.right + 8 : 8, t.bottom])"));
+      await until(async () => String(await fit()) === String(page), 1500);
+      check(`the page meets the bars: ${name}`, String(await fit()) === String(page), `bars ${await fit()} page ${page}`);
+    }
+    const room = await inPage('browser://ui/', "const o = document.getElementById('omnibox').getBoundingClientRect(); const all = [...document.querySelectorAll('#toolbar button, #omnibox')].filter((x) => x.offsetWidth).map((x) => x.getBoundingClientRect()); const before = Math.max(...all.filter((r) => r.right <= o.left).map((r) => r.right)); return o.left - before");
+    check('vertical tabs leave room to drag the window by', room >= 24, room);
+    await main("Object.assign(M.store.data.settings, { compactMode: false, compactToolbar: false, verticalTabs: false, verticalTabsCollapsed: false }); M.applySettingEffects('verticalTabs'); return 1");
+    const top = await main('return tab.view.getBounds().y');
+    await main("M.toggleBare(w); return 1");
+    await sleep(400);
+    check('hiding the bars gives their room to the page', (await main('return tab.view.getBounds().y')) <= (process.platform === 'win32' ? 32 : 8) && top > 60, top);
+    const barsTop = "document.getElementById('toolbar').getBoundingClientRect().bottom";
+    check('and they’re out of sight', (await inPage('browser://ui/', `return ${barsTop}`)) <= 0);
+    await inPage('browser://ui/', "document.dispatchEvent(new MouseEvent('mousemove', { clientX: 300, clientY: 3, bubbles: true })); return 1");
+    await sleep(400);
+    check('touching the edge brings them back, over the page', (await inPage('browser://ui/', `return ${barsTop}`)) > 60 && (await main('return w.overlay')) === true);
+    await inPage('browser://ui/', "document.dispatchEvent(new MouseEvent('mousemove', { clientX: 300, clientY: 400, bubbles: true })); return 1");
+    await sleep(600);
+    check('and moving away hides them again', (await inPage('browser://ui/', `return ${barsTop}`)) <= 0 && (await main('return w.overlay')) === false);
+    await main("M.toggleBare(w); return 1");
+    await sleep(300);
+    check('the same shortcut brings the bars back for good', (await main('return tab.view.getBounds().y')) === top && (await inPage('browser://ui/', `return ${barsTop}`)) === top);
+    const frame = () => inPage('browser://ui/', "return document.body.style.getPropertyValue('--canvas')");
+    const plain = await frame();
+    await main("tab.themeColor = '#ff0000'; M.sendTabs(w); return 1");
+    await until(async () => (await frame()) !== plain, 2000);
+    const tinted = await frame();
+    check('the frame takes a little of the site’s color', /^#[0-9a-f]{6}$/.test(tinted) && tinted !== plain, `${plain} ${tinted}`);
+    await main("tab.themeColor = '#777777'; M.sendTabs(w); return 1");
+    await sleep(200);
+    check('but not a grey', (await frame()) === plain);
+    await main("tab.themeColor = '#ff0000'; M.store.data.settings.tintBar = false; M.applySettingEffects('tintBar'); return 1");
+    await sleep(200);
+    check('and not when it’s turned off', (await frame()) === plain);
+    await main("tab.themeColor = ''; M.store.data.settings.tintBar = true; M.store.data.settings.showBookmarksBar = true; M.applySettingEffects('tintBar'); return 1");
+
+    console.log('Peek, tidy tabs, snooze');
+    const base = await open(at('peek'));
+    await main(`M.selectTab(w, ${base}); return 1`);
+    const tabsBefore = await main('return w.tabs.length');
+    const P = "const peek = req('./lib/peek'); const p = [...peek.peeks.values()][0];";
+    await main(`${P} peek.open(tab, '${at('peek2', '/x')}'); return 1`);
+    await until(() => main(`${P} return !!p && p.wc.getURL().includes('peek2') && !p.wc.isLoading()`));
+    check('a peek opens over the page, not as a tab', (await main(`${P} return p.wc.getURL()`)) === at('peek2', '/x') && (await main('return w.tabs.length')) === tabsBefore);
+    check('its header says which site it is', await until(async () => (await inPage('browser://ui/peek.html', "return document.getElementById('host').textContent")) === 'peek2.localhost', 4000));
+    check('the page in it can’t use the browser’s own buttons', (await main(`${P} return p.wc.executeJavaScript('typeof window.browserAPI')`)) === 'undefined');
+    await main(`${P} p.wc.executeJavaScript("location.href = 'browser://settings/'").catch(() => {}); return 1`);
+    await sleep(300);
+    check('nor open its settings', (await main(`${P} return p.wc.getURL()`)) === at('peek2', '/x'));
+    await inPage('browser://ui/peek.html', "document.getElementById('keep').click(); return 1");
+    await until(() => main(`return M.activeTab(w).wc.getURL().includes('peek2')`));
+    check('“Open as Tab” keeps it', (await main(`${P} return !p && M.activeTab(w).wc.getURL()`)) === at('peek2', '/x') && (await main('return w.tabs.length')) === tabsBefore + 1);
+    await main(`${P} peek.open(tab, '${at('peek2', '/y')}'); return 1`);
+    await sleep(500);
+    await main(`${P} p.wc.emit('before-input-event', { preventDefault() {} }, { type: 'keyDown', key: 'Escape' }); return 1`);
+    await sleep(400);
+    check('Esc closes it', (await main(`${P} return !p`)) === true && (await main('return w.tabs.length')) === tabsBefore + 1);
+    await main("tab.wc.focus(); await tab.wc.executeJavaScript(\"document.body.innerHTML = '<a href=/shifted style=\\\"position:fixed;left:0;top:0;width:200px;height:200px\\\">x</a>'; 1\"); for (const type of ['mouseDown', 'mouseUp']) tab.wc.sendInputEvent({ type, x: 60, y: 60, button: 'left', clickCount: 1, modifiers: ['shift'] }); return 1");
+    inFront('Shift-click on a link peeks at it', await until(() => main(`${P} return !!p && p.wc.getURL().endsWith('/shifted')`), 4000));
+    await main(`${P} if (p) p.close(); return 1`);
+
+    const T = "const tidy = req('./lib/tidy');";
+    for (let i = 0; i < 3; i++) await main(`M.createTab(w, '${at('twice')}', { background: true }); return 1`);
+    await until(() => main("return w.tabs.filter((t) => t.wc.getURL().includes('twice')).length === 3"));
+    check('duplicates are found, one stays', (await main(`${T} return tidy.duplicates(w).length`)) === 2);
+    await main(`${T} tidy.closeDuplicates(w); return 1`);
+    check('and closed', await until(() => main("return w.tabs.filter((t) => t.wc.getURL().includes('twice')).length === 1"), 5000));
+    await main("w.tabs.find((t) => t.wc.getURL().includes('twice')).lastShown = Date.now() - 4 * 86400000; return 1");
+    check('only tabs left alone for days are old', (await main(`${T} return [tidy.old(w, 3).length, tidy.old(w, 7).length].join()`)) === '1,0');
+    await main(`${T} await tidy.putAwayOld(w, 3); return 1`);
+    check('putting them away takes them off the strip and keeps them', await until(() => main("return !w.tabs.some((t) => t.wc.getURL().includes('twice')) && M.store.data.tidy.length === 1 && !M.store.data.tidy[0].wake"), 5000));
+    await main(`${T} tidy.bringBack(M.store.data.tidy[0].id); return 1`);
+    check('one click brings one back', await until(() => main("return M.activeTab(w).wc.getURL().includes('twice') && M.store.data.tidy.length === 0"), 5000));
+    await main(`${T} tidy.snooze(w, tab, Date.now() + 3600000); return 1`);
+    check('a snoozed tab goes', await until(() => main("return !w.tabs.some((t) => t.wc.getURL().includes('twice')) && M.store.data.tidy[0].wake > Date.now()"), 5000));
+    await main(`${T} tidy.wakeUp(); return 1`);
+    check('stays away until its time', (await main('return M.store.data.tidy.length')) === 1);
+    const here = await main('return w.activeId');
+    await main(`${T} tidy.wakeUp(Date.now() + 3700000); return 1`);
+    check('then comes back behind the page you’re on', (await until(() => main("return w.tabs.some((t) => t.wc.getURL().includes('twice'))"), 5000)) && (await main('return w.activeId')) === here && (await main('return M.store.data.tidy.length')) === 0);
+    check('the times offered are all ahead', (await main(`${T} return [new Date(2026, 11, 21, 23, 50), new Date(2026, 11, 26, 8), new Date(2026, 11, 27, 12), new Date(2026, 11, 31, 16)].every((d) => tidy.snoozeTimes(d).every(([, t]) => t > d.getTime()))`)) === true);
+
+  } catch (err) {
+    check(`test run stopped: ${err.message}`, false); if (process.env.STACK) console.log(err.stack);
+  } finally {
+    app.kill('SIGTERM');
+    await sleep(1500);
+    app.kill('SIGKILL');
+    site.close();
+    site.closeAllConnections();
+    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
+  }
+  console.log(failures ? `\n${failures} check(s) failed.` : '\nAll window checks passed.');
+  process.exit(failures ? 1 : 0);
+})();

@@ -224,6 +224,8 @@ if (location.protocol === 'browser:' && window === window.top) {
     onScreenPicker: on('screen-picker'),
     onDevicePicker: on('device-picker'),
     onStatus: on('status'),
+    onPeek: on('peek'),
+    peekDo: (what) => ipcRenderer.send('peek:do', what),
     listExtensions: call('ext:list'),
     removeExtension: call('ext:remove'),
     setExtensionEnabled: call('ext:set-enabled'),

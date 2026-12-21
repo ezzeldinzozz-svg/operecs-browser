@@ -44,6 +44,8 @@ jobs:
         run: node scripts/webapp-test.js
       - name: Browsing tests (sleeping tabs, hidden elements, protection, floating video, workspaces)
         run: node scripts/browsing-test.js
+      - name: Window tests (layouts, hidden bars, tint, peek, tidy and snoozed tabs)
+        run: node scripts/window-test.js
       - name: Tool tests (PDF tools, notes, whole-computer pointer)
         run: node scripts/tools-test.js
       - uses: actions/upload-artifact@v4
