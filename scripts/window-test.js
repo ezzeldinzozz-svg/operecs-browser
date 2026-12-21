@@ -175,13 +175,12 @@ setTimeout(() => {
     await sleep(300);
     check('nor open its settings', (await main(`${P} return p.wc.getURL()`)) === at('peek2', '/x'));
     await inPage('browser://ui/peek.html', "document.getElementById('keep').click(); return 1");
-    await until(() => main(`return M.activeTab(w).wc.getURL().includes('peek2')`));
+    await until(() => main(`${P} return !p && M.activeTab(w).wc.getURL().includes('peek2')`));
     check('“Open as Tab” keeps it', (await main(`${P} return !p && M.activeTab(w).wc.getURL()`)) === at('peek2', '/x') && (await main('return w.tabs.length')) === tabsBefore + 1);
     await main(`${P} peek.open(tab, '${at('peek2', '/y')}'); return 1`);
     await sleep(500);
     await main(`${P} p.wc.emit('before-input-event', { preventDefault() {} }, { type: 'keyDown', key: 'Escape' }); return 1`);
-    await sleep(400);
-    check('Esc closes it', (await main(`${P} return !p`)) === true && (await main('return w.tabs.length')) === tabsBefore + 1);
+    check('Esc closes it', !!(await until(() => main(`${P} return !p`), 4000)) && (await main('return w.tabs.length')) === tabsBefore + 1);
     await main("tab.wc.focus(); await tab.wc.executeJavaScript(\"document.body.innerHTML = '<a href=/shifted style=\\\"position:fixed;left:0;top:0;width:200px;height:200px\\\">x</a>'; 1\"); for (const type of ['mouseDown', 'mouseUp']) tab.wc.sendInputEvent({ type, x: 60, y: 60, button: 'left', clickCount: 1, modifiers: ['shift'] }); return 1");
     inFront('Shift-click on a link peeks at it', await until(() => main(`${P} return !!p && p.wc.getURL().endsWith('/shifted')`), 4000));
     await main(`${P} if (p) p.close(); return 1`);

@@ -294,8 +294,7 @@ setTimeout(() => {
     const sd = () => inPage('browser://settings', "return document.getElementById('sd-body').innerText.replace(/\\s+/g, ' ')");
     check('a site’s own page lists its permissions and zoom', /Zoom: 144%/.test(await sd()) && (await inPage('browser://settings', "return [...document.querySelectorAll('#sd-body select')].some((x) => x.value === 'allow')")) === true, (await sd()).slice(0, 100));
     await inPage('browser://settings', "window.confirm = () => true; document.getElementById('sd-reset').click(); return 1");
-    await sleep(1200);
-    check('Reset site forgets them', (await main("return JSON.stringify([M.store.data.permissions['https://e.localhost:" + PORT + "'] || null, M.store.data.zoom['e.localhost'] || null])")) === '[null,null]');
+    check('Reset site forgets them', !!(await until(async () => (await main("return JSON.stringify([M.store.data.permissions['https://e.localhost:" + PORT + "'] || null, M.store.data.zoom['e.localhost'] || null])")) === '[null,null]', 10000)));
 
     console.log('One sound at a time');
     const v1 = await open(at('one', '/video'));
