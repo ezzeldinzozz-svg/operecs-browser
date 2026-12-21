@@ -3,7 +3,9 @@
 Everything needed to pick this project up on any device. **Keep this file current:** update it
 in the same commit as any change to features, architecture, setup, or plans.
 
-_Last updated: 2026-12-21 · Current release: v0.27.1 (Apple silicon + Intel Mac, Windows; Linux dropped, stays on v0.23.0)_
+_Last updated: 2026-12-21 · Current release: v0.28.0 (Apple silicon + Intel Mac, Windows; Linux dropped, stays on v0.23.0)_
+
+**v0.28.0 added:** the new look (one scale, new icons, centered address bar, hide everything, site tint, motion), peek, accounts per tab, tidy and snoozed tabs, drawing on screenshots, the recorder, phone to computer, and tasks.
 
 **v0.27.1 added:** connecting Satchel with one click (no access key to copy).
 
@@ -211,7 +213,7 @@ tested in CI and released since v0.24.2; Linux isn't built at all). The working 
 it: must have / should have / nice to have / blocked / parked); the old all-platform checklist is
 `research/features-archive.md`. Work top to bottom through "must have for 1.0".
 
-No built-in AI: the owner dropped it 2026-12-21. The UI overhaul, the features the owner picked and Tasks are done (2026-12-21) and wait for a release; what comes next is the owner's choice.
+No built-in AI: the owner dropped it 2026-12-21. The UI overhaul, the features the owner picked and Tasks are done and released in v0.28.0; what comes next is the owner's choice.
 
 After 1.0: the "Later" section of `FEATURES.md` (Claude Code/Codex in the browser, Notes, Work canvas, built-in tools, browsing ideas, sync, website), from the browser study in `research/browser-study-2026-10.md`.
 
