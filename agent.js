@@ -489,7 +489,13 @@ const TOOLS = [
     run: async ({ tab }) => {
       const t = tabById(tab);
       if (!t) return { error: 'No such tab. Use open first.' };
-      let img = await t.wc.capturePage();
+      // a page that has only just changed may not have drawn anything yet
+      let img = null;
+      for (let i = 0; i < 12 && (!img || img.isEmpty()) && !t.wc.isDestroyed(); i++) {
+        if (i) await new Promise((r) => setTimeout(r, 250));
+        img = await t.wc.capturePage(undefined, { stayHidden: true }).catch(() => null);
+      }
+      if (!img || img.isEmpty()) return { error: 'The page has not drawn anything yet. Try again in a moment, or use snapshot.' };
       if (img.getSize().width > 1024) img = img.resize({ width: 1024 });
       return { image: img.toJPEG(60).toString('base64') };
     },
