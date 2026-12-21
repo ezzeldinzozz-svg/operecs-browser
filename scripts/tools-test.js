@@ -263,7 +263,7 @@ setTimeout(() => {
     const D = "const todo = req('./lib/todo');";
     await main(`${D} if (w.notesView) M.toggleNotes(w); todo.showPanel(w, true); return 1`);
     const tasks = (body) => inPage('browser://notes/', body);
-    check('the panel opens on Tasks', (await until(() => tasks("return !document.getElementById('tasks-view').hidden && document.getElementById('list-view').hidden"), 6000)) === true);
+    check('the panel opens on Tasks', (await until(() => tasks("return !document.getElementById('tasks-view').hidden && document.getElementById('list-view').hidden"), 6000)) === true, await tasks("return [...document.querySelectorAll('section')].map((x) => x.id + ' ' + !x.hidden).join() + ' ' + document.readyState + ' ' + (await browserAPI.todoTab())"));
     await tasks("const t = document.getElementById('task'); t.value = 'call Anna tomorrow at 3'; t.dispatchEvent(new Event('input')); return 1");
     check('it shows how the time was understood', !!(await until(() => tasks("return /call Anna.*Tomorrow, /.test(document.getElementById('task-when').textContent)"), 3000)));
     await tasks("document.getElementById('task-form').requestSubmit(); return 1");

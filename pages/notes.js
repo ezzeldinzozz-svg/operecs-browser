@@ -389,8 +389,10 @@ $('from-satchel').addEventListener('click', async () => {
   }
 });
 
-(async () => {
+addEventListener('DOMContentLoaded', async () => { // tasks-panel.js is there too by then
+  // the panel's other half (tasks-panel.js); it doesn't wait for the notes to be read
+  if ((await api.todoTab()) === 'tasks') return void (await half('tasks', true), loadList());
   await loadList();
   const last = await api.notesCurrent();
   if (last) openNote(last);
-})();
+});

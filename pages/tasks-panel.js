@@ -111,4 +111,3 @@ document.addEventListener('focusout', (e) => e.target.classList.contains('what')
 api.onTodoChanged(drawTasks);
 api.onTodoShow((write) => half('tasks', write));
 setInterval(drawTasks, 60000); // "Today" turns into "Now"
-api.todoTab().then((tab) => tab === 'tasks' && half('tasks', true));
