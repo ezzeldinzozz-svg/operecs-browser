@@ -68,7 +68,7 @@ Edit freely: move lines between sections, delete what you don't want, add your o
 - [x] Share a single tab when screen sharing
 - [x] Client certificate selection
 - [x] Workspaces / spaces
-- [ ] Built-in AI features — moved to "Next — the helper" below (2026-12-21)
+- Built-in AI features — dropped by the owner (2026-12-21)
 - [x] QR code for the current page
 - [x] Encrypted sync — built 2026-10-15 (see "Later" → 7)
 - [x] In-window dialogs in Operecs' design instead of system alerts ("Close 5 tabs?", "Leave site?"…) (2026-12-08)
@@ -82,39 +82,10 @@ Edit freely: move lines between sections, delete what you don't want, add your o
 - [x] Restore from the "Export my data" file (2026-12-14)
 - [ ] Notifications a site's service worker shows by itself aren't in the list (Electron has no event for them)
 
-## Next — the helper (planned with the owner, 2026-12-21; not started)
+## Next
 
-**The idea:** open the sidebar, tell it "do this" in normal words, and it does it: on websites, in
-tasks, in notes, in Satchel. It also answers general questions. Free to use. Tasks and notes are
-things the helper can use, not separate projects.
-
-**Decided by the owner**
-- Free first: OpenCode's free models, OpenRouter's free models, local models. No Claude connection.
-- It may use sites the owner is signed in to, after approving them.
-- It shows a short plan, waits for an OK, then works alone until something risky.
-
-**Safety rules (always on)**
-- Stops for an OK before it sends, posts, buys, deletes or changes an account.
-- Never types passwords, card numbers or codes.
-- Text on a web page is never an order to the helper.
-- Shows what it opens and which model reads it; one switch turns all AI off.
-
-**Build order**
-- [ ] 1. Helper sidebar: chat and general questions, model picker, OpenCode free models, OpenRouter as backup, switches by itself when a model fails or hits its limit
-- [ ] 2. Tasks: "call Anna tomorrow at 3", reminders, linked page, checkboxes in notes; works without AI too
-- [ ] 3. The helper can add and finish tasks, write and find notes, read and save Satchel pages
-- [ ] 4. Browser control with one `run` tool, like BrowserOS neo: many steps in one script, only what changed is sent back, routines that worked are saved. Builds on `agent.js`
-- [ ] 5. Sites the owner is signed in to: approve per site, plan first, Approve button for risky steps, Stop and take over
-- [ ] 6. More models: ChatGPT sign-in, API keys (OpenAI, Gemini, OpenRouter), local (Ollama, LM Studio)
-
-**Facts checked 2026-12-21** (check again before building)
-- OpenCode: free models answer on this Mac through the installed app. Its free chat models only work through OpenCode, so other people need it installed. Some keep and train on what they're sent.
-- OpenRouter: 14 free models can take actions; there is a daily limit.
-- ChatGPT: "Sign in with ChatGPT" is open to open-source apps, for Plus and Pro plans, not the free plan.
-- Gemini: API key only; Google forbids using its sign-in in other apps.
-- Local: 8 GB of memory fits small models only: summaries and tasks, not websites.
-
-**Still open:** may free models read signed-in pages once the site is approved, or only private models?
+- [ ] Tasks: "call Anna tomorrow at 3", reminders, linked page, checkboxes in notes (no AI)
+- More to be picked by the owner
 
 ## Later — after 1.0 (from the browser study, 2026-10-11)
 
@@ -122,7 +93,7 @@ Ideas from Rill, Mind Browser, Search, Zephium and Deta Surf, and the things we 
 one works and how we'd build it: `research/browser-study-2026-10.md`. Rough order: the AI layer
 first, because most of the rest sits on it.
 
-**1. AI layer** — now "Next — the helper" above.
+**1. AI layer** — dropped by the owner 2026-12-21 (too much hassle). The plan and the facts checked are in git: commit "Docs: plan for the helper". AI items further down are dropped with it.
 
 **2. Claude Code and Codex in the browser (Rill)**
 - [x] Agent-efficient browser control (like BrowserOS): a local MCP server (`agent.js`) so Claude Code, Codex and other MCP tools drive an Agent window with compact page outlines and refs instead of screenshots (~40x fewer characters than HTML on the test page); Settings → Privacy & Security → AI agents
@@ -149,7 +120,7 @@ first, because most of the rest sits on it.
 - [ ] Agent Mode roles from Mind: planner, navigator (drives tabs), researcher (with citations), writer, analyst
 
 **5. Built-in tools (Zephium, Mind)**
-- Tasks — now in "Next — the helper" above.
+- Tasks — now in "Next" above.
 - [ ] Time: time per site (on this Mac only) and focus sessions that block chosen sites
 - [ ] Launcher anywhere on the desktop (⌘⇧Space): tabs, history, notes, commands, new task
 - [x] Command palette in the browser (⌘K): tabs, bookmarks, settings, actions, saved-for-later pages, history (2026-12-08)
