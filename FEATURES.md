@@ -93,6 +93,10 @@ Edit freely: move lines between sections, delete what you don't want, add your o
 - [ ] Compact mode, vertical tabs, both together, sidebar, spaces, groups, split view: each revised
 - [ ] Menus, popups, dialogs, panels (notes, downloads, media, shield) match each other
 - [ ] Settings, new tab, history, bookmarks, downloads and error pages
+- [ ] Hide everything: one shortcut leaves only the page; the bars slide in when you touch the edge
+- [ ] Top bar softly tinted by the site's color (can be turned off; text stays readable)
+- [ ] Smooth motion: tabs open, close and move with quick, subtle animation (off with Reduce Motion)
+- [ ] One menu style everywhere, with shortcut hints
 - [ ] Second opinion from Antigravity: brief in `research/ui-review-brief.md`, its answer in `research/ui-review-antigravity.md`
 
 **Picked by the owner, after the overhaul**
