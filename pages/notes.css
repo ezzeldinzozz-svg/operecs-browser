@@ -36,3 +36,33 @@ body.notes footer { display: flex; align-items: center; gap: 8px; flex-wrap: wra
 #pick-new { display: flex; gap: 8px; margin: 12px 0; }
 #pick-new input { flex: 1; min-width: 0; height: 32px; margin: 0; }
 body.notes [hidden] { display: none !important; }
+
+/* icons on the small buttons */
+#close, #close2, #close3, #back { display: grid; place-items: center; width: 28px; border-color: transparent; color: var(--dim); }
+body.notes button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+/* Notes | Tasks */
+.halves { display: flex; flex: 1; gap: 2px; }
+body.notes .halves button { border-color: transparent; padding: 0 8px; color: var(--quiet); font-size: 16px; font-weight: 500; }
+body.notes .halves button:hover { background: none; color: var(--fg); }
+body.notes .halves button[aria-selected=true] { color: var(--fg); }
+.halves button:first-child { margin-left: -8px !important; }
+/* tasks */
+#task { height: 36px; margin: 0; }
+#task-when { min-height: 18px; margin: 6px 0 0; color: var(--quiet); font-size: 12px; }
+#task-when.set { color: var(--accent-text); }
+#tasks { flex: 1; overflow: auto; margin: 0 -8px; }
+#tasks h2 { margin: 16px 8px 4px; }
+#tasks h2:first-child { margin-top: 0; }
+.task { display: flex; align-items: flex-start; gap: 10px; padding: 8px; border-radius: 8px; }
+.task:hover { background: var(--card-hover); }
+.task input[type=checkbox] { appearance: none; flex: none; width: 18px; height: 18px; margin: 1px 0 0; border: 1.5px solid var(--border-strong); border-radius: 50%; cursor: pointer; }
+.task input[type=checkbox]:hover { border-color: var(--accent); }
+.task input[type=checkbox]:checked { border-color: var(--accent); background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.500 8.250 2.500 2.500 4.750-5.250'/%3E%3C/svg%3E") center / 14px no-repeat; }
+.task .main { flex: 1; min-width: 0; }
+.task .what { width: 100%; height: auto; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; font-size: 14px; line-height: 20px; box-shadow: none; text-overflow: ellipsis; }
+.task small { display: flex; gap: 8px; margin-top: 1px; color: var(--quiet); font-size: 12px; }
+.task small a { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.task .late { color: var(--danger); }
+.task.done .what { color: var(--quiet); text-decoration: line-through; }
+.task .x { opacity: 0; width: 24px; height: 24px !important; padding: 0 !important; border-color: transparent; color: var(--quiet); display: grid; place-items: center; }
+.task:hover .x, .task:focus-within .x { opacity: 1; }

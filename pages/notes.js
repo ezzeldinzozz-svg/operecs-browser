@@ -69,7 +69,7 @@ async function openNote(file) {
   ask(null);
   $('title').value = n.title;
   $('text').value = n.text;
-  $('list-view').hidden = true;
+  $('list-view').hidden = $('tasks-view').hidden = true;
   $('note-view').hidden = false;
   status('');
   drawSatchel();

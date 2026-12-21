@@ -65,6 +65,7 @@ const tidy = require('./lib/tidy');
 const peek = require('./lib/peek');
 const accounts = require('./lib/accounts');
 const recorder = require('./lib/recorder');
+const todo = require('./lib/todo');
 const protection = require('./lib/protection');
 const pdf = require('./lib/pdf');
 const notes = require('./lib/notes');
@@ -4312,7 +4313,7 @@ function showPageMenu(tab, params) {
       { label: 'Print…', click: () => printTab(tab) },
       ...(isMac && isWeb(wc.getURL()) ? [{ label: 'Share…', click: () => sharePage(w, tab) }] : []),
       ...sendToDeviceMenu(w, tab),
-      ...(isWeb(wc.getURL()) && !w.private && !w.app && !w.agent ? [{ label: 'Add Page to Note', click: () => addToNote(w, tab, '') }] : []),
+      ...(isWeb(wc.getURL()) && !w.private && !w.app && !w.agent ? [{ label: 'Add Page to Note', click: () => addToNote(w, tab, '') }, ...todo.menuFor(w, tab)] : []),
       ...(isWeb(wc.getURL())
         ? [
             {
@@ -5115,6 +5116,7 @@ app.whenReady().then(() => {
   tidy.init();
   peek.init();
   recorder.init();
+  todo.init();
   setupSync();
   remote.init();
   agent.init({

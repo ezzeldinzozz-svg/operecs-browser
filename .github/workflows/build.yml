@@ -48,6 +48,8 @@ jobs:
         run: node scripts/window-test.js
       - name: Tool tests (PDF tools, notes, whole-computer pointer)
         run: node scripts/tools-test.js
+      - name: Times in tasks
+        run: node scripts/when-test.js
       - uses: actions/upload-artifact@v4
         with:
           name: browser-windows

@@ -84,7 +84,7 @@ Edit freely: move lines between sections, delete what you don't want, add your o
 
 ## Next
 
-- [ ] Tasks: "call Anna tomorrow at 3", reminders, linked page, checkboxes in notes (no AI)
+- [x] (2026-12-21) Tasks: "call Anna tomorrow at 3", reminders, linked page, checkboxes in notes (no AI)
 
 **UI overhaul first (owner, 2026-12-21): "extra perfect and super duper clean"**
 - [x] Always an empty space in the top bar to drag the window by, however many tabs are open (2026-12-21)

@@ -259,6 +259,30 @@ setTimeout(() => {
     check('closing the panel gives the page its width back', (await main('return tab.view.getBounds().width')) === wide);
     satchelServer.close();
 
+    console.log('Tasks');
+    const D = "const todo = req('./lib/todo');";
+    await main(`${D} if (w.notesView) M.toggleNotes(w); todo.showPanel(w, true); return 1`);
+    const tasks = (body) => inPage('browser://notes/', body);
+    check('the panel opens on Tasks', (await until(() => tasks("return !document.getElementById('tasks-view').hidden && document.getElementById('list-view').hidden"), 6000)) === true);
+    await tasks("const t = document.getElementById('task'); t.value = 'call Anna tomorrow at 3'; t.dispatchEvent(new Event('input')); return 1");
+    check('it shows how the time was understood', !!(await until(() => tasks("return /call Anna.*Tomorrow, /.test(document.getElementById('task-when').textContent)"), 3000)));
+    await tasks("document.getElementById('task-form').requestSubmit(); return 1");
+    check('Enter adds it with its time', !!(await until(() => main("const t = (M.store.data.todo || [])[0]; return !!t && t.text === 'call Anna' && new Date(t.due).getHours() === 15"), 3000)) && !!(await until(() => tasks("return document.querySelector('.task .what')?.value === 'call Anna'"), 3000)));
+    await main(`${D} todo.add('buy milk'); todo.add('Read this', { url: 'https://example.com/a', due: Date.now() - 1000 }); return 1`);
+    check('late ones come first, ones without a time last', !!(await until(async () => (await tasks("return [...document.querySelectorAll('.task .what')].map((x) => x.value).join()")) === 'Read this,call Anna,buy milk', 3000)));
+    check('a reminder comes once', (await main(`${D} return [todo.remind().length, todo.remind().length].join()`)) === '1,0');
+    check('and not before its time', (await main("return M.store.data.todo.find((t) => t.text === 'call Anna').told")) === false);
+    await tasks("document.querySelector('.task input[type=checkbox]').click(); return 1");
+    check('ticking it finishes it', !!(await until(() => main("return !!M.store.data.todo.find((t) => t.text === 'Read this').done"), 3000)));
+    await tasks("const x = [...document.querySelectorAll('.task .what')].find((i) => i.value === 'buy milk'); x.value = 'buy oat milk on friday'; x.dispatchEvent(new Event('change')); return 1");
+    check('editing understands a new time', !!(await until(() => main("const t = M.store.data.todo.find((x) => x.text === 'buy oat milk'); return !!t && new Date(t.due).getDay() === 5"), 3000)));
+    await tasks("document.getElementById('clear-done').click(); return 1");
+    check('finished ones can be cleared', !!(await until(() => main('return M.store.data.todo.length === 2'), 3000)));
+    await tasks("document.querySelector('#tasks-view [data-half=notes]').click(); return 1");
+    check('the other half is Notes', !!(await until(() => tasks("return document.getElementById('tasks-view').hidden && !document.getElementById('list-view').hidden"), 3000)));
+    check('websites can’t reach tasks', (await main("const t = M.createTab(w, 'http://127.0.0.1:' + 8792 + '/'); await new Promise((r) => t.wc.once('did-stop-loading', r)); return t.wc.executeJavaScript('typeof window.browserAPI')")) === 'undefined');
+    await main('if (w.notesView) M.toggleNotes(w); return 1');
+
     console.log('Draw on a screenshot');
     // a known picture: left half black, right half white, 200×100
     const px = "const px = Buffer.alloc(200 * 100 * 4); for (let i = 0; i < 20000; i++) { const v = i % 200 < 100 ? 0 : 255; px.set([v, v, v, 255], i * 4); }";
