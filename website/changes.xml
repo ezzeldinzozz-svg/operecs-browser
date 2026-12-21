@@ -5,7 +5,14 @@
   <link href="https://browser.operecs.com/changes.xml" rel="self"/>
   <link href="https://browser.operecs.com/changes"/>
   <id>https://browser.operecs.com/changes</id>
-  <updated>2026-12-19T12:00:00Z</updated>
+  <updated>2026-12-21T12:00:00Z</updated>
+  <entry>
+    <title>Operecs 0.28.0</title>
+    <link href="https://browser.operecs.com/changes#v0.28.0"/>
+    <id>https://browser.operecs.com/changes#v0.28.0</id>
+    <updated>2026-12-21T12:00:00Z</updated>
+    <content type="html">&lt;ul&gt;&lt;li&gt;&lt;strong&gt;A new look&lt;/strong&gt; — Thinner icons, one spacing everywhere, quieter colors, and the address bar in the middle of the window&lt;/li&gt;&lt;li&gt;Vertical tabs, compact mode and both together redone, with the same margins on every side&lt;/li&gt;&lt;li&gt;The top bar always keeps an empty space, so you can drag the window however many tabs are open&lt;/li&gt;&lt;li&gt;Hide everything but the page with ⇧⌘F; touch the edge of the window and the bars slide back in&lt;/li&gt;&lt;li&gt;The window softly takes on the site's color (Settings → Appearance &amp;amp; Toolbar turns it off)&lt;/li&gt;&lt;li&gt;Tabs open, close and move smoothly (not when Reduce Motion is on)&lt;/li&gt;&lt;li&gt;Settings, New Tab, notes, popups and dialogs match the new look&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Peek&lt;/strong&gt; — Shift-click a link to see it in a small window over the page; Esc closes it, Open as Tab keeps it&lt;/li&gt;&lt;li&gt;Snooze a tab until this evening, tomorrow or next week (right-click it)&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Tidy tabs&lt;/strong&gt; — Close duplicates, and put away tabs you haven't looked at for days (Tab menu; Settings → Apps, System &amp;amp; About can do it by itself)&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Two accounts on one site&lt;/strong&gt; — Right-click a tab, then Open with Another Account; each account has a color&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Draw on screenshots before you copy or save them&lt;/strong&gt; — Arrows, boxes, pen, text and blur&lt;/li&gt;&lt;li&gt;Screenshots said they were copied but weren't&lt;/li&gt;&lt;li&gt;Send photos, files and copied text from your phone to the computer with the phone remote&lt;/li&gt;&lt;li&gt;Record a tab, or part of it, with its sound and your voice if you like (screenshot button, or View → Record)&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Tasks, in the notes panel (⌥⌘K)&lt;/strong&gt; — Write them the way you say them (“call Anna tomorrow at 3”) and get a reminder; right-click a page to be reminded about it&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
   <entry>
     <title>Operecs 0.27.1</title>
     <link href="https://browser.operecs.com/changes#v0.27.1"/>
