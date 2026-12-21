@@ -190,6 +190,23 @@ const until = async (fn, ms = 10000) => {
     check('private tabs are never shown', !(await phone("return JSON.stringify(state.tabs).includes('Other page')")));
     await pc('M.windows.find((w) => w.private).win.destroy(); return 1;');
 
+    console.log('Photos, files and text from the phone');
+    await pc("M.store.data.settings.downloadDir = E.app.getPath('userData'); globalThis.__clip = []; E.clipboard.writeText = async (t) => void __clip.push(t); return 1;"); // not the real Downloads folder or clipboard
+    check('the phone offers to send files', !!(await until(() => phone("return !$('share').hidden"))));
+    await phone("globalThis.big = new Uint8Array(700000).map((_, i) => (i * 7 + (i >> 9)) & 255); const d = new DataTransfer(); d.items.add(new File([big], '../../photo \u202egpj.png')); $('files').files = d.files; $('files').dispatchEvent(new Event('change')); return 1;");
+    const got = await until(() => pc("const d = M.store.data.downloads[0]; return d && d.state === 'completed' && d.received === 700000 ? d.path : ''"), 15000);
+    const bytes = got ? await pc(`const b = req('fs').readFileSync(${JSON.stringify(got)}); let ok = b.length === 700000; for (let i = 0; i < b.length && ok; i++) ok = b[i] === ((i * 7 + (i >> 9)) & 255); return ok`) : false;
+    check('a file arrives whole, in Downloads', bytes === true, got);
+    check('its name can’t lead anywhere else', fs.realpathSync(path.dirname(got || '.')) === fs.realpathSync(profile) && path.basename(got || '') === 'photo gpj.png', path.basename(got || ''));
+    check('the phone says so', !!(await until(() => phone("return $('toast').textContent.startsWith('Saved in Downloads')"))));
+    if (process.platform === 'darwin') check('it’s marked as coming from outside', (await until(() => pc(`return req('child_process').execFileSync('/usr/bin/xattr', [${JSON.stringify(got)}]).toString().includes('quarantine')`))) === true);
+    const refused = await phone("return sendFile({ name: 'huge.mov', size: 300 * 1048576, slice: () => new Blob(['x']) }, '').then((r) => r.why)");
+    check('one that’s too big is refused', /up to 200 MB/.test(refused || ''), refused);
+    const short = await phone("const id = 'ab'; const answer = new Promise((r) => answers.set(id, r)); await surely('file-start', { id, name: 'half.txt', size: 10 }); await surely('file-part', { id, n: 0, data: btoa('12345') }); await surely('file-end', { id }); return (await answer).ok");
+    check('half a file isn’t kept', short === false && !(await pc("return req('fs').readdirSync(E.app.getPath('userData')).some((f) => f.startsWith('half'))")));
+    await phone("$('link').value = 'hello from the phone'; $('share-text').click(); return 1;");
+    check('text goes to the computer’s clipboard', (await until(() => pc('return __clip[0]'))) === 'hello from the phone');
+
     console.log('Power (recorded, never run)');
     await pc("globalThis.__ran = []; R._test.power._test.setRunner((f, a, done) => { __ran.push([f, ...a].join(' ')); done(null); }); return 1;");
     await phone("cmd('power', { action: 'shutdown', minutes: 0 }); return 1;");

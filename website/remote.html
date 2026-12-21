@@ -96,6 +96,12 @@
       <input id="link" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Open on the computer" placeholder="Link or search">
       <button class="solid" id="send-button">Open</button>
     </form>
+    <div class="steps" id="share" hidden>
+      <button class="pill" id="share-files">Send photos or files</button>
+      <button class="pill" id="share-text">Copy text to it</button>
+      <input id="files" type="file" multiple hidden>
+    </div>
+    <p id="sending" role="status" hidden><span></span><i></i></p>
   </section>
 
   <section>

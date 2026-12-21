@@ -325,6 +325,9 @@ async function run(key) {
       Object.assign(icons, msg.icons);
       tabsKey = '';
       if (state) drawTabs();
+    } else if (msg.t === 'file') {
+      const done = answers.get(msg.id);
+      if (done) done(msg);
     } else if (msg.t === 'note') toast(String(msg.text));
   }, draw);
   await link.start(key);
@@ -353,6 +356,7 @@ function draw() {
   $('state').textContent = live ? 'Connected' : !link.online ? 'Connecting…' : link.pc ? 'Connecting…' : 'Computer is off, asleep or Operecs is closed';
   $('pc').textContent = state ? state.name : 'Your computer';
   $('open-power').hidden = !live || !state.power.on;
+  $('share').hidden = !live || !state.files;
   if (!state) return;
   const m = state.media;
   $('player').classList.toggle('quiet', !m);
@@ -474,6 +478,75 @@ $('send').addEventListener('submit', (e) => {
   cmd('open', { text });
   $('link').value = '';
   $('link').blur();
+});
+
+// ---- photos, files and text for the computer
+
+const PART = 256 * 1024; // as in lib/remote-files.js
+const answers = new Map(); // file id → what to do with the computer's answer
+let sendingNow = false;
+function progress(text, part = 0) {
+  $('sending').hidden = !text;
+  $('sending').firstElementChild.textContent = text;
+  $('sending').lastElementChild.style.setProperty('--v', `${Math.round(part * 100)}%`);
+}
+// Tries a little longer than a tap would: phones lose the connection for a moment all the time.
+async function surely(c, args) {
+  for (let i = 0; i < 5; i++) {
+    if (state) {
+      seq = Math.max(seq + 1, Date.now());
+      if (await link.send({ t: 'cmd', session: state.session, seq, c, ...args })) return true;
+    }
+    await new Promise((r) => setTimeout(r, 1000 + i * 1000));
+  }
+  return false;
+}
+async function sendFile(file, label) {
+  const id = hex(crypto.getRandomValues(new Uint8Array(8)));
+  const answer = new Promise((resolve) => answers.set(id, resolve));
+  const lost = { ok: false, why: 'The computer didn’t answer.' };
+  let refused = null;
+  answer.then((a) => (refused = a));
+  try {
+    if (!(await surely('file-start', { id, name: file.name || 'Photo.jpg', size: file.size }))) return lost;
+    for (let n = 0; n * PART < file.size && !refused; n++) {
+      progress(label, (n * PART) / file.size);
+      const data = toB64(await file.slice(n * PART, (n + 1) * PART).arrayBuffer());
+      if (!(await surely('file-part', { id, n, data }))) return lost;
+    }
+    if (!refused && !(await surely('file-end', { id }))) return lost;
+    progress(label, 1);
+    return await Promise.race([answer, new Promise((r) => setTimeout(() => r(lost), 15000))]);
+  } finally {
+    answers.delete(id);
+  }
+}
+$('share-files').addEventListener('click', () => $('files').click());
+$('files').addEventListener('change', async () => {
+  const list = [...$('files').files];
+  $('files').value = '';
+  if (!list.length || sendingNow) return;
+  sendingNow = true;
+  $('share-files').disabled = true;
+  let sent = 0;
+  let why = '';
+  for (const [i, file] of list.entries()) {
+    const r = await sendFile(file, list.length > 1 ? `Sending ${i + 1} of ${list.length}` : `Sending ${file.name}`).catch(() => ({ ok: false, why: 'That file couldn’t be read.' }));
+    if (r.ok) sent++;
+    else why = r.why;
+  }
+  progress('');
+  sendingNow = false;
+  $('share-files').disabled = false;
+  toast(why ? (list.length > 1 ? `Sent ${sent} of ${list.length}. ${why}` : why) : sent === 1 ? 'Saved in Downloads on the computer.' : `${sent} files saved in Downloads on the computer.`);
+});
+// what's typed in the box, or else what the phone has copied
+$('share-text').addEventListener('click', async () => {
+  let text = $('link').value.trim();
+  if (!text) text = await navigator.clipboard.readText().catch(() => '');
+  if (!text) return toast('Type or paste the text in the box first.');
+  cmd('copy', { text: text.slice(0, 100000) });
+  $('link').value = '';
 });
 
 // ---- power

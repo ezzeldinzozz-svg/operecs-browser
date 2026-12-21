@@ -132,3 +132,11 @@ html, body { overflow-x: clip; max-width: 100%; }
 .keyrow .pill { flex: 1 1 13%; }
 #reach .pill[aria-checked=true] { background: var(--ink); color: var(--bg); }
 [hidden] { display: none !important; }
+
+#share { margin-top: 10px; }
+#share .pill { white-space: nowrap; font-size: 15px; }
+#share .pill:disabled { opacity: 0.5; }
+#sending { display: grid; gap: 8px; margin: 12px 4px 0; font-size: 14px; }
+#sending[hidden] { display: none; }
+#sending span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#sending i { height: 4px; border-radius: 2px; background: linear-gradient(var(--accent), var(--accent)) 0 / var(--v, 0%) 100% no-repeat var(--surface); }
