@@ -3,7 +3,7 @@
 Everything needed to pick this project up on any device. **Keep this file current:** update it
 in the same commit as any change to features, architecture, setup, or plans.
 
-_Last updated: 2026-12-19 · Current release: v0.27.1 (Apple silicon + Intel Mac, Windows; Linux dropped, stays on v0.23.0)_
+_Last updated: 2026-12-21 · Current release: v0.27.1 (Apple silicon + Intel Mac, Windows; Linux dropped, stays on v0.23.0)_
 
 **v0.27.1 added:** connecting Satchel with one click (no access key to copy).
 
@@ -203,7 +203,9 @@ tested in CI and released since v0.24.2; Linux isn't built at all). The working 
 it: must have / should have / nice to have / blocked / parked); the old all-platform checklist is
 `research/features-archive.md`. Work top to bottom through "must have for 1.0".
 
-After 1.0: the "Later" section of `FEATURES.md` (AI layer first, then Claude Code/Codex in the browser, Notes, Work canvas, built-in tools, browsing ideas, sync, website), from the browser study in `research/browser-study-2026-10.md`.
+Next (planned 2026-12-21, not started): the helper, a free AI sidebar that does things in the browser, tasks, notes and Satchel; decisions, safety rules and build order are in `FEATURES.md` → "Next — the helper".
+
+After 1.0: the "Later" section of `FEATURES.md` (Claude Code/Codex in the browser, Notes, Work canvas, built-in tools, browsing ideas, sync, website), from the browser study in `research/browser-study-2026-10.md`.
 
 **DRM (switched 2026-10-23):** Electron is castlabs' build `github:castlabs/electron-releases#v44.11.6+wvcus` (same Chromium as Electron 44.11.6, plus Widevine); `build.electronDownload.mirror` points electron-builder at castlabs' releases, and the weekly `electron-patch.yml` watches castlabs' releases of our major. `startWidevine()` runs castlabs `components.whenReady()` at startup (first download can take a minute), `mediaKeySystem` is always allowed, `scripts/drm-test.js` checks it. **VMP signing** (needed by Netflix, Disney+…): `scripts/vmp-sign.js` in afterPack, using EVS in `~/.browser-release/evs` (installed). Waiting on the owner's EVS account: `~/.browser-release/evs/bin/python -m castlabs_evs.account signup`; until then builds are unsigned for VMP and `release.js` warns. Tests on a new Electron build: the Mac keychain prompts once per binary, so `sync-test.js` uses `--use-mock-keychain`
 
