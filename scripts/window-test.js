@@ -55,7 +55,10 @@ function cdp(url, method, params) {
       ws.close();
       reject(new Error(`no answer after 30 s: ${String((params && params.expression) || method).replace(/^.*activeTab\(w\);/s, '').trim().slice(0, 140)}`));
     }, 30000);
-    ws.addEventListener('close', () => clearTimeout(timer));
+    ws.addEventListener('close', () => {
+      clearTimeout(timer);
+      reject(new Error('the page closed before it answered')); // (nothing happens if it did answer)
+    });
     ws.onerror = () => reject(new Error('no connection'));
     ws.onopen = () => ws.send(JSON.stringify({ id: 1, method, params }));
     ws.onmessage = (m) => {
@@ -174,7 +177,7 @@ setTimeout(() => {
     await main(`${P} p.wc.executeJavaScript("location.href = 'browser://settings/'").catch(() => {}); return 1`);
     await sleep(300);
     check('nor open its settings', (await main(`${P} return p.wc.getURL()`)) === at('peek2', '/x'));
-    await inPage('browser://ui/peek.html', "document.getElementById('keep').click(); return 1");
+    await inPage('browser://ui/peek.html', "setTimeout(() => document.getElementById('keep').click(), 50); return 1"); // (the click closes this page)
     await until(() => main(`${P} return !p && M.activeTab(w).wc.getURL().includes('peek2')`));
     check('“Open as Tab” keeps it', (await main(`${P} return !p && M.activeTab(w).wc.getURL()`)) === at('peek2', '/x') && (await main('return w.tabs.length')) === tabsBefore + 1);
     await main(`${P} peek.open(tab, '${at('peek2', '/y')}'); return 1`);

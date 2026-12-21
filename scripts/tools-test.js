@@ -71,7 +71,10 @@ function cdp(url, method, params) {
       ws.close();
       reject(new Error(`no answer after 30 s: ${String((params && params.expression) || method).replace(/^.*activeTab\(w\);/s, '').trim().slice(0, 140)}`));
     }, 30000);
-    ws.addEventListener('close', () => clearTimeout(timer));
+    ws.addEventListener('close', () => {
+      clearTimeout(timer);
+      reject(new Error('the page closed before it answered')); // (nothing happens if it did answer)
+    });
     ws.onerror = () => reject(new Error('no connection'));
     ws.onopen = () => ws.send(JSON.stringify({ id: 1, method, params }));
     ws.onmessage = (m) => {
