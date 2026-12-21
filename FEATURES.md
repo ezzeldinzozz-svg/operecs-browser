@@ -104,7 +104,7 @@ Edit freely: move lines between sections, delete what you don't want, add your o
 - [x] Two accounts on one site: tabs with their own separate sign-ins
 - [x] Tab clean-up: close duplicates, put away tabs untouched for days, get them back any time
 - [x] Snooze a tab until later
-- [ ] Screen recorder: a tab or an area, with your voice
+- [x] Screen recorder: a tab or an area, with your voice
 - [x] Draw on screenshots: arrows, text, blur
 - [x] Phone to computer: photos, files and copied text through the phone remote
 

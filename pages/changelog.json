@@ -14,7 +14,8 @@
     "Two accounts on one site: right-click a tab, then Open with Another Account; each account has a color",
     "Draw on screenshots before you copy or save them: arrows, boxes, pen, text and blur",
     "Fixed: screenshots said they were copied but weren't",
-    "Send photos, files and copied text from your phone to the computer with the phone remote"
+    "Send photos, files and copied text from your phone to the computer with the phone remote",
+    "Record a tab, or part of it, with its sound and your voice if you like (screenshot button, or View → Record)"
   ],
   "0.27.1": [
     "Connect your Satchel with one click: Operecs opens it, you check the code and choose Allow. No access key to copy"

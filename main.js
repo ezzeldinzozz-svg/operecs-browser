@@ -64,6 +64,7 @@ const hide = require('./lib/hide');
 const tidy = require('./lib/tidy');
 const peek = require('./lib/peek');
 const accounts = require('./lib/accounts');
+const recorder = require('./lib/recorder');
 const protection = require('./lib/protection');
 const pdf = require('./lib/pdf');
 const notes = require('./lib/notes');
@@ -102,6 +103,9 @@ Object.defineProperties(M, {
   tabHistory: { get: () => tabHistory },
   toggleNotes: { get: () => toggleNotes },
   toggleBare: { get: () => toggleBare },
+  dialog: { get: () => dialog },
+  isWeb: { get: () => isWeb },
+  microphoneAllowed: { get: () => microphoneAllowed },
   giveShot: { get: () => giveShot },
   laterIcon: { get: () => laterIcon },
   setupPopup: { get: () => setupPopup },
@@ -547,6 +551,7 @@ function defaultSettings() {
     tabPreview: true, // pointing at a tab shows a picture of it
     tabPreviewMemory: true, // …and how much memory it uses
     youtubeAds: false, // also remove YouTube's in-video ads (YouTube then holds videos back)
+    recordVoice: false, // recordings of a tab include the microphone
     drawOnShots: true, // a screenshot opens to draw on before it's copied or saved
     oneSound: true, // a tab that starts playing sound pauses the others
     floatVideo: true, // leaving a tab with a playing video floats it above other windows
@@ -2215,7 +2220,7 @@ function createTab(w, url, { background = false, after = null, history = null, l
   if (history && history.entries.length && lazy && background) {
     tab.pending = history; // loaded by selectTab
   } else if (history && history.entries.length) {
-    wc.navigationHistory.restore(history).catch(() => wc.loadURL(url).catch(() => {}));
+    wc.navigationHistory.restore(history).catch(() => !wc.isDestroyed() && wc.loadURL(url).catch(() => {}));
   } else {
     wc.loadURL(url).catch(() => {});
   }
@@ -3567,6 +3572,9 @@ async function askInPopup(wc, w, origin, keys, callback) {
   callback(response === 0);
 }
 
+// For the recorder: may Operecs itself use the microphone? (asks once on the Mac)
+const microphoneAllowed = async () => !isMac || systemPreferences.getMediaAccessStatus('microphone') === 'granted' || systemPreferences.askForMediaAccess('microphone');
+
 // The site may use the camera or microphone; on the Mac, Operecs itself also needs to be allowed.
 // macOS asks once; after a "no" only System Settings can change it, so say that instead of failing silently.
 function withSystemAccess(callback, keys) {
@@ -3592,7 +3600,7 @@ function withSystemAccess(callback, keys) {
 }
 
 function onPermissionRequest(wc, permission, callback, details) {
-  if (ALWAYS_ALLOWED.has(permission)) return callback(true);
+  if (ALWAYS_ALLOWED.has(permission) || recorder.mayUse(wc, permission)) return callback(true);
   if (!PROMPTABLE.has(permission)) return callback(false);
 
   const popup = popupOpeners.get(wc); // calls often open in a pop-up window, which has no tab of its own
@@ -3633,7 +3641,7 @@ function onPermissionRequest(wc, permission, callback, details) {
 }
 
 function onPermissionCheck(wc, permission, requestingOrigin, details) {
-  if (ALWAYS_ALLOWED.has(permission)) return true;
+  if (ALWAYS_ALLOWED.has(permission) || recorder.mayUse(wc, permission)) return true;
   // Device APIs: allowed to ask; the device chooser is where the user decides.
   if (DEVICE_KINDS.has(permission)) return !!tabOfWc(wc) && /^https:/i.test(String(requestingOrigin));
   if (!PROMPTABLE.has(permission)) return false;
@@ -3709,6 +3717,7 @@ let nextPickId = 1;
 async function onDisplayMediaRequest(request, callback) {
   const wc = request.frame ? webContents.fromFrame(request.frame) : null;
   const tab = tabOfWc(wc);
+  if (!tab && wc && recorder.displayRequest(wc, callback)) return;
   if (!tab || !request.videoRequested) return callback(null);
   let sources;
   try {
@@ -4448,6 +4457,8 @@ async function takeScreenshot(w, mode = 'visible') {
       { label: 'Capture Full Page', click: () => takeScreenshot(w, 'full') },
       { type: 'separator' },
       { label: 'Capture Selection…', enabled: isWeb(tab.wc.getURL()), click: () => takeScreenshot(w, 'selection') },
+      { type: 'separator' },
+      ...recorder.menu(w),
     ]).popup({ window: w.win });
     return;
   }
@@ -5103,6 +5114,7 @@ app.whenReady().then(() => {
   hide.init();
   tidy.init();
   peek.init();
+  recorder.init();
   setupSync();
   remote.init();
   agent.init({

@@ -143,8 +143,7 @@ setTimeout(() => {
     await sleep(400);
     check('touching the edge brings them back, over the page', (await inPage('browser://ui/', `return ${barsTop}`)) > 60 && (await main('return w.overlay')) === true);
     await inPage('browser://ui/', "document.dispatchEvent(new MouseEvent('mousemove', { clientX: 300, clientY: 400, bubbles: true })); return 1");
-    await sleep(600);
-    check('and moving away hides them again', (await inPage('browser://ui/', `return ${barsTop}`)) <= 0 && (await main('return w.overlay')) === false);
+    check('and moving away hides them again', !!(await until(async () => (await inPage('browser://ui/', `return ${barsTop}`)) <= 0 && (await main('return w.overlay')) === false, 4000)));
     await main("M.toggleBare(w); return 1");
     await sleep(300);
     check('the same shortcut brings the bars back for good', (await main('return tab.view.getBounds().y')) === top && (await inPage('browser://ui/', `return ${barsTop}`)) === top);
@@ -237,6 +236,33 @@ setTimeout(() => {
     check('the usual sign-in is still there', (await main(`const t = M.getTab(w, ${home}); return t.wc.executeJavaScript("document.cookie + '|' + localStorage.who")`)) === 'who=me|me');
     const priv = await main(`${A} const a = accounts.add('X'); const p = M.createWindow({ private: true }); const t = M.createTab(p, '${at('mail')}', { account: a.id }); const got = t.account; p.win.destroy(); await accounts.remove(a.id); return String(got)`);
     check('private windows have none', priv === 'null', priv);
+
+    console.log('Recording');
+    await main("M.store.data.settings.downloadDir = E.app.getPath('userData'); return 1"); // not the real Downloads folder
+    const film = await open(at('film'));
+    await main(`M.selectTab(w, ${film}); const t = M.getTab(w, ${film}); await t.wc.executeJavaScript("setInterval(() => { document.body.style.background = document.body.style.background === 'red' ? 'blue' : 'red'; }, 100); 1"); return 1`);
+    const R = "const rec = req('./lib/recorder');";
+    check('the toolbar can’t film anything it wasn’t told to', (await inPage('browser://ui/', "return navigator.mediaDevices.getDisplayMedia({ video: true }).then(() => 'filmed', (e) => e.name)")) !== 'filmed');
+    const began = await main(`${R} return rec.start(w, { x: 20, y: 10, width: 301, height: 201 })`);
+    check('recording an area starts', began === true && (await inPage('browser://ui/', "return !document.getElementById('record').hidden")) === true);
+    check('the film goes to disk while it’s made', !!(await until(() => main('return w.recording.bytes > 1000'), 8000)));
+    await inPage('browser://ui/', "document.getElementById('record').click(); return 1");
+    const filmFile = await until(() => main("const d = M.store.data.downloads[0]; return !w.recording && d && /Recording-/.test(d.filename) ? d.path : ''"), 8000);
+    const size = filmFile ? await main(`return req('fs').statSync(${JSON.stringify(filmFile)}).size`) : 0;
+    check('a click stops it and the film is in Downloads', size > 1000, `${filmFile} ${size}`);
+    // played back in a page: does it open, and is it the area's shape?
+    const shape = filmFile && await main(`const b = req('fs').readFileSync(${JSON.stringify(filmFile)}).toString('base64'); return M.getTab(w, ${film}).wc.executeJavaScript("new Promise((r) => { const v = document.createElement('video'); v.onloadedmetadata = () => r(v.videoWidth + 'x' + v.videoHeight); v.onerror = () => r('error ' + v.error.message); v.src = URL.createObjectURL(new Blob([Uint8Array.from(atob('" + b + "'), (c) => c.charCodeAt(0))])); setTimeout(() => r('no answer'), 5000); })")`);
+    const [fw, fh] = String(shape).split('x').map(Number);
+    check('the film plays and has the area’s shape', fw > 0 && Math.abs(fw / fh - 301 / 201) < 0.03, shape);
+    const still = await open(at('still'));
+    await main(`${R} M.selectTab(w, ${still}); await new Promise((r) => setTimeout(r, 400)); await rec.start(w); await new Promise((r) => setTimeout(r, 2500)); rec.stop(w); return 1`);
+    await until(() => main('return !w.recording'), 5000);
+    const quietFilm = await main("const d = M.store.data.downloads; return d.filter((x) => /Recording-/.test(x.filename)).length + ' ' + d[0].total");
+    check('a page where nothing moves can be filmed too', /^2 [1-9]\d{2,}$/.test(quietFilm), quietFilm);
+    const other = await main(`${R} const o = M.createWindow({}); const t = M.createTab(o, '${at('film')}'); await new Promise((r) => t.wc.once('did-stop-loading', r)); await t.wc.executeJavaScript("setInterval(() => { document.body.style.background = document.body.style.background === 'red' ? 'blue' : 'red'; }, 100); 1"); const on = await rec.start(o); for (let i = 0; i < 80 && !o.recording.bytes; i++) await new Promise((r) => setTimeout(r, 100)); const had = o.recording ? o.recording.bytes : -1; const n = M.store.data.downloads.length; o.win.destroy(); await new Promise((r) => setTimeout(r, 500)); return (M.store.data.downloads.length - n) + ' ' + String(o.recording) + ' ' + (on && had > 0 ? 'filmed' : on + ' ' + had)`);
+    check('closing the window keeps what was filmed', other === '1 null filmed', other);
+    check('no half-made file is left', (await main("return req('fs').readdirSync(E.app.getPath('userData')).some((f) => f.endsWith('.part'))")) === false);
+    check('afterwards the toolbar can’t film again by itself', (await inPage('browser://ui/', "return navigator.mediaDevices.getDisplayMedia({ video: true }).then(() => 'filmed', (e) => e.name)")) !== 'filmed');
   } catch (err) {
     check(`test run stopped: ${err.message}`, false); if (process.env.STACK) console.log(err.stack);
   } finally {
