@@ -341,6 +341,7 @@ async function loadSettings() {
   document.getElementById('trim-referrer').checked = !!s.trimReferrer;
   document.getElementById('hide-local-address').checked = !!s.hideLocalAddress;
   document.getElementById('float-video').checked = s.floatVideo !== false;
+  document.getElementById('draw-shots').checked = s.drawOnShots !== false;
   document.getElementById('one-sound').checked = s.oneSound !== false;
   document.getElementById('youtube-ads').checked = s.youtubeAds === true;
   document.getElementById('hide-keys').textContent = /Mac/.test(navigator.platform) ? '⇧⌘H' : 'Ctrl+Shift+H';
@@ -1284,6 +1285,43 @@ document.getElementById('profile-add').addEventListener('submit', async (e) => {
 });
 browserAPI.getProfiles().then(renderProfiles);
 
+// ---- accounts: tabs with their own sign-ins
+function renderAccounts({ list: accountList, colors }) {
+  const box = document.getElementById('account-list');
+  box.textContent = '';
+  for (const a of accountList) {
+    const row = document.createElement('div');
+    row.className = 'row profile-row';
+    const dot = document.createElement('button');
+    dot.className = 'profile-dot';
+    dot.style.background = a.color;
+    dot.title = 'Change color';
+    dot.setAttribute('aria-label', `Change color of ${a.name}`);
+    dot.addEventListener('click', async () => renderAccounts(await browserAPI.updateAccount(a.id, { color: colors[(colors.indexOf(a.color) + 1) % colors.length] })));
+    const name = document.createElement('input');
+    name.value = a.name;
+    name.setAttribute('aria-label', 'Account name');
+    name.className = 'profile-name';
+    name.addEventListener('change', async () => renderAccounts(await browserAPI.updateAccount(a.id, { name: name.value })));
+    const main = document.createElement('div');
+    main.className = 'main';
+    main.append(name);
+    const remove = document.createElement('button');
+    remove.textContent = 'Delete';
+    remove.addEventListener('click', async () => renderAccounts(await browserAPI.removeAccount(a.id)));
+    row.append(dot, main, remove);
+    box.append(row);
+  }
+}
+document.getElementById('account-add').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const input = document.getElementById('account-name');
+  if (!input.value.trim()) return input.focus();
+  renderAccounts(await browserAPI.addAccount(input.value));
+  input.value = '';
+});
+browserAPI.getAccounts().then(renderAccounts);
+
 document.getElementById('strip-tracking').addEventListener('change', (e) => browserAPI.setSetting('stripTracking', e.target.checked));
 document.getElementById('energy-saver').addEventListener('change', (e) => browserAPI.setSetting('energySaver', e.target.checked));
 document.getElementById('start-at-login').addEventListener('change', (e) => browserAPI.setSetting('startAtLogin', e.target.checked));
@@ -2037,6 +2075,7 @@ document.getElementById('sd-reset').addEventListener('click', async () => {
   loadSites();
 });
 loadSites();
+document.getElementById('draw-shots').addEventListener('change', (e) => browserAPI.setSetting('drawOnShots', e.target.checked));
 document.getElementById('one-sound').addEventListener('change', (e) => browserAPI.setSetting('oneSound', e.target.checked));
 document.getElementById('youtube-ads').addEventListener('change', (e) => browserAPI.setSetting('youtubeAds', e.target.checked));
 

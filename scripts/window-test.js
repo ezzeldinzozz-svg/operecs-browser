@@ -208,6 +208,35 @@ setTimeout(() => {
     check('then comes back behind the page you’re on', (await until(() => main("return w.tabs.some((t) => t.wc.getURL().includes('twice'))"), 5000)) && (await main('return w.activeId')) === here && (await main('return M.store.data.tidy.length')) === 0);
     check('the times offered are all ahead', (await main(`${T} return [new Date(2026, 11, 21, 23, 50), new Date(2026, 11, 26, 8), new Date(2026, 11, 27, 12), new Date(2026, 11, 31, 16)].every((d) => tidy.snoozeTimes(d).every(([, t]) => t > d.getTime()))`)) === true);
 
+
+    console.log('Accounts');
+    const A = "const accounts = req('./lib/accounts');";
+    const home = await open(at('mail'));
+    await main(`M.selectTab(w, ${home}); await M.getTab(w, ${home}).wc.executeJavaScript("document.cookie = 'who=me; max-age=9999'; localStorage.who = 'me'; 1"); return 1`);
+    await main(`${A} accounts.openIn(w, tab, accounts.add('Work').id); return 1`);
+    await until(() => main("return !!tab.account && !tab.wc.isLoading() && tab.wc.getURL().includes('mail')"));
+    const who = "tab.wc.executeJavaScript(\"document.cookie + '|' + (localStorage.who || '')\")";
+    check('another account starts signed out', (await main(`return ${who}`)) === '|');
+    await main("await tab.wc.executeJavaScript(\"document.cookie = 'who=work; max-age=9999'; localStorage.who = 'work'; 1\"); return 1");
+    check('and leaves the usual sign-in alone', (await main(`const t = M.getTab(w, ${home}); return t.wc.executeJavaScript("document.cookie + '|' + localStorage.who")`)) === 'who=me|me');
+    check('its tab carries the account’s color', (await inPage('browser://ui/', "const t = document.querySelector('.tab.active.account'); return !!t && t.style.getPropertyValue('--account-color')")).startsWith?.('#') === true);
+    await main(`M.createTab(w, '${at('mail', '/next')}', { after: tab }); return 1`);
+    await until(() => main("return tab.wc.getURL().endsWith('/next') && !tab.wc.isLoading()"));
+    check('a link opened from it stays in the account', (await main(`return ${who}`)) === 'who=work|work');
+    check('a page in it can’t reach the browser’s own buttons', (await main("return tab.wc.executeJavaScript('typeof window.browserAPI')")) === 'undefined');
+    const workId = await main('return tab.id');
+    await main(`M.selectTab(w, ${home}); req('./lib/memory').sleepTab(M.getTab(w, ${workId})); return 1`);
+    await main(`M.selectTab(w, ${workId}); return 1`);
+    await until(() => main("return !tab.pending && tab.wc.getURL().endsWith('/next') && !tab.wc.isLoading()"));
+    check('sleeping and waking keeps it', (await main(`return ${who}`)) === 'who=work|work');
+    check('so does the saved session', (await main("M.saveSession && M.saveSession(); return JSON.stringify(M.store.data.session).includes('\"account\":\"')")) === true);
+    check('site data lists both', (await main("return JSON.stringify((await M.siteDataList(w)).find((s) => s.site.includes('localhost')))")).includes('"cookies":2') );
+    await main(`${A} await accounts.remove(tab.account); return 1`);
+    await sleep(500);
+    check('deleting an account closes its tabs and signs it out', (await main(`${A} return !w.tabs.some((t) => t.account) && accounts.list().length === 0`)) === true);
+    check('the usual sign-in is still there', (await main(`const t = M.getTab(w, ${home}); return t.wc.executeJavaScript("document.cookie + '|' + localStorage.who")`)) === 'who=me|me');
+    const priv = await main(`${A} const a = accounts.add('X'); const p = M.createWindow({ private: true }); const t = M.createTab(p, '${at('mail')}', { account: a.id }); const got = t.account; p.win.destroy(); await accounts.remove(a.id); return String(got)`);
+    check('private windows have none', priv === 'null', priv);
   } catch (err) {
     check(`test run stopped: ${err.message}`, false); if (process.env.STACK) console.log(err.stack);
   } finally {

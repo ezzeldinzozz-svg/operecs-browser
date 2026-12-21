@@ -258,6 +258,36 @@ setTimeout(() => {
     await sleep(500);
     check('closing the panel gives the page its width back', (await main('return tab.view.getBounds().width')) === wide);
     satchelServer.close();
+
+    console.log('Draw on a screenshot');
+    // a known picture: left half black, right half white, 200×100
+    const px = "const px = Buffer.alloc(200 * 100 * 4); for (let i = 0; i < 20000; i++) { const v = i % 200 < 100 ? 0 : 255; px.set([v, v, v, 255], i * 4); }";
+    await main(`${px} await M.saveScreenshotImage(w, E.nativeImage.createFromBitmap(px, { width: 200, height: 100 })); return 1`);
+    const shotPage = (body) => evaluate(PAGES, `(async () => { ${body} })()`, 'browser://shot');
+    check('a screenshot opens to draw on', (await until(() => shotPage('return !!window.__shot && __shot.canvas.width'), 8000)) === 200);
+    const pixel = "const at = (x, y) => [...__shot.canvas.getContext('2d').getImageData(x, y, 1, 1).data].slice(0, 3).join();";
+    check('it shows the picture', (await shotPage(`${pixel} return at(10, 50) + ' ' + at(190, 50)`)) === '0,0,0 255,255,255');
+    const stroke = "const c = __shot.canvas; c.setPointerCapture = () => {}; const go = (type, x, y) => { const r = c.getBoundingClientRect(); c.dispatchEvent(new PointerEvent(type, { button: 0, pointerId: 1, bubbles: true, clientX: r.left + x * r.width / c.width, clientY: r.top + y * r.height / c.height })); };";
+    await shotPage(`${stroke} document.querySelector('[data-tool=pen]').click(); go('pointerdown', 120, 50); go('pointermove', 180, 50); go('pointerup', 180, 50); return 1`);
+    check('the pen draws', (await shotPage(`${pixel} return at(150, 50)`)) === '255,59,48');
+    await shotPage("document.getElementById('undo').click(); return 1");
+    check('undo takes it off', (await shotPage(`${pixel} return at(150, 50) + ' ' + __shot.marks.length`)) === '255,255,255 0');
+    await shotPage(`${stroke} document.querySelector('[data-tool=blur]').click(); go('pointerdown', 80, 20); go('pointermove', 120, 60); go('pointerup', 120, 60); return 1`);
+    const mixed = (await shotPage(`${pixel} const seen = new Set(); for (let x = 81; x < 120; x++) seen.add(at(x, 40)); return [...seen].join(' ')`)).split(' ');
+    check('blur leaves a few flat blocks, not the picture', mixed.length <= 8, mixed.join(' '));
+    await shotPage("document.querySelector('[data-tool=text]').click(); return 1");
+    await shotPage(`${stroke} go('pointerdown', 130, 60); const a = document.querySelector('#paper textarea'); a.value = 'Hi'; a.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return 1`);
+    check('text is added', (await shotPage('return __shot.marks.at(-1).text')) === 'Hi');
+    await main("M.store.data.settings.downloadDir = E.app.getPath('userData'); return 1"); // not the real Downloads folder
+    // the real clipboard is left alone: a stand-in notes what would be written
+    await main("globalThis.copied = []; E.clipboard.write = async (items) => void copied.push(items); return 1");
+    await shotPage("document.getElementById('save').click(); return 1");
+    const shotName = await until(() => shotPage("return (document.getElementById('said').textContent.match(/Screenshot-.*png/) || [''])[0]"), 5000);
+    const saved = await main(`const f = req('path').join(E.app.getPath('userData'), ${JSON.stringify(shotName || 'none')}); const fs = req('fs'); if (!fs.existsSync(f)) return ''; const s = E.nativeImage.createFromPath(f).getSize(); fs.unlinkSync(f); return s.width + 'x' + s.height`);
+    check('Save writes the drawn picture', saved === '200x100', `${shotName} ${saved}`);
+    check('and nothing was copied by itself', (await main('return copied.length')) === 0);
+    await shotPage("document.getElementById('copy').click(); return 1");
+    check('Copy copies a picture', await until(async () => (await main("return copied.length === 1 && copied[0][0].types.join()")) === 'image/png', 4000));
   } catch (err) {
     check(`test run stopped: ${err.message}`, false); if (process.env.STACK) console.log(err.stack);
   } finally {

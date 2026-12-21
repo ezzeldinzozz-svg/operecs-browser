@@ -1,0 +1,22 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Screenshot</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src data: blob:">
+  <link rel="stylesheet" href="page.css">
+  <link rel="stylesheet" href="shot.css">
+</head>
+<body class="shot">
+  <header id="bar" role="toolbar" aria-label="Drawing tools">
+    <div class="tools" id="tools"></div>
+    <div class="tools" id="colors" role="radiogroup" aria-label="Color"></div>
+    <button id="undo" class="icon" title="Undo (⌘Z)" aria-label="Undo" disabled></button>
+    <span id="said" role="status"></span>
+    <button id="copy" title="Copy (⌘C)">Copy</button>
+    <button id="save" class="primary" title="Save to Downloads (⌘S)">Save</button>
+  </header>
+  <main id="stage"><div id="paper"><canvas id="canvas"></canvas></div><p id="gone" class="empty" hidden>This screenshot is gone. Take a new one with ⇧⌘S.</p></main>
+  <script src="shot.js"></script>
+</body>
+</html>

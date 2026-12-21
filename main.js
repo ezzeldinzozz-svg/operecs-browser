@@ -11,6 +11,7 @@ const {
   BrowserWindow,
   WebContentsView,
   clipboard,
+  ClipboardItem,
   desktopCapturer,
   dialog,
   Menu,
@@ -62,6 +63,7 @@ const memory = require('./lib/memory');
 const hide = require('./lib/hide');
 const tidy = require('./lib/tidy');
 const peek = require('./lib/peek');
+const accounts = require('./lib/accounts');
 const protection = require('./lib/protection');
 const pdf = require('./lib/pdf');
 const notes = require('./lib/notes');
@@ -100,8 +102,11 @@ Object.defineProperties(M, {
   tabHistory: { get: () => tabHistory },
   toggleNotes: { get: () => toggleNotes },
   toggleBare: { get: () => toggleBare },
+  giveShot: { get: () => giveShot },
   laterIcon: { get: () => laterIcon },
   setupPopup: { get: () => setupPopup },
+  configureSession: { get: () => configureSession },
+  serveInternal: { get: () => serveInternal },
   canvasColor: { get: () => canvasColor },
   showBareButtons: { get: () => showBareButtons },
   cleanUrl: { get: () => cleanUrl },
@@ -347,7 +352,7 @@ const PRELOAD = path.join(__dirname, 'gen', 'preload.js'); // bundled from prelo
 // The browser's own pages live at browser://<name>/ and are served from pages/<name>.html.
 // The toolbar is browser://ui/. Only these origins may call the privileged IPC API.
 const SCHEME = 'browser';
-const INTERNAL = new Set(['newtab', 'history', 'bookmarks', 'downloads', 'settings', 'error', 'welcome', 'privacy', 'extensions', 'shortcuts', 'licenses', 'tasks', 'reader', 'whatsnew', 'import', 'pdf', 'notes']);
+const INTERNAL = new Set(['newtab', 'history', 'bookmarks', 'downloads', 'settings', 'error', 'welcome', 'privacy', 'extensions', 'shortcuts', 'licenses', 'tasks', 'reader', 'whatsnew', 'import', 'pdf', 'notes', 'shot']);
 const UI_URL = `${SCHEME}://ui/`;
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -470,11 +475,11 @@ function applySettingEffects(key, value) {
   if (key === 'hideLocalAddress' || key.startsWith('proxy')) allTabs().forEach((t) => protection.applyWebRtc(t.wc));
   if (key === 'hiddenElements') allTabs().forEach((t) => !t.pending && !t.wc.isDestroyed() && hide.refreshTab(t));
   if (key.startsWith('proxy')) {
-    applyProxy(session.defaultSession);
+    accounts.sessionsOf(null).forEach(applyProxy);
     windows.filter((w) => w.private).forEach((w) => applyProxy(w.ses));
   }
   if (key === 'languages' || key === 'spellcheck') {
-    applyLanguages(session.defaultSession);
+    accounts.sessionsOf(null).forEach(applyLanguages);
     windows.filter((w) => w.private).forEach((w) => applyLanguages(w.ses));
   }
   sendAll();
@@ -542,6 +547,7 @@ function defaultSettings() {
     tabPreview: true, // pointing at a tab shows a picture of it
     tabPreviewMemory: true, // …and how much memory it uses
     youtubeAds: false, // also remove YouTube's in-video ads (YouTube then holds videos back)
+    drawOnShots: true, // a screenshot opens to draw on before it's copied or saved
     oneSound: true, // a tab that starts playing sound pauses the others
     floatVideo: true, // leaving a tab with a playing video floats it above other windows
     stripTracking: true, // remove utm_ / fbclid / gclid… from addresses you open
@@ -731,9 +737,9 @@ function siteKey(host) {
 
 // Sites with cookies, which is what Chromium lets us list (other storage can't be enumerated).
 async function siteDataList(w) {
-  const ses = w.private ? w.ses : session.defaultSession;
   const sites = new Map();
-  for (const c of await ses.cookies.get({})) {
+  const cookies = (await Promise.all(accounts.sessionsOf(w).map((ses) => ses.cookies.get({})))).flat();
+  for (const c of cookies) {
     const host = c.domain.replace(/^\./, '');
     const key = siteKey(host);
     const entry = sites.get(key) || { site: key, cookies: 0, hosts: new Set() };
@@ -748,7 +754,10 @@ async function siteDataList(w) {
 
 async function removeSiteData(w, site) {
   if (!site) return;
-  const ses = w.private ? w.ses : session.defaultSession;
+  for (const ses of accounts.sessionsOf(w)) await removeSiteDataFrom(ses, site);
+}
+
+async function removeSiteDataFrom(ses, site) {
   const hosts = new Set([site, `www.${site}`]);
   for (const c of await ses.cookies.get({})) {
     const host = c.domain.replace(/^\./, '');
@@ -994,6 +1003,7 @@ function sendTabs(w) {
         canGoBack: canGo(t.wc, 'back'),
         canGoForward: canGo(t.wc, 'forward'),
         pinned: t.pinned,
+        account: accounts.get(t.account),
         groupId: t.groupId || null,
         split: t.id === w.splitId && t.id !== w.activeId,
         multi: w.multi.size > 1 && w.multi.has(t.id),
@@ -1913,7 +1923,7 @@ function openPage(tab) {
   const { w } = tab;
   const view = new WebContentsView({
     webPreferences: {
-      session: w.ses,
+      session: (tab.account && accounts.sessionFor(tab.account)) || w.ses,
       preload: PRELOAD,
       sandbox: true,
       contextIsolation: true,
@@ -1934,14 +1944,14 @@ function openPage(tab) {
   wc.once('destroyed', () => {
     if (tab.wc === wc && liveWindow(tab.w) && !quitting) finishCloseTab(tab, tab.closingHistory || null);
   });
-  if (extensions && !w.private) {
+  if (extensions && !w.private && !tab.account) {
     // The library announces every new tab as the active one and asks us to select it, which would
     // bring background tabs to the front (and wake a tab that is being put to sleep).
     addingExtensionTab = true;
     try {
       extensions.addTab(wc, w.win);
       const current = activeTab(w);
-      if (current && current !== tab && current.wc && !current.wc.isDestroyed()) extensions.selectTab(current.wc);
+      if (current && current !== tab && !current.account && current.wc && !current.wc.isDestroyed()) extensions.selectTab(current.wc);
     } finally {
       addingExtensionTab = false;
     }
@@ -2161,7 +2171,7 @@ function openPage(tab) {
 // options.after: place right after this tab (links opened from a page)
 // options.history: { entries, index } to restore back/forward history instead of loading url
 // options.lazy: with history, don't load until the tab is first selected (restored sessions)
-function createTab(w, url, { background = false, after = null, history = null, lazy = false } = {}) {
+function createTab(w, url, { background = false, after = null, history = null, lazy = false, account } = {}) {
   if (w.app && w.tabs.length) {
     // an app window has one page: anything else it opens goes to a browser window
     const target = browserWindow() || createWindow({ empty: true });
@@ -2187,6 +2197,8 @@ function createTab(w, url, { background = false, after = null, history = null, l
     created: Date.now(),
     lastShown: (history && history.seen) || Date.now(), // when the tab was last the active one (memory saver)
     capture: new Map(), // frame key -> { camera, microphone, screen } reported by capture-preload.js
+    // own sign-ins (lib/accounts.js); a link opened from such a tab stays with them
+    account: w.private || w.app ? null : (accounts.get(account !== undefined ? account : history ? history.account : after && !internalName(url) ? after.account : null) || {}).id || null,
     pinned: !!(history && history.pinned),
     groupId: (history && history.groupId) || (after && after.groupId) || null,
     workspace: (history && history.workspace) || (after && after.workspace) || w.activeWorkspace || 'Default',
@@ -2405,7 +2417,7 @@ function selectTab(w, id, keepSelection = false) {
   }
   layout(w);
   tab.wc.focus();
-  if (extensions && !w.private) extensions.selectTab(tab.wc);
+  if (extensions && !w.private && !tab.account) extensions.selectTab(tab.wc);
   sendTabs(w);
   saveSession();
 }
@@ -2605,7 +2617,7 @@ function moveTabsToNewWindow(tabs) {
     tab.workspace = target.activeWorkspace || 'Default';
     target.tabs.push(tab);
     target.win.contentView.addChildView(tab.view);
-    if (extensions && !target.private) extensions.addTab(tab.wc, target.win);
+    if (extensions && !target.private && !tab.account) extensions.addTab(tab.wc, target.win);
   }
   normalizeOrder(target);
   layout(target);
@@ -2643,7 +2655,7 @@ function adoptTab(w, id, index) {
   tab.workspace = w.activeWorkspace || 'Default';
   w.tabs.splice(Math.max(0, Math.min(index, w.tabs.length)), 0, tab);
   w.win.contentView.addChildView(tab.view);
-  if (extensions && !w.private) extensions.addTab(tab.wc, w.win);
+  if (extensions && !w.private && !tab.account) extensions.addTab(tab.wc, w.win);
   normalizeOrder(w);
   layout(w);
   selectTab(w, tab.id);
@@ -3012,6 +3024,7 @@ function showTabMenu(w, id) {
     { type: 'separator' },
     { label: 'Move to New Window', accelerator: acc('move-tab-window', ''), enabled: w.tabs.length > 1, click: () => moveTabToNewWindow(tab) },
     ...sendToDeviceMenu(w, tab),
+    ...accounts.menuFor(w, tab),
     ...tidy.menuFor(w, tab),
     { type: 'separator' },
     { label: 'Close', accelerator: acc('close-tab', 'CmdOrCtrl+W'), click: () => closeTab(w, tab.id) },
@@ -3352,7 +3365,7 @@ function updateHistoryTitle(tab) {
 
 // A tab's back/forward history, trimmed for storage. Error pages restore as their original URL.
 function tabHistory(tab) {
-  if (tab.pending) return { entries: tab.pending.entries.map(({ url, title }) => ({ url, title })), index: tab.pending.index, pinned: tab.pinned, seen: tab.lastShown, groupId: tab.groupId || null, workspace: tab.workspace || 'Default' }; // restored but never opened
+  if (tab.pending) return { entries: tab.pending.entries.map(({ url, title }) => ({ url, title })), index: tab.pending.index, account: tab.account || null, pinned: tab.pinned, seen: tab.lastShown, groupId: tab.groupId || null, workspace: tab.workspace || 'Default' }; // restored but never opened
   if (tab.wc.isDestroyed()) return null;
   const nav = tab.wc.navigationHistory;
   let entries = nav.getAllEntries().map((e) => {
@@ -3364,11 +3377,11 @@ function tabHistory(tab) {
   const start = Math.max(0, entries.length - SESSION_ENTRY_LIMIT);
   entries = entries.slice(start);
   index -= start;
-  const keep = entries.map((e) => /^(https?:|browser:)/i.test(e.url));
+  const keep = entries.map((e) => /^(https?:|browser:)/i.test(e.url) && internalName(e.url) !== 'shot'); // (a screenshot being drawn on is only in memory)
   if (!keep[index]) return null;
   index -= keep.slice(0, index).filter((k) => !k).length;
   entries = entries.filter((_e, i) => keep[i]);
-  return entries.length ? { entries, index, pinned: tab.pinned, seen: tab.w.activeId === tab.id ? Date.now() : tab.lastShown, groupId: tab.groupId || null, workspace: tab.workspace || 'Default' } : null;
+  return entries.length ? { entries, index, account: tab.account || null, pinned: tab.pinned, seen: tab.w.activeId === tab.id ? Date.now() : tab.lastShown, groupId: tab.groupId || null, workspace: tab.workspace || 'Default' } : null;
 }
 
 // A window's tabs (with their back/forward history), size and groups, as session restore and
@@ -4361,13 +4374,19 @@ function printTab(tab) {
 
 // ---------------------------------------------------------------- screenshots, speech, translate & web apps
 
+const copyPng = (png) => clipboard.write([new ClipboardItem({ 'image/png': new Blob([png], { type: 'image/png' }) })]);
+
+// A new screenshot opens in a tab to draw on (pages/shot.js), unless that's turned off: then it's
+// saved and copied right away. Until the user copies or saves it, it's only in memory (tab.shot).
 async function saveScreenshotImage(w, img) {
   if (!img || img.isEmpty()) return;
-  try {
-    clipboard.writeImage(img);
-  } catch {
-    // ignore clipboard failure
+  if (store.data.settings.drawOnShots !== false && !w.app && liveWindow(w)) {
+    const scale = screen.getDisplayMatching(w.win.getBounds()).scaleFactor || 1;
+    const tab = createTab(w, internalURL('shot'), { after: activeTab(w) });
+    tab.shot = { png: img.toPNG(), scale };
+    return;
   }
+  await copyPng(img.toPNG()).catch((err) => console.warn('Copying the screenshot:', err.message));
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   const outPath = uniqueDownloadPath(`Screenshot-${stamp}.png`);
   await fs.promises.writeFile(outPath, img.toPNG());
@@ -4377,6 +4396,19 @@ async function saveScreenshotImage(w, img) {
       if (w.statusText === 'Screenshot saved to Downloads & copied') showStatus(w, '');
     }, 3000);
   }
+}
+
+// From the drawing page: 'copy', or 'save' (returns the file's name).
+async function giveShot(how, png) {
+  const img = nativeImage.createFromBuffer(Buffer.from(png));
+  if (img.isEmpty()) return '';
+  if (how === 'copy') {
+    await copyPng(Buffer.from(png));
+    return 'copied';
+  }
+  const outPath = uniqueDownloadPath(`Screenshot-${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.png`);
+  await fs.promises.writeFile(outPath, Buffer.from(png));
+  return path.basename(outPath);
 }
 
 async function captureFullPage(tab) {
@@ -4553,7 +4585,7 @@ async function clearBrowsingData(w, { range = 'hour', history, downloads, cookie
   const span = CLEAR_RANGES[range];
   if (!span) return;
   const since = span === Infinity ? 0 : Date.now() - span;
-  const ses = w.private ? w.ses : session.defaultSession;
+  const jars = accounts.sessionsOf(w);
   if (history) {
     if (since === 0) historyDb.clear();
     else historyDb.removeSince(since);
@@ -4567,10 +4599,12 @@ async function clearBrowsingData(w, { range = 'hour', history, downloads, cookie
     );
   }
   if (cookies) {
-    await ses.clearStorageData();
-    await ses.clearAuthCache();
+    for (const ses of jars) {
+      await ses.clearStorageData();
+      await ses.clearAuthCache();
+    }
   }
-  if (cache) await ses.clearCache();
+  if (cache) for (const ses of jars) await ses.clearCache();
   store.save();
   sendAll();
 }
@@ -5478,9 +5512,10 @@ app.on('before-quit', (e) => {
       try {
         if (onQuit.history) historyDb.clear();
         if (onQuit.downloads) store.data.downloads = store.data.downloads.filter((d) => d.state === 'progressing');
-        const ses = session.defaultSession;
-        if (onQuit.cookies) await ses.clearStorageData({ storages: ['cookies', 'localstorage', 'indexdb', 'serviceworkers', 'cachestorage', 'filesystem', 'websql'] });
-        if (onQuit.cache) await ses.clearCache();
+        for (const ses of accounts.sessionsOf(null)) {
+          if (onQuit.cookies) await ses.clearStorageData({ storages: ['cookies', 'localstorage', 'indexdb', 'serviceworkers', 'cachestorage', 'filesystem', 'websql'] });
+          if (onQuit.cache) await ses.clearCache();
+        }
       } catch (err) {
         console.warn('Clear on quit:', err.message);
       }

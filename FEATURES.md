@@ -101,11 +101,11 @@ Edit freely: move lines between sections, delete what you don't want, add your o
 
 **Picked by the owner, after the overhaul**
 - [x] Peek: Shift-click opens a link in a small window over the page; close it or keep it as a tab
-- [ ] Two accounts on one site: tabs with their own separate sign-ins
+- [x] Two accounts on one site: tabs with their own separate sign-ins
 - [x] Tab clean-up: close duplicates, put away tabs untouched for days, get them back any time
 - [x] Snooze a tab until later
 - [ ] Screen recorder: a tab or an area, with your voice
-- [ ] Draw on screenshots: arrows, text, blur
+- [x] Draw on screenshots: arrows, text, blur
 - [ ] Phone to computer: photos, files and copied text through the phone remote
 
 ## Later — after 1.0 (from the browser study, 2026-10-11)

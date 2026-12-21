@@ -164,6 +164,7 @@
           <p id="force-dark-restart" class="hint" hidden>Takes effect after restarting Operecs. <button id="force-dark-restart-now">Restart now</button></p>
           <label class="check"><input id="show-bookmarks-bar" type="checkbox"> Bookmarks bar (shown once it has a bookmark; ⇧⌘B)</label>
           <label class="check" id="bookmarks-bar-hover-wrap" style="margin-inline-start: 24px;"><input id="bookmarks-bar-hover" type="checkbox"> Bookmarks bar only when pointed at</label>
+          <label class="check"><input id="draw-shots" type="checkbox"> Draw on screenshots (off: they're saved and copied right away)</label>
           <label class="check"><input id="tint-bar" type="checkbox"> Tint the window with the site's color</label>
           <label class="check"><input id="show-home" type="checkbox"> Home button</label>
           <div class="homepage">
@@ -424,6 +425,16 @@
           <form id="profile-add" class="perm-add">
             <input id="profile-name" aria-label="New profile name" placeholder="New profile name, e.g. Work" autocomplete="off" spellcheck="false">
             <button type="submit">Add profile</button>
+          </form>
+        </div>
+
+        <div class="settings-card">
+          <h2 id="accounts">Accounts</h2>
+          <p class="hint">Use one site with two sign-ins, side by side: right-click a tab, then Open with Another Account. History and bookmarks are shared. Extensions don't run in these tabs.</p>
+          <div id="account-list"></div>
+          <form id="account-add" class="perm-add">
+            <input id="account-name" aria-label="New account name" placeholder="New account name, e.g. Work" autocomplete="off" spellcheck="false">
+            <button type="submit">Add account</button>
           </form>
         </div>
 

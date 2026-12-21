@@ -1063,3 +1063,6 @@ body.bare.bare-peek #tabstrip, body.bare.bare-peek #toolbar { transform: none; }
 body.bare #bmbar { display: none; }
 body.bare :is(#prompt, #dlwarn, #restorebar, #authbar, #findbar) { margin-left: 0 !important; }
 #tabstrip, #toolbar, #bmbar { transition: background-color 0.25s; }
+
+/* a tab with sign-ins of its own (lib/accounts.js): the account's color under it */
+.tab.account::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 1px; height: 2px; border-radius: 1px; background: var(--account-color); }

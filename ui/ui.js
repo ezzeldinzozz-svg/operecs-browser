@@ -387,10 +387,14 @@ function renderTab(t, isActive, groupColor) {
     (t.split ? ' split' : '') +
     (t.groupId ? ' grouped' : '');
   if (groupColor) el.style.setProperty('--group-color', groupColor);
+  if (t.account) {
+    el.classList.add('account');
+    el.style.setProperty('--account-color', t.account.color);
+  }
   el.setAttribute('role', 'tab');
   el.setAttribute('aria-selected', String(isActive || !!t.multi));
   el.tabIndex = isActive ? 0 : -1;
-  el.setAttribute('aria-label', t.title + (t.audible ? ', playing audio' : '') + (t.muted ? ', muted' : ''));
+  el.setAttribute('aria-label', t.title + (t.account ? `, ${t.account.name}` : '') + (t.audible ? ', playing audio' : '') + (t.muted ? ', muted' : ''));
   el.draggable = true;
 
   const makeLetter = () => {

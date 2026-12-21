@@ -10,7 +10,10 @@
     "Settings, New Tab, notes, popups and dialogs match the new look",
     "Peek: Shift-click a link to see it in a small window over the page; Esc closes it, Open as Tab keeps it",
     "Snooze a tab until this evening, tomorrow or next week (right-click it)",
-    "Tidy tabs: close duplicates, and put away tabs you haven't looked at for days (Tab menu; Settings → Apps, System & About can do it by itself)"
+    "Tidy tabs: close duplicates, and put away tabs you haven't looked at for days (Tab menu; Settings → Apps, System & About can do it by itself)",
+    "Two accounts on one site: right-click a tab, then Open with Another Account; each account has a color",
+    "Draw on screenshots before you copy or save them: arrows, boxes, pen, text and blur",
+    "Fixed: screenshots said they were copied but weren't"
   ],
   "0.27.1": [
     "Connect your Satchel with one click: Operecs opens it, you check the code and choose Allow. No access key to copy"

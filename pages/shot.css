@@ -1,0 +1,16 @@
+/* browser://shot: draw on a screenshot before copying or saving it (pages/shot.js) */
+body.shot { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+#bar { display: flex; align-items: center; gap: 12px; flex: none; height: 48px; padding: 0 12px; border-bottom: 1px solid var(--border); }
+.tools { display: flex; align-items: center; gap: 2px; }
+#bar .icon { display: grid; place-items: center; width: 32px; padding: 0; border-color: transparent; color: var(--dim); }
+#bar .icon:hover:not(:disabled) { color: var(--fg); }
+#bar .icon[aria-pressed=true] { background: var(--accent-soft); color: var(--accent-text); }
+#bar svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+#colors { gap: 6px; }
+#colors button { width: 20px; height: 20px; padding: 0; border: 2px solid var(--bg); border-radius: 50%; box-shadow: 0 0 0 1px var(--border-strong); }
+#colors button[aria-checked=true] { box-shadow: 0 0 0 2px var(--fg); }
+#said { flex: 1; text-align: right; color: var(--quiet); font-size: 13px; }
+main#stage { flex: 1; min-height: 0; max-width: none; margin: 0; padding: 24px; overflow: auto; display: grid; place-items: center; background: var(--card-hover); }
+#paper { position: relative; line-height: 0; }
+#canvas { max-width: 100%; border-radius: 8px; box-shadow: 0 0 0 1px var(--border), 0 12px 32px -16px rgba(0, 0, 0, 0.4); cursor: crosshair; touch-action: none; }
+#paper textarea { position: absolute; width: 260px; height: auto; min-height: 0; padding: 0 2px; border: 1px dashed currentColor; border-radius: 4px; background: transparent; font-weight: 600; line-height: 1.2; resize: none; overflow: hidden; }
