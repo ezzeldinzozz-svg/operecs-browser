@@ -73,19 +73,33 @@
 
   // Tabs in the window switch the page, the address and the shield count.
   const urls = {
-    newtab: '<span class="host">Search or type a URL</span>',
+    newtab: '<span class="hint">Search or enter address</span>',
     article: '<span class="host">fieldnotes.blog</span>/slow-web',
+    tasks: '<span class="host">lisbon.example</span>/three-days',
     split: '<span class="host">docs.operecs</span>/split-view',
   };
-  const shields = { newtab: 14, article: 31, split: 7 };
+  const shields = { newtab: 14, article: 31, tasks: 9, split: 7 };
   const shieldEl = $('#shieldCount');
   $$('.tab').forEach((tab) => tab.addEventListener('click', () => {
     const v = tab.dataset.view;
     $$('.tab').forEach((t) => t.classList.toggle('active', t === tab));
     $$('.view').forEach((el) => el.classList.toggle('show', el.dataset.view === v));
+    win.dataset.view = v;
+    peek(false);
     $('#url').innerHTML = urls[v];
     countTo(shieldEl, shields[v], 500);
   }));
+
+  // The link in the article opens a peek over it.
+  function peek(on) {
+    $('#peek').hidden = !on;
+    $('#peekLink').setAttribute('aria-expanded', on);
+  }
+  if ($('#peek')) {
+    $('#peekLink').addEventListener('click', () => { peek(true); $('#peekClose').focus({ preventScroll: true }); });
+    $('#peekClose').addEventListener('click', () => { peek(false); $('#peekLink').focus({ preventScroll: true }); });
+    $('#peek').addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#peekClose').click(); });
+  }
 
   // Numbers count up when they first come into view.
   function countTo(el, to, ms = 1400, suffix = '') {
@@ -136,6 +150,45 @@
       if (shown) { $('b', barAnswer).textContent = answers[p]; barAnswer.classList.add('on'); } else barAnswer.classList.remove('on');
     });
   };
+
+  // What's new: tasks being written, a recording's clock, and bars that hide.
+  const taskTyped = $('#taskTyped');
+  if (taskTyped) {
+    const said = [['call Anna tomorrow at 3', 'Call Anna', 'Tomorrow, 15:00'], ['pay rent on 1 january', 'Pay rent', '1 Jan, 9:00'], ['water the plants friday morning', 'Water the plants', 'Friday, 9:00'], ['stretch in 20 minutes', 'Stretch', 'In 20 min']];
+    const list = $('#taskList'), when = $('#taskWhen');
+    const add = ([, text, time]) => {
+      const row = document.createElement('div');
+      row.className = 'd-task';
+      for (const [tag, t] of [['i', ''], ['span', text], ['small', time]]) row.append(Object.assign(document.createElement(tag), { textContent: t }));
+      list.prepend(row);
+      while (list.children.length > 3) list.lastChild.remove();
+    };
+    add(said[2]); add(said[1]);
+    if (calm) { taskTyped.textContent = said[0][0]; when.textContent = `\u201c${said[0][1]}\u201d \u00b7 ${said[0][2]}`; }
+    else {
+      let seen = false;
+      new IntersectionObserver(([e]) => { seen = e.isIntersecting; }).observe(list);
+      (async () => {
+        for (let i = 0; ; i = (i + 1) % said.length) {
+          while (!seen || document.hidden) await wait(400);
+          const task = said[i];
+          for (let c = 1; c <= task[0].length; c++) { taskTyped.textContent = task[0].slice(0, c); await wait(50 + Math.random() * 45); }
+          when.textContent = `\u201c${task[1]}\u201d \u00b7 ${task[2]}`;
+          await wait(1300);
+          taskTyped.textContent = when.textContent = '';
+          add(task);
+          await wait(1700);
+        }
+      })();
+    }
+    let sec = 7;
+    if (!calm) setInterval(() => { sec = (sec + 1) % 600; $('#recTime').textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; }, 1000);
+    const hide = $('#hideDemo');
+    const flip = () => hide.setAttribute('aria-pressed', hide.getAttribute('aria-pressed') !== 'true');
+    let own = false;
+    hide.addEventListener('click', () => { own = true; flip(); });
+    if (!calm) setInterval(() => { if (!own) flip(); }, 2600);
+  }
 
   // Features: numbered list, auto-advances like a slideshow, pauses while you're inside it.
   const box = $('#principles');
