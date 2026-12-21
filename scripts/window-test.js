@@ -101,9 +101,9 @@ const shot = async (name, match) => {
 
 // the whole run: a hang anywhere ends it with a clear failure
 setTimeout(() => {
-  console.log('  FAIL the test run took more than 12 minutes');
+  console.log('  FAIL the test run took more than 4 minutes');
   process.exit(1);
-}, 12 * 60000).unref();
+}, 4 * 60000).unref();
 
 (async () => {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'operecs-window-'));
