@@ -85,7 +85,24 @@ Edit freely: move lines between sections, delete what you don't want, add your o
 ## Next
 
 - [ ] Tasks: "call Anna tomorrow at 3", reminders, linked page, checkboxes in notes (no AI)
-- More to be picked by the owner
+
+**UI overhaul first (owner, 2026-12-21): "extra perfect and super duper clean"**
+- [x] Always an empty space in the top bar to drag the window by, however many tabs are open (2026-12-21)
+- [ ] One spacing scale (4/8/12/16/24), one set of corner sizes and control heights, used everywhere
+- [ ] New icons: one thin, even line set; the current ones look cartoony
+- [ ] Compact mode, vertical tabs, both together, sidebar, spaces, groups, split view: each revised
+- [ ] Menus, popups, dialogs, panels (notes, downloads, media, shield) match each other
+- [ ] Settings, new tab, history, bookmarks, downloads and error pages
+- [ ] Second opinion from Antigravity: brief in `research/ui-review-brief.md`, its answer in `research/ui-review-antigravity.md`
+
+**Picked by the owner, after the overhaul**
+- [ ] Peek: Shift-click opens a link in a small window over the page; close it or keep it as a tab
+- [ ] Two accounts on one site: tabs with their own separate sign-ins
+- [ ] Tab clean-up: close duplicates, put away tabs untouched for days, get them back any time
+- [ ] Snooze a tab until later
+- [ ] Screen recorder: a tab or an area, with your voice
+- [ ] Draw on screenshots: arrows, text, blur
+- [ ] Phone to computer: photos, files and copied text through the phone remote
 
 ## Later — after 1.0 (from the browser study, 2026-10-11)
 

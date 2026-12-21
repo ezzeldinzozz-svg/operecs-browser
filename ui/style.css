@@ -163,6 +163,8 @@ button.primary:hover, #prompt button.primary:hover, #dlwarn button.primary:hover
 body.mac #tabstrip { padding-left: 82px; }
 body.mac.fullscreen #tabstrip { padding-left: 8px; }
 body.win #tabstrip { padding-right: 144px; }
+/* always some empty bar to drag the window by, however many tabs are open */
+body:not(.vertical) #tabstrip::after { content: ''; flex: none; width: 64px; height: 100%; }
 #tablist, #newtab, .tab, #sidebar-head, #sidebar-toggle { -webkit-app-region: no-drag; }
 #sidebar-head { display: contents; }
 #sidebar-toggle, .newtab-label { display: none; }
@@ -935,6 +937,7 @@ body.win.vertical #toolbar { padding-right: 144px; }
 body.compact.vertical #toolbar, body.compact-toolbar.vertical #toolbar { height: 36px; padding-bottom: 2px; }
 body.vertical #toolbar > *, body.vertical #toolbar #omnibox { -webkit-app-region: no-drag; }
 body.vertical #sidebar-toggle { display: flex; }
+body.vertical:not(.app) #toolbar #omnibox { margin-left: 40px; margin-right: 40px; } /* empty bar on both sides to drag the window by */
 
 body.vertical #tabstrip {
   position: fixed; left: 0; top: 42px; bottom: 0; width: 200px; height: auto;
