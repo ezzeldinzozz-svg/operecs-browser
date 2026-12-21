@@ -1,7 +1,13 @@
 {
   "_comment": "Shown on browser://whatsnew after an update. Add user-visible changes to \"next\" as they land; `npm run release` renames \"next\" to the version it releases (and refuses to release without notes).",
   "next": [
-    "The top bar always keeps an empty space, so you can drag the window however many tabs are open"
+    "A new look: thinner icons, one spacing everywhere, quieter colors, and the address bar in the middle of the window",
+    "Vertical tabs, compact mode and both together redone, with the same margins on every side",
+    "The top bar always keeps an empty space, so you can drag the window however many tabs are open",
+    "Hide everything but the page with ⇧⌘F; touch the edge of the window and the bars slide back in",
+    "The window softly takes on the site's color (Settings → Appearance & Toolbar turns it off)",
+    "Tabs open, close and move smoothly (not when Reduce Motion is on)",
+    "Settings, New Tab, notes, popups and dialogs match the new look"
   ],
   "0.27.1": [
     "Connect your Satchel with one click: Operecs opens it, you check the code and choose Allow. No access key to copy"

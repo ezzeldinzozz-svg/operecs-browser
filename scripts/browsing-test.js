@@ -283,6 +283,51 @@ setTimeout(() => {
     check('the toolbar follows the order chosen in Settings', (await inPage('browser://ui/', "const c = [...document.querySelectorAll('#toolcluster > button:not([hidden])')].sort((a, b) => getComputedStyle(a).order - getComputedStyle(b).order); return c[0].id + ' ' + c[1].id")) === 'settings-btn downloads');
     check('a made-up button can’t be saved in the order', (await main("return req('./lib/ipc').validSetting('toolbarOrder', ['settings', 'nope'])")) === false);
 
+    console.log('The window: bars, hiding them, the site’s color');
+    // the page starts right where the bars end, in every layout: sizes live in main.js and in ui/style.css
+    for (const [name, set] of Object.entries({
+      normal: {}, compact: { compactMode: true, compactToolbar: true }, 'compact toolbar': { compactToolbar: true },
+      vertical: { verticalTabs: true }, 'vertical, compact': { verticalTabs: true, compactMode: true, compactToolbar: true },
+      'vertical, icons': { verticalTabs: true, verticalTabsCollapsed: true }, 'vertical, icons, compact': { verticalTabs: true, verticalTabsCollapsed: true, compactMode: true, compactToolbar: true },
+    })) {
+      const all = { compactMode: false, compactToolbar: false, verticalTabs: false, verticalTabsCollapsed: false, showBookmarksBar: false, ...set };
+      const page = JSON.parse(await main(`Object.assign(M.store.data.settings, ${JSON.stringify(all)}); M.applySettingEffects('verticalTabs'); const b = tab.view.getBounds(); return JSON.stringify([b.x, b.y])`));
+      const fit = async () => JSON.parse(await inPage('browser://ui/', "const t = document.getElementById('toolbar').getBoundingClientRect(); const s = document.getElementById('tabstrip').getBoundingClientRect(); return JSON.stringify([document.body.classList.contains('vertical') ? s.right + 8 : 8, t.bottom])"));
+      await until(async () => String(await fit()) === String(page), 1500);
+      check(`the page meets the bars: ${name}`, String(await fit()) === String(page), `bars ${await fit()} page ${page}`);
+    }
+    const room = await inPage('browser://ui/', "const o = document.getElementById('omnibox').getBoundingClientRect(); const all = [...document.querySelectorAll('#toolbar button, #omnibox')].filter((x) => x.offsetWidth).map((x) => x.getBoundingClientRect()); const before = Math.max(...all.filter((r) => r.right <= o.left).map((r) => r.right)); return o.left - before");
+    check('vertical tabs leave room to drag the window by', room >= 24, room);
+    await main("Object.assign(M.store.data.settings, { compactMode: false, compactToolbar: false, verticalTabs: false, verticalTabsCollapsed: false }); M.applySettingEffects('verticalTabs'); return 1");
+    const top = await main('return tab.view.getBounds().y');
+    await main("M.toggleBare(w); return 1");
+    await sleep(400);
+    check('hiding the bars gives their room to the page', (await main('return tab.view.getBounds().y')) <= (process.platform === 'win32' ? 32 : 8) && top > 60, top);
+    const barsTop = "document.getElementById('toolbar').getBoundingClientRect().bottom";
+    check('and they’re out of sight', (await inPage('browser://ui/', `return ${barsTop}`)) <= 0);
+    await inPage('browser://ui/', "document.dispatchEvent(new MouseEvent('mousemove', { clientX: 300, clientY: 3, bubbles: true })); return 1");
+    await sleep(400);
+    check('touching the edge brings them back, over the page', (await inPage('browser://ui/', `return ${barsTop}`)) > 60 && (await main('return w.overlay')) === true);
+    await inPage('browser://ui/', "document.dispatchEvent(new MouseEvent('mousemove', { clientX: 300, clientY: 400, bubbles: true })); return 1");
+    await sleep(600);
+    check('and moving away hides them again', (await inPage('browser://ui/', `return ${barsTop}`)) <= 0 && (await main('return w.overlay')) === false);
+    await main("M.toggleBare(w); return 1");
+    await sleep(300);
+    check('the same shortcut brings the bars back for good', (await main('return tab.view.getBounds().y')) === top && (await inPage('browser://ui/', `return ${barsTop}`)) === top);
+    const frame = () => inPage('browser://ui/', "return document.body.style.getPropertyValue('--canvas')");
+    const plain = await frame();
+    await main("tab.themeColor = '#ff0000'; M.sendTabs(w); return 1");
+    await until(async () => (await frame()) !== plain, 2000);
+    const tinted = await frame();
+    check('the frame takes a little of the site’s color', /^#[0-9a-f]{6}$/.test(tinted) && tinted !== plain, `${plain} ${tinted}`);
+    await main("tab.themeColor = '#777777'; M.sendTabs(w); return 1");
+    await sleep(200);
+    check('but not a grey', (await frame()) === plain);
+    await main("tab.themeColor = '#ff0000'; M.store.data.settings.tintBar = false; M.applySettingEffects('tintBar'); return 1");
+    await sleep(200);
+    check('and not when it’s turned off', (await frame()) === plain);
+    await main("tab.themeColor = ''; M.store.data.settings.tintBar = true; M.store.data.settings.showBookmarksBar = true; M.applySettingEffects('tintBar'); return 1");
+
     console.log('Site settings and tab previews');
     const preview = await inPage('browser://ui/', `return JSON.stringify(await browserAPI.tabPreview(Number((document.querySelector('.tab:not(.active)') || document.querySelector('.tab')).dataset.id)))`);
     check('a tab preview has its memory use', /"memoryMB":\d+|"sleeping":true/.test(preview), preview.slice(0, 120));

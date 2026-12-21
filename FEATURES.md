@@ -88,16 +88,16 @@ Edit freely: move lines between sections, delete what you don't want, add your o
 
 **UI overhaul first (owner, 2026-12-21): "extra perfect and super duper clean"**
 - [x] Always an empty space in the top bar to drag the window by, however many tabs are open (2026-12-21)
-- [ ] One spacing scale (4/8/12/16/24), one set of corner sizes and control heights, used everywhere
-- [ ] New icons: one thin, even line set; the current ones look cartoony
-- [ ] Compact mode, vertical tabs, both together, sidebar, spaces, groups, split view: each revised
-- [ ] Menus, popups, dialogs, panels (notes, downloads, media, shield) match each other
-- [ ] Settings, new tab, history, bookmarks, downloads and error pages
-- [ ] Hide everything: one shortcut leaves only the page; the bars slide in when you touch the edge
-- [ ] Top bar softly tinted by the site's color (can be turned off; text stays readable)
-- [ ] Smooth motion: tabs open, close and move with quick, subtle animation (off with Reduce Motion)
-- [ ] One menu style everywhere, with shortcut hints
-- [ ] Second opinion from Antigravity: brief in `research/ui-review-brief.md`, its answer in `research/ui-review-antigravity.md`
+- [x] One spacing scale (4/8/12/16/24), one set of corner sizes and control heights, used everywhere
+- [x] New icons: one thin, even line set; the current ones look cartoony
+- [x] Compact mode, vertical tabs, both together, sidebar, spaces, groups, split view: each revised
+- [x] Menus, popups, dialogs, panels (notes, downloads, media, shield) match each other
+- [x] Settings, new tab, history, bookmarks, downloads and error pages
+- [x] Hide everything: one shortcut leaves only the page; the bars slide in when you touch the edge
+- [x] Top bar softly tinted by the site's color (can be turned off; text stays readable)
+- [x] Smooth motion: tabs open, close and move with quick, subtle animation (off with Reduce Motion)
+- [x] One popup style everywhere (2026-12-21). Right-click and app menus stay the system's own, which show shortcuts already
+- [x] Second opinion from Antigravity: brief in `research/ui-review-brief.md`, its answer in `research/ui-review-antigravity.md`
 
 **Picked by the owner, after the overhaul**
 - [ ] Peek: Shift-click opens a link in a small window over the page; close it or keep it as a tab

@@ -97,6 +97,8 @@ Object.defineProperties(M, {
   popupOpeners: { get: () => popupOpeners },
   tabHistory: { get: () => tabHistory },
   toggleNotes: { get: () => toggleNotes },
+  toggleBare: { get: () => toggleBare },
+  showBareButtons: { get: () => showBareButtons },
   cleanUrl: { get: () => cleanUrl },
   addToNote: { get: () => addToNote },
   siteKey: { get: () => siteKey },
@@ -274,12 +276,16 @@ Object.defineProperties(M, {
 });
 // </lib-context>
 
-const CHROME_H = 80; // tab strip (38, also the title bar) + toolbar (42)
-const COMPACT_CHROME_H = 68; // compact tab strip (32) + compact toolbar (36)
-const TOOLBAR_ONLY_H = 42;
-const COMPACT_TOOLBAR_ONLY_H = 36;
-const SIDEBAR_W = 200; // vertical tabs sidebar width
-const SIDEBAR_COLLAPSED_W = 32; // collapsed (icons-only) vertical tabs sidebar width; keep in sync with ui/style.css
+// Bar heights: keep in sync with --tabbar, --bar, --side and --rail in ui/style.css.
+function chromeSizes(isApp) {
+  const s = (store && store.data.settings) || {};
+  const compact = !!s.compactMode;
+  return {
+    tabbar: isApp || s.verticalTabs ? 0 : compact ? 34 : 38, // the tab strip, also the title bar
+    toolbar: isApp || compact || s.compactToolbar ? 34 : 40,
+    sidebar: s.verticalTabsCollapsed ? (compact ? 36 : 40) : (compact ? 200 : 216), // vertical tabs
+  };
+}
 // Pages sit in a rounded card inset from the window edge (matches the brand's card look).
 const PAGE_INSET = 8;
 const PAGE_RADIUS = 12;
@@ -291,17 +297,45 @@ const windowsTitleBar = (isPrivate, isApp = false) => ({
   symbolColor: isPrivate || nativeTheme.shouldUseDarkColors ? '#f3f1f7' : '#17141f',
   height: windowButtonsHeight(isApp),
 });
-// Windows' minimize/maximize/close buttons follow the row they sit in, so they line up with its
-// buttons: the tab strip (38, compact 32) or, with vertical tabs, the toolbar (42, compact 36)
-// without its bottom padding (4, compact 2). Keep in sync with #tabstrip / #toolbar in ui/style.css.
+// The window's buttons sit in the middle of the top row: the tab strip, or the toolbar when tabs are vertical.
 function windowButtonsHeight(isApp) {
-  if (isApp) return 34;
-  const s = (store && store.data.settings) || {};
-  if (s.verticalTabs) return s.compactMode || s.compactToolbar ? 34 : 38;
-  return s.compactMode ? 32 : 38;
+  const { tabbar, toolbar } = chromeSizes(isApp);
+  return tabbar || toolbar;
 }
+const trafficLights = (isApp) => ({ x: 14, y: Math.round((windowButtonsHeight(isApp) - 12) / 2) });
 const BOOKMARKS_BAR_H = 30;
-const BAR_H = 44; // optional bars under the toolbar: permission prompt, sign-in, find
+// "Hide everything": only the page and a thin edge; the bars slide in over it (setBarePeek in ui/ui.js).
+// Windows draws its window buttons over the page area, so they keep a slim row there.
+const BARE_EDGE = process.platform === 'win32' ? 32 : 8;
+function toggleBare(w) {
+  if (w.app) return;
+  w.bare = !w.bare;
+  showBareButtons(w, false);
+  layout(w);
+  sendTabs(w);
+}
+// the Mac's window buttons come and go with the bars
+const showBareButtons = (w, shown) => isMac && !w.win.isDestroyed() && w.win.setWindowButtonVisibility(!w.bare || shown);
+
+// The frame softly takes the page's colour (its theme-color); greys would only look dirty.
+function canvasFor(w) {
+  const base = canvasColor(w.private);
+  const tab = activeTab(w);
+  const m = !w.private && store.data.settings.tintBar !== false && tab && /^#([0-9a-f]{6})/i.exec(tab.themeColor || '');
+  if (!m) return base;
+  const rgb = (hex) => [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const color = rgb(m[1]);
+  if (Math.max(...color) - Math.min(...color) < 24) return base;
+  const amount = nativeTheme.shouldUseDarkColors ? 0.2 : 0.16; // little enough that text keeps its contrast
+  return '#' + rgb(base.slice(1)).map((c, i) => Math.round(c + (color[i] - c) * amount).toString(16).padStart(2, '0')).join('');
+}
+function frameColor(w) {
+  const color = canvasFor(w);
+  if (process.platform === 'win32' && w.frameColor !== color) w.win.setTitleBarOverlay({ ...windowsTitleBar(w.private, !!w.app), color });
+  w.frameColor = color;
+  return color;
+}
+const BAR_H = 40; // optional bars under the toolbar: permission prompt, sign-in, find
 const UI_DIR = path.join(__dirname, 'ui');
 const PAGES_DIR = path.join(__dirname, 'pages');
 const PRELOAD = path.join(__dirname, 'gen', 'preload.js'); // bundled from preload.js by scripts/build.js
@@ -420,7 +454,7 @@ function applySettingEffects(key, value) {
   if (key === 'runInBackground' || key === 'startAtLogin') webapps.applyBackground();
   if (key === 'remotePower' && !value) remote.cancelPower();
   if (key === 'remotePointer' && !value) pointer.stop();
-  if (['toolbarOrder', 'compactMode', 'compactToolbar', 'verticalTabs', 'verticalTabsCollapsed', 'verticalTabsExpandOnHover', 'verticalNewTabUnderTabs', 'showBookmarksBar', 'bookmarksBarHover'].includes(key)) {
+  if (['toolbarOrder', 'tintBar', 'compactMode', 'compactToolbar', 'verticalTabs', 'verticalTabsCollapsed', 'verticalTabsExpandOnHover', 'verticalNewTabUnderTabs', 'showBookmarksBar', 'bookmarksBarHover'].includes(key)) {
     windows.forEach((w) => {
       layout(w);
       sendTabs(w);
@@ -510,6 +544,7 @@ function defaultSettings() {
     fingerprintingProtection: true, // canvas/WebGL/audio noise + hardwareConcurrency clamping
     accentColor: 'violet', // 'violet' | 'blue' | 'emerald' | 'amber' | 'rose' | 'cyan'
     compactMode: false, // compact toolbar & tab strip
+    tintBar: true, // the window's frame takes a little of the page's own colour
     compactToolbar: false, // compact toolbar only (slim buttons and address bar)
     bookmarksBarHover: false, // show bookmarks bar only on hover
     verticalTabs: false, // show tabs in a left sidebar
@@ -927,6 +962,8 @@ function sendTabs(w) {
     },
     uiPrefs: {
       accentColor: store.data.settings.accentColor || 'violet',
+      bare: !!w.bare,
+      canvas: frameColor(w),
       compactMode: !!store.data.settings.compactMode,
       compactToolbar: !!store.data.settings.compactToolbar,
       bookmarksBarHover: !!store.data.settings.bookmarksBarHover,
@@ -1109,13 +1146,10 @@ const sendAll = () => windows.forEach(sendTabs);
 const bookmarksBarShown = () => !!(store && store.data.settings.showBookmarksBar && bookmarks.tree().bar.children.length);
 
 function chromeHeight(w) {
-  const compact = !!(store && store.data.settings.compactMode);
-  const compactTb = compact || !!(store && store.data.settings.compactToolbar);
-  const vertical = !!(store && store.data.settings.verticalTabs);
-  const tbH = compactTb ? COMPACT_TOOLBAR_ONLY_H : TOOLBAR_ONLY_H;
-  const baseH = w.app ? COMPACT_TOOLBAR_ONLY_H : vertical ? tbH : (compact ? COMPACT_CHROME_H : (compactTb ? (38 + COMPACT_TOOLBAR_ONLY_H) : CHROME_H));
+  const { tabbar, toolbar } = chromeSizes(!!w.app);
+  const baseH = w.bare ? BARE_EDGE : tabbar + toolbar;
   // In hover mode, the bookmarks bar is a smooth floating overlay and does not push the webpage down
-  const showBm = !w.app && bookmarksBarShown() && !store.data.settings.bookmarksBarHover;
+  const showBm = !w.app && !w.bare && bookmarksBarShown() && !store.data.settings.bookmarksBarHover;
   const bmH = showBm ? BOOKMARKS_BAR_H : 0;
   const tab = activeTab(w);
   if (!tab) return baseH + bmH;
@@ -1127,8 +1161,8 @@ function chromeHeight(w) {
 function sidebarWidth(w) {
   const tab = activeTab(w);
   if (tab && tab.fullscreen) return 0;
-  if (w.app || !store || !store.data.settings.verticalTabs) return 0;
-  return store.data.settings.verticalTabsCollapsed ? SIDEBAR_COLLAPSED_W : SIDEBAR_W;
+  if (w.app || w.bare || !store || !store.data.settings.verticalTabs) return 0;
+  return chromeSizes(false).sidebar;
 }
 
 const STATUS_H = 24;
@@ -1264,7 +1298,11 @@ function layout(w) {
   if (!liveWindow(w)) return;
   if (process.platform === 'win32' && w.windowButtonsHeight !== windowButtonsHeight(!!w.app)) {
     w.windowButtonsHeight = windowButtonsHeight(!!w.app);
-    w.win.setTitleBarOverlay(windowsTitleBar(w.private, !!w.app));
+    w.win.setTitleBarOverlay({ ...windowsTitleBar(w.private, !!w.app), color: canvasFor(w) });
+  }
+  if (isMac && w.windowButtonsHeight !== windowButtonsHeight(!!w.app)) {
+    w.windowButtonsHeight = windowButtonsHeight(!!w.app);
+    w.win.setWindowButtonPosition(trafficLights(!!w.app));
   }
   const [width, height] = w.win.getContentSize();
   const top = chromeHeight(w);
@@ -1344,7 +1382,8 @@ function watchTheme() {
   nativeTheme.on('updated', () => {
     for (const w of windows.filter(liveWindow)) {
       w.win.setBackgroundColor(canvasColor(w.private));
-      if (process.platform === 'win32') w.win.setTitleBarOverlay(windowsTitleBar(w.private, !!w.app));
+      if (process.platform === 'win32') w.win.setTitleBarOverlay({ ...windowsTitleBar(w.private, !!w.app), color: canvasFor(w) });
+      sendTabs(w);
     }
   });
 }
@@ -1364,7 +1403,7 @@ function createWindow({ private: isPrivate = false, agent: isAgent = false, sess
     title: webApp ? webApp.title : isAgent ? 'Operecs — Agent' : isPrivate ? 'Operecs — Private' : readProfiles().length > 1 ? `Operecs — ${profileInfo().name}` : 'Operecs',
     backgroundColor: canvasColor(isPrivate),
     // The tab strip is the title bar: traffic lights inset on macOS, overlay buttons on Windows.
-    ...(isMac ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 15, y: 13 } } : {}),
+    ...(isMac ? { titleBarStyle: 'hiddenInset', trafficLightPosition: trafficLights(!!webApp) } : {}),
     ...(process.platform === 'win32' ? { titleBarStyle: 'hidden', titleBarOverlay: windowsTitleBar(isPrivate, !!webApp) } : {}),
   });
   const chromeView = new WebContentsView({
@@ -1934,6 +1973,10 @@ function openPage(tab) {
     sendTabs(tab.w);
   });
   wc.on('page-favicon-updated', (_e, favicons) => loadFavicon(tab, favicons));
+  wc.on('did-change-theme-color', (_e, color) => {
+    tab.themeColor = color || '';
+    if (liveWindow(tab.w) && activeTab(tab.w) === tab) sendTabs(tab.w);
+  });
   wc.on('audio-state-changed', ({ audible }) => {
     if (audible) oneSoundAtATime(tab);
     sendTabs(tab.w);
@@ -2564,7 +2607,7 @@ function tearOffTab(w, id) {
   if (!tab || w.tabs.length < 2 || !liveWindow(w)) return;
   const cursor = screen.getCursorScreenPoint();
   const b = w.win.getContentBounds();
-  const overStrip = cursor.x >= b.x && cursor.x <= b.x + b.width && cursor.y >= b.y && cursor.y <= b.y + 38;
+  const overStrip = cursor.x >= b.x && cursor.x <= b.x + b.width && cursor.y >= b.y && cursor.y <= b.y + (chromeSizes(false).tabbar || 38);
   if (overStrip) return;
   const size = w.win.getSize();
   moveTabsToNewWindow([tab]);

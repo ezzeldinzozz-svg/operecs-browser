@@ -40,7 +40,7 @@ const server = http.createServer((req, res) => {
 
 // evaluate in the main process; `M` is lib/context.js, `E` electron, `W` lib/webapps.js
 async function main(body, modules = true) {
-  const list = await (await fetch('http://127.0.0.1:9271/json')).json();
+  const list = await (await fetch('http://127.0.0.1:9275/json')).json();
   const ws = new WebSocket(list[0].webSocketDebuggerUrl);
   await new Promise((r, j) => ((ws.onopen = r), (ws.onerror = j)));
   const req = 'process.mainModule.require';
@@ -58,7 +58,7 @@ async function main(body, modules = true) {
 
 async function launch(...args) {
   const extra = process.platform === 'linux' ? ['--password-store=basic'] : process.platform === 'darwin' ? ['--use-mock-keychain'] : [];
-  const proc = spawn(require('electron'), ['--inspect=9271', '.', ...extra, ...args], { cwd: ROOT, env: { ...process.env, OPERECS_TEST_BACKGROUND: '1', BROWSER_PROFILE_DIR: PROFILE, OPERECS_APPS_DIR: APPS }, stdio: process.env.VERBOSE ? 'inherit' : 'ignore' });
+  const proc = spawn(require('electron'), ['--inspect=9275', '.', ...extra, ...args], { cwd: ROOT, env: { ...process.env, OPERECS_TEST_BACKGROUND: '1', BROWSER_PROFILE_DIR: PROFILE, OPERECS_APPS_DIR: APPS }, stdio: process.env.VERBOSE ? 'inherit' : 'ignore' });
   for (let i = 0; i < 80; i++) {
     await sleep(500);
     // only look, don't load modules, while the app is starting

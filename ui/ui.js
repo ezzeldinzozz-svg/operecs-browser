@@ -15,24 +15,30 @@ const address = $('address');
 document.body.classList.add(navigator.platform.startsWith('Mac') ? 'mac' : navigator.platform.startsWith('Win') ? 'win' : 'linux');
 api.onWindowFullscreen((on) => document.body.classList.toggle('fullscreen', !!on));
 
-const SPEAKER =
-  '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 4V5L7 9H3z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 8.5a5 5 0 0 1 0 7"/></svg>';
-const SPEAKER_MUTED =
-  '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 4V5L7 9H3z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 9l5 6M21 9l-5 6"/></svg>';
+const SPEAKER = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.75 6.25v3.5H5l3 2.5v-8.5l-3 2.5z"/><path d="M10.5 6.1a2.7 2.7 0 0 1 0 3.8M12.3 4.3a5.2 5.2 0 0 1 0 7.4"/></svg>';
+const SPEAKER_MUTED = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.75 6.25v3.5H5l3 2.5v-8.5l-3 2.5z"/><path d="m10.5 6.25 3.25 3.5M13.75 6.25l-3.25 3.5"/></svg>';
 
 let dragId = null;
 const TAB_DRAG_TYPE = 'application/x-operecs-tab';
 
 // Stroke icons for the address bar suggestions (same family as the toolbar's).
-const icon = (d) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const icon = (d) => `<svg class="ico" viewBox="0 0 16 16" aria-hidden="true">${d}</svg>`;
 const ICONS = {
-  go: icon('<path d="M7 17L17 7M9 7h8v8"/>'),
-  search: icon('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>'),
-  tab: icon('<rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M3.5 9.5h17"/>'),
-  star: icon('<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>'),
-  history: icon('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
-  answer: icon('<path d="M5 9h14M5 15h14"/>'),
-  command: icon('<polyline points="7 8 11 12 7 16"/><path d="M13 16h4"/>'),
+  go: icon('<path d="m4.5 11.5 7-7M5.75 4.5h5.75v5.75"/>'),
+  search: icon('<circle cx="7" cy="7" r="4.25"/><path d="m13 13-2.9-2.9"/>'),
+  tab: icon('<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M2 6.25h12"/>'),
+  star: icon('<path d="m8 2.25 1.75 3.6 3.95.55-2.87 2.77.7 3.93L8 11.23 4.47 13.1l.7-3.93L2.3 6.4l3.95-.55z"/>'),
+  history: icon('<circle cx="8" cy="8" r="5.75"/><path d="M8 4.9V8l2.1 1.4"/>'),
+  answer: icon('<path d="M3.5 6h9M3.5 10h9"/>'),
+  command: icon('<path d="m3.25 4.75 3.25 3.25-3.25 3.25M8.25 11.25h4.5"/>'),
+};
+
+ICONS.folder = icon('<path d="M2.25 4.5a1 1 0 0 1 1-1h2.9l1.5 1.75h5.1a1 1 0 0 1 1 1v5.25a1 1 0 0 1-1 1h-9.5a1 1 0 0 1-1-1z"/>');
+const bmIcon = (kind) => {
+  const s = document.createElement('span');
+  s.className = 'ic';
+  s.innerHTML = ICONS[kind]; // fixed markup
+  return s;
 };
 
 let previewTimer = null;
@@ -328,6 +334,48 @@ function buildDeviceBar(tabId) {
 }
 if (api.onPageFrames) api.onPageFrames(renderPageFrames);
 
+// ---- motion: a new tab grows in, and the others glide to their new places. The strip is built anew
+// on every change, so each animation starts from where things were on the screen.
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const GLIDE = { duration: 180, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
+let seenTabs = null; // id → when it first showed up (0: was there from the start)
+
+function tabPlaces() {
+  if (calm.matches || document.hidden) return null;
+  const places = new Map();
+  for (const el of tablist.querySelectorAll('.tab')) {
+    const r = el.getBoundingClientRect();
+    places.set(el.dataset.id, { x: r.left, y: r.top });
+  }
+  return { places, width: innerWidth, vertical: document.body.classList.contains('vertical'), scroll: tablist.scrollLeft + tablist.scrollTop };
+}
+
+function moveTabs(before) {
+  const now = performance.now();
+  const first = !seenTabs;
+  const seen = new Map();
+  const els = [...tablist.querySelectorAll('.tab')];
+  for (const el of els) seen.set(el.dataset.id, first ? 0 : (seenTabs.get(el.dataset.id) ?? now));
+  seenTabs = seen;
+  if (first || !before || !before.places.size || tablist.scrollLeft + tablist.scrollTop !== before.scroll) return;
+  const vertical = document.body.classList.contains('vertical');
+  if (before.vertical !== vertical) return;
+  if (els.filter((el) => before.places.has(el.dataset.id)).length < Math.min(els.length, before.places.size) / 2) return; // another space
+  for (const el of els) {
+    const age = now - seen.get(el.dataset.id);
+    const was = before.places.get(el.dataset.id);
+    if (seen.get(el.dataset.id) && age < GLIDE.duration) {
+      const a = el.animate([{ opacity: 0, transform: vertical ? 'translateY(-8px)' : 'scale(0.92)' }, { opacity: 1, transform: 'none' }], GLIDE);
+      a.currentTime = age;
+    } else if (was) {
+      const r = el.getBoundingClientRect();
+      const dx = Math.round(was.x - r.left);
+      const dy = Math.round(was.y - r.top);
+      if (dx || dy) el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], GLIDE);
+    }
+  }
+}
+
 function renderTab(t, isActive, groupColor) {
   const el = document.createElement('div');
   el.className =
@@ -402,7 +450,7 @@ function renderTab(t, isActive, groupColor) {
   if (!t.pinned) {
     const close = document.createElement('button');
     close.className = 'close';
-    close.innerHTML = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    close.innerHTML = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg>';
     close.title = 'Close tab';
     close.addEventListener('mousedown', (e) => {
       e.stopPropagation();
@@ -507,6 +555,9 @@ function render(state) {
       isBookmarksCurrentlyHovered = false;
       document.body.classList.remove('bmbar-hovered');
     }
+    document.body.classList.toggle('bare', !!state.uiPrefs.bare);
+    if (!state.uiPrefs.bare) setBarePeek(false);
+    if (state.uiPrefs.canvas) document.body.style.setProperty('--canvas', state.uiPrefs.canvas);
     const vert = !!(state.app || state.uiPrefs.verticalTabs);
     const collapsed = vert && !state.app && !!state.uiPrefs.verticalTabsCollapsed;
     const expandHover = state.uiPrefs.verticalTabsExpandOnHover !== false;
@@ -545,6 +596,7 @@ function render(state) {
     : `Ad blocking is off for ${shield.site}. Click for details.`;
 
   const focusedTab = tablist.contains(document.activeElement) ? document.activeElement.dataset.id : null;
+  const before = tabPlaces();
   tablist.textContent = '';
   const groupsById = new Map((state.groups || []).map((g) => [g.id, g]));
   const renderedGroups = new Set();
@@ -560,6 +612,7 @@ function render(state) {
   if (focusedTab) tablist.querySelector(`.tab[data-id="${focusedTab}"]`)?.focus(); // keep keyboard focus across re-renders
   const activeEl = tablist.querySelector('.tab.active');
   if (activeEl) activeEl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  moveTabs(before);
 
   $('back').disabled = !active || !active.canGoBack;
   $('forward').disabled = !active || !active.canGoForward;
@@ -833,12 +886,51 @@ function setOverlay() {
   const open =
     document.body.classList.contains('sidebar-hover') ||
     document.body.classList.contains('bmbar-hovered') ||
+    document.body.classList.contains('bare-peek') ||
     ['suggest', 'sitepopup', 'screenpicker', 'devicepicker', 'dialog', 'palette', 'dlpanel', 'bmpopup', 'laterpopup', 'tabpreview'].some((id) => !$(id).hidden);
   if (open !== overlayOpen) {
     overlayOpen = open;
     api.setOverlay(open);
   }
 }
+
+// ---- "hide everything": the bars slide in over the page when the pointer touches the window's edge,
+// or while the address bar is in use
+
+let bareTimer = null;
+const POPUPS = ['suggest', 'sitepopup', 'dlpanel', 'bmpopup', 'laterpopup', 'palette', 'dialog', 'screenpicker', 'devicepicker'];
+function setBarePeek(on) {
+  clearTimeout(bareTimer);
+  if (on && !document.body.classList.contains('bare')) return;
+  if (on === document.body.classList.contains('bare-peek')) return;
+  if (!on && !document.body.classList.contains('bare')) {
+    document.body.classList.remove('bare-peek');
+    return setOverlay();
+  }
+  if (on) {
+    document.body.classList.add('bare-peek');
+    return setOverlay();
+  }
+  document.body.classList.remove('bare-peek');
+  bareTimer = setTimeout(setOverlay, 180); // the page comes back on top once they've slid away
+}
+const bareBusy = () => document.activeElement === $('address') || dragId !== null || POPUPS.some((id) => !$(id).hidden);
+document.addEventListener('mousemove', (e) => {
+  if (!document.body.classList.contains('bare')) return;
+  const side = document.body.classList.contains('vertical');
+  if (!document.body.classList.contains('bare-peek')) {
+    if (e.clientY <= 8 || (side && e.clientX <= 8)) setBarePeek(true);
+    return;
+  }
+  const away = e.clientY > $('toolbar').getBoundingClientRect().bottom + 16 && (!side || e.clientX > $('tabstrip').getBoundingClientRect().right + 16);
+  if (away && !bareBusy()) setBarePeek(false);
+});
+document.addEventListener('mouseleave', () => {
+  if (!document.body.classList.contains('bare-peek')) return;
+  clearTimeout(bareTimer);
+  bareTimer = setTimeout(() => !bareBusy() && setBarePeek(false), 700);
+});
+document.addEventListener('mouseenter', () => clearTimeout(bareTimer));
 
 // ---- address bar: suggestions from history and bookmarks, inline completion
 
@@ -1029,6 +1121,8 @@ function leaveAddressBar() {
   address.value = shownUrl;
 }
 address.addEventListener('blur', leaveAddressBar);
+address.addEventListener('focus', () => setBarePeek(true));
+address.addEventListener('blur', () => setTimeout(() => !bareBusy() && setBarePeek(false), 150));
 // While the dropdown is open the toolbar covers the page, so a click "on the page" lands here.
 document.addEventListener('mousedown', (e) => {
   if (!$('suggest').hidden && !$('omnibox').contains(e.target)) {
@@ -1042,10 +1136,8 @@ window.addEventListener('blur', () => {
 
 // ---- site info popup (lock icon)
 
-const LOCK =
-  '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>';
-const INFO =
-  '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path fill="currentColor" d="M11 10h2v7h-2zm0-4h2v2h-2z"/></svg>';
+const LOCK = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.75" y="7" width="8.5" height="6.25" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>';
+const INFO = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.75"/><path d="M8 7.5v3.25M8 5.25h.01"/></svg>';
 
 function renderSiteButton(security) {
   const btn = $('site');
@@ -1284,9 +1376,9 @@ function anchorPopup(pop, button) {
 
 // Media hub: every tab playing (or paused) audio/video, with play/pause and a jump to the tab.
 let lastMedia = [];
-const PLAY = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>';
-const PAUSE = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>';
-const PIP = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="7" height="6" rx="1" fill="currentColor"/></svg>';
+const PLAY = icon('<path d="M5.5 3.75v8.5L12 8z" fill="currentColor"/>');
+const PAUSE = icon('<path d="M5.75 4v8M10.25 4v8"/>');
+const PIP = icon('<rect x="2" y="3" width="12" height="10" rx="2"/><rect x="8" y="7.5" width="4" height="3.25" rx=".75" fill="currentColor" stroke="none"/>');
 function renderMediaPopup() {
   const pop = $('sitepopup');
   pop.textContent = '';
@@ -1758,7 +1850,7 @@ function renderBookmarkBar(items) {
       img.alt = '';
       item.append(img, el('span', '', b.title));
     } else {
-      item.append(el('span', 'ic', b.type === 'folder' ? '▸' : '★'), el('span', '', b.title));
+      item.append(bmIcon(b.type === 'folder' ? 'folder' : 'star'), el('span', '', b.title));
     }
     item.addEventListener('mousedown', (e) => {
       if (e.button === 1 && b.type === 'bookmark') {
@@ -1909,13 +2001,13 @@ document.addEventListener('keydown', (e) => {
 // ---- command palette (⌘K): commands, open tabs, bookmarks, saved for later, settings, history
 
 const PAL_ICONS = {
-  command: '<path d="M5 7l5 5-5 5M12 17h7"/>',
-  settings: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
-  tab: '<rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M3.5 9.5h17"/>',
-  bookmark: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
-  later: '<circle cx="6.8" cy="14.5" r="3.6"/><circle cx="17.2" cy="14.5" r="3.6"/><path d="M10.4 14.2c1-.8 2.2-.8 3.2 0M3.4 13.2 5.2 7.5M20.6 13.2 18.8 7.5"/>',
-  history: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
-  search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+  command: '<path d="m3.25 4.75 3.25 3.25-3.25 3.25M8.25 11.25h4.5"/>',
+  settings: '<path d="M2.25 5h6M11.75 5h2M2.25 11h2M7.75 11h6"/><circle cx="10" cy="5" r="1.75"/><circle cx="6" cy="11" r="1.75"/>',
+  tab: '<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M2 6.25h12"/>',
+  bookmark: '<path d="m8 2.25 1.75 3.6 3.95.55-2.87 2.77.7 3.93L8 11.23 4.47 13.1l.7-3.93L2.3 6.4l3.95-.55z"/>',
+  later: '<path d="M8 4.5C6.8 3.6 5 3.25 2.5 3.25v8.5c2.5 0 4.3.35 5.5 1.25 1.2-.9 3-1.25 5.5-1.25v-8.5C11 3.25 9.2 3.6 8 4.5z"/><path d="M8 4.5V13"/>',
+  history: '<circle cx="8" cy="8" r="5.75"/><path d="M8 4.9V8l2.1 1.4"/>',
+  search: '<circle cx="7" cy="7" r="4.25"/><path d="m13 13-2.9-2.9"/>',
 };
 const PAL_GROUPS = [
   ['search', ''],
@@ -2050,7 +2142,7 @@ function palRender() {
         img.src = it.icon;
         img.alt = '';
         pi.append(img);
-      } else pi.innerHTML = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${PAL_ICONS[it.kind] || PAL_ICONS.command}</svg>`; // fixed markup
+      } else pi.innerHTML = `<svg class="ico" viewBox="0 0 16 16" aria-hidden="true">${PAL_ICONS[it.kind] || PAL_ICONS.command}</svg>`; // fixed markup
       const txt = el('div', 'txt');
       txt.append(palMark(it.title, q));
       if (it.sub && it.kind !== 'command') txt.append(el('div', 's', it.sub));
@@ -2139,7 +2231,7 @@ api.onPaletteShow(() => (pal ? closePalette() : openPalette()));
 // with the page's save button on top.
 
 let laterState = { saved: false, can: false };
-const LATER_X = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" width="14" height="14"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+const LATER_X = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg>';
 
 function laterAgo(t) {
   const m = Math.round((Date.now() - t) / 60000);

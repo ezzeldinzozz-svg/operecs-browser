@@ -23,25 +23,28 @@ const ACCENT_SWATCHES = [
 ];
 
 const TOOLBAR_ICONS = {
-  home: '<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/>',
-  shield: '<path d="M12 3l7.5 3v5.8c0 4.7-3.2 8.8-7.5 10.2-4.3-1.4-7.5-5.5-7.5-10.2V6z"/>',
-  extensions: '<path d="M4 6h5a2.5 2.5 0 0 1 5 0h4v5a2.5 2.5 0 0 1 0 5v4H4z"/>',
-  reader: '<path d="M5 6h14M5 10h14M5 14h9M5 18h12"/>',
-  media: '<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
-  notes: '<path d="M5 4.500h14v10l-5 5H5z"/><path d="M14 19.500v-5h5M8.500 9h7M8.500 12.500h4"/>',
-  star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
-  later: '<circle cx="6.8" cy="14.5" r="3.6"/><circle cx="17.2" cy="14.5" r="3.6"/><path d="M10.4 14.2c1-.8 2.2-.8 3.2 0M3.4 13.2 5.2 7.5M20.6 13.2 18.8 7.5"/>',
-  split: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M12 4v16"/>',
-  device: '<rect x="7" y="3" width="10" height="18" rx="2.2"/><path d="M11 18h2"/>',
-  screenshot: '<path d="M4 8h3l2-2h6l2 2h3a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z"/><circle cx="12" cy="13.5" r="3.2"/>',
-  translate: '<path d="M4 5h10M9 3v2M6 5c0 4.5 2.5 8 6.5 9.5M11.5 5C10.5 9 8 12.5 4 14.5"/><path d="M13 19l4-9 4 9M14.3 16h5.4"/>',
-  readAloud: '<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4.5 4.5 0 0 1 0 6M18.8 6.5a8 8 0 0 1 0 11"/>',
-  bookmarks: '<path d="M6 4h12a1 1 0 0 1 1 1v15l-7-4-7 4V5a1 1 0 0 1 1-1z"/>',
-  history: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
-  notifications: '<path d="M6 10a6 6 0 0 1 12 0v4.5l1.5 2.5h-15L6 14.5z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/>',
-  downloads: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
-  profile: '<circle cx="12" cy="8.5" r="3.8"/><path d="M5 20c0-3.8 3.1-6.5 7-6.5s7 2.7 7 6.5"/>',
-  settings: '<circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  back: '<path d="M9.75 3.75 5.5 8l4.25 4.25"/>',
+  forward: '<path d="M6.25 3.75 10.5 8l-4.25 4.25"/>',
+  reload: '<path d="M13 8a5 5 0 1 1-1.46-3.54L13 5.9"/><path d="M13 2.75V5.9H9.85"/>',
+  home: '<path d="M2.75 7.25 8 2.75l5.25 4.5v5.25a1 1 0 0 1-1 1h-8.5a1 1 0 0 1-1-1z"/>',
+  shield: '<path d="M8 2 3.25 3.75v3.9c0 2.9 1.95 5.2 4.75 6.35 2.8-1.15 4.75-3.45 4.75-6.35v-3.9z"/>',
+  extensions: '<rect x="2.5" y="2.5" width="4.25" height="4.25" rx="1.1"/><rect x="2.5" y="9.25" width="4.25" height="4.25" rx="1.1"/><rect x="9.25" y="9.25" width="4.25" height="4.25" rx="1.1"/><path d="m11.375 1.9 2.725 2.725-2.725 2.725L8.65 4.625z"/>',
+  reader: '<path d="M3 4.25h10M3 8h10M3 11.75h6"/>',
+  media: '<path d="M3 6.5v3M6.35 4v8M9.65 5.5v5M13 7v2"/>',
+  notes: '<rect x="3" y="2.5" width="10" height="11" rx="1.75"/><path d="M5.75 6h4.5M5.75 9h2.75"/>',
+  star: '<path d="m8 2.25 1.75 3.6 3.95.55-2.87 2.77.7 3.93L8 11.23 4.47 13.1l.7-3.93L2.3 6.4l3.95-.55z"/>',
+  later: '<path d="M8 4.5C6.8 3.6 5 3.25 2.5 3.25v8.5c2.5 0 4.3.35 5.5 1.25 1.2-.9 3-1.25 5.5-1.25v-8.5C11 3.25 9.2 3.6 8 4.5z"/><path d="M8 4.5V13"/>',
+  split: '<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M8 3v10"/>',
+  device: '<rect x="4.5" y="2" width="7" height="12" rx="1.75"/><path d="M7.25 11.75h1.5"/>',
+  screenshot: '<path d="M2.5 5.5V4A1.5 1.5 0 0 1 4 2.5h1.5M10.5 2.5H12A1.5 1.5 0 0 1 13.5 4v1.5M13.5 10.5V12a1.5 1.5 0 0 1-1.5 1.5h-1.5M5.5 13.5H4A1.5 1.5 0 0 1 2.5 12v-1.5"/><circle cx="8" cy="8" r="1.75"/>',
+  translate: '<path d="M2 4h6.25M5.125 2.5V4M7 4c-.5 2.4-2 4.2-4.5 5.25M3.5 4c.5 1.9 1.7 3.3 3.3 4.2"/><path d="M8 13.5l2.75-6.25 2.75 6.25M8.9 11.5h3.7"/>',
+  readAloud: '<path d="M2.75 6.25v3.5H5l3 2.5v-8.5l-3 2.5z"/><path d="M10.5 6.1a2.7 2.7 0 0 1 0 3.8M12.3 4.3a5.2 5.2 0 0 1 0 7.4"/>',
+  bookmarks: '<path d="M4.75 2.5h6.5a1 1 0 0 1 1 1v10L8 10.75 3.75 13.5v-10a1 1 0 0 1 1-1z"/>',
+  history: '<circle cx="8" cy="8" r="5.75"/><path d="M8 4.9V8l2.1 1.4"/>',
+  notifications: '<path d="M4 6.75a4 4 0 0 1 8 0V9.5l1.25 2H2.75L4 9.5z"/><path d="M6.6 13.4a1.5 1.5 0 0 0 2.8 0"/>',
+  downloads: '<path d="M8 2.5v7.5M4.75 6.75 8 10l3.25-3.25M3 13.25h10"/>',
+  profile: '<circle cx="8" cy="5.5" r="2.6"/><path d="M3 13.25c.4-2.5 2.4-4 5-4s4.6 1.5 5 4"/>',
+  settings: '<path d="M2.25 5h6M11.75 5h2M2.25 11h2M7.75 11h6"/><circle cx="10" cy="5" r="1.75"/><circle cx="6" cy="11" r="1.75"/>',
 };
 
 const list = document.getElementById('list');
@@ -260,6 +263,7 @@ async function loadSettings() {
   document.getElementById('show-home').checked = !!(s.toolbarButtons ? s.toolbarButtons.home : s.showHomeButton);
   document.getElementById('show-bookmarks-bar').checked = s.showBookmarksBar !== false;
   document.getElementById('bookmarks-bar-hover').checked = !!s.bookmarksBarHover;
+  document.getElementById('tint-bar').checked = s.tintBar !== false;
   document.getElementById('bookmarks-bar-hover-wrap').hidden = s.showBookmarksBar === false;
   document.getElementById('theme').value = s.theme || 'system';
   document.getElementById('force-dark').checked = !!s.forceDarkPages;
@@ -401,9 +405,9 @@ function renderToolbarButtons(defs, state) {
   };
   // what the toolbar looks like with these buttons, in this order
   const preview = document.getElementById('toolbar-preview');
-  const ico = (id) => `<svg viewBox="0 0 24 24" aria-hidden="true">${TOOLBAR_ICONS[id] || ''}</svg>`;
+  const ico = (id) => `<svg viewBox="0 0 16 16" aria-hidden="true">${TOOLBAR_ICONS[id] || ''}</svg>`;
   const shown = sorted.filter((d) => state[d.id] && d.id !== 'home' && d.id !== 'later');
-  preview.innerHTML = `<span class="tp-nav">${['M15 18l-6-6 6-6', 'M9 6l6 6-6 6', 'M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4'].map((p) => `<svg viewBox="0 0 24 24"><path d="${p}"/></svg>`).join('')}${state.home ? ico('home') : ''}</span><span class="tp-address">Search or enter address${state.later ? `<i>${ico('later')}</i>` : ''}</span><span class="tp-buttons"></span>`;
+  preview.innerHTML = `<span class="tp-nav">${['back', 'forward', 'reload'].map(ico).join('')}${state.home ? ico('home') : ''}</span><span class="tp-address">Search or enter address${state.later ? `<i>${ico('later')}</i>` : ''}</span><span class="tp-buttons"></span>`;
   for (const d of shown) {
     const b = document.createElement('span');
     b.title = d.label;
@@ -419,7 +423,7 @@ function renderToolbarButtons(defs, state) {
 
     const iconWrap = document.createElement('span');
     iconWrap.className = 'toolbar-btn-ico';
-    iconWrap.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${TOOLBAR_ICONS[d.id] || ''}</svg>`;
+    iconWrap.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${TOOLBAR_ICONS[d.id] || ''}</svg>`;
 
     const meta = document.createElement('span');
     meta.className = 'toolbar-btn-meta';
@@ -856,6 +860,7 @@ document.getElementById('density').addEventListener('change', async (e) => {
   await browserAPI.setSetting('compactMode', e.target.value === 'all');
   await browserAPI.setSetting('compactToolbar', e.target.value !== 'normal');
 });
+document.getElementById('tint-bar').addEventListener('change', (e) => browserAPI.setSetting('tintBar', e.target.checked));
 document.getElementById('theme').addEventListener('change', (e) => browserAPI.setSetting('theme', e.target.value));
 document.getElementById('force-dark').addEventListener('change', async (e) => {
   await browserAPI.setSetting('forceDarkPages', e.target.checked);
