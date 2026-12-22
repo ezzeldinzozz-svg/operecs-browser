@@ -239,6 +239,50 @@ setTimeout(() => {
     const priv = await main(`${A} const a = accounts.add('X'); const p = M.createWindow({ private: true }); const t = M.createTab(p, '${at('mail')}', { account: a.id }); const got = t.account; p.win.destroy(); await accounts.remove(a.id); return String(got)`);
     check('private windows have none', priv === 'null', priv);
 
+    console.log('Launcher');
+    const L = "const launcher = req('./lib/launcher');";
+    await main(`${L} M.store.data.todo = []; M.createTab(w, '${at('needle')}', { background: true }); launcher.show(); return 1`);
+    const lp = (body) => inPage('browser://ui/launcher.html', body);
+    const typeIn = (t) => lp(`const q = document.getElementById('q'); q.value = ${JSON.stringify(t)}; q.dispatchEvent(new Event('input')); await new Promise((r) => setTimeout(r, 300)); return document.getElementById('list').innerText`);
+    check('it opens with the tabs that are there', !!(await until(async () => /Open tabs/i.test(await lp("return document.getElementById('list').innerText")), 6000)));
+    check('it finds a tab', /needle/.test(await typeIn('needle')));
+    check('and a command', /New Private Window/.test(await typeIn('private window')));
+    const sentence = await typeIn('call Anna tomorrow at 3');
+    check('a sentence with a time is a task first', /^Add task: call Anna/.test(sentence.trim()), sentence.slice(0, 80));
+    const tabsNow = await main('return w.tabs.length');
+    await lp("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); return 1");
+    check('Enter adds it, and opens nothing', !!(await until(() => main("return (M.store.data.todo[0] || {}).text === 'call Anna'"), 3000)) && (await main('return w.tabs.length')) === tabsNow);
+    await typeIn('needle');
+    await lp("document.querySelector('.pal-item').click(); return 1");
+    check('picking a tab shows it', !!(await until(() => main("return M.activeTab(w).wc.getURL().includes('needle')"), 3000)));
+    check('private tabs are never listed', (await main(`${L} const p = M.createWindow({ private: true }); M.createTab(p, '${at('secret')}'); await new Promise((r) => setTimeout(r, 800)); const all = JSON.stringify(await launcher.items()); p.win.destroy(); return all.includes('secret')`)) === false);
+    check('a website can’t use it', (await main("return tab.wc.executeJavaScript('typeof window.browserAPI')")) === 'undefined');
+
+    console.log('Focus');
+    const F = "const focus = req('./lib/focus');";
+    check('addresses become sites', (await main(`${F} return [focus.cleanSite('https://www.YouTube.com/feed'), focus.cleanSite('news.example '), focus.cleanSite('nonsense')].join()`)) === 'youtube.com,news.example,');
+    const busy = await open(at('busy'));
+    await main(`${F} M.store.data.settings.focusSites = ['busy.localhost', 'far.localhost']; await focus.start(60); return 1`);
+    const urlOf = (id) => main(`return M.getTab(w, ${id}).wc.getURL()`);
+    check('an open page of a kept-away site closes', !!(await until(async () => /^browser:\/\/error.*desc=focus/.test(await urlOf(busy)), 6000)), await urlOf(busy));
+    const far = await main(`return M.createTab(w, '${at('sub.far')}').id`);
+    check('a new one doesn’t open, nor one under it', !!(await until(async () => /^browser:\/\/error.*desc=focus/.test(await urlOf(far)), 6000)));
+    const elsewhere = await main(`return M.createTab(w, '${at('other')}').id`);
+    check('other sites do', !!(await until(async () => (await urlOf(elsewhere)) === at('other'), 6000)));
+    await main("M.createTab(w, 'browser://focus/'); return 1");
+    const fp = (body) => inPage('browser://focus', body);
+    check('its page counts down', !!(await until(() => fp("return /^(59:|1:00:0)/.test(document.getElementById('left').textContent)"), 5000)));
+    await fp("await browserAPI.focusSites([]); return 1");
+    check('sites can’t be taken off while it runs', (await main('return M.store.data.settings.focusSites.length')) === 2);
+    await main(`${F} focus.end(true); return 1`);
+    check('afterwards they open again where they were', !!(await until(async () => (await urlOf(busy)) === at('busy'), 6000)), await urlOf(busy));
+    await main(`M.selectTab(w, ${elsewhere}); return 1`);
+    await main(`${F} focus.count(Date.now(), 0, w); return 1`);
+    check('time isn’t counted unless asked for', (await main('return JSON.stringify(M.store.data.siteTime || {})')) === '{}');
+    await main(`${F} M.store.data.settings.siteTime = true; for (let i = 0; i < 6; i++) focus.count(Date.now(), 0, w); focus.count(Date.now(), 999, w); focus.count(Date.now() - 40 * 86400000, 0, w); focus.count(Date.now(), 0, w); return 1`);
+    check('then it is, but not while you’re away, and old days go', (await main(`${F} return JSON.stringify(focus.times(7)) + Object.keys(M.store.data.siteTime).length`)) === '[{"site":"other.localhost","seconds":70}]1', await main('return JSON.stringify(M.store.data.siteTime)'));
+    await main('M.store.data.settings.siteTime = false; return 1');
+
     console.log('Recording');
     await main("M.store.data.settings.downloadDir = E.app.getPath('userData'); return 1"); // not the real Downloads folder
     const film = await open(at('film'));

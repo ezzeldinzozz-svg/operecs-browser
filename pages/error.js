@@ -22,6 +22,15 @@ if (danger) {
   go.hidden = false;
   go.addEventListener('click', () => browserAPI.allowDangerous(url));
   document.getElementById('danger-source').hidden = false;
+} else if (desc === 'focus') {
+  document.title = 'Focus';
+  document.getElementById('heading').textContent = 'Not now';
+  document.getElementById('detail').textContent = 'You asked to be kept away from this site for a while.';
+  document.getElementById('desc').textContent = '';
+  document.getElementById('retry').textContent = 'Back to focus';
+  browserAPI.focusState().then((s) => {
+    if (s.until) document.getElementById('detail').textContent = `You asked to be kept away from this site until ${new Date(s.until).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}.`;
+  });
 } else if (desc === 'https-only') {
   document.title = 'Secure connection not available';
   document.getElementById('heading').textContent = "This site doesn't support a secure connection";
@@ -75,5 +84,6 @@ document.getElementById('url').textContent = url;
 if (desc !== 'crashed' && desc !== 'https-only' && !danger) document.getElementById('desc').textContent = desc;
 document.getElementById('retry').addEventListener('click', () => {
   if (danger) return history.length > 1 ? history.back() : browserAPI.go('browser://newtab/');
+  if (desc === 'focus') return browserAPI.go('browser://focus/');
   return desc === 'https-only' || !url ? history.back() : browserAPI.go(url);
 });

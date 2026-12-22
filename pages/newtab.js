@@ -61,6 +61,8 @@ function buildCustomize() {
   }
   $('custom-color').value = settings.newtab.color;
   $('show-tiles').checked = settings.newtab.showTiles;
+  $('show-today').checked = settings.newtab.showToday !== false;
+  showPlace();
   $('show-bookmarks').checked = settings.newtab.showBookmarks;
   $('show-stats').checked = settings.privacyStats !== false;
   panel.hidden = false;
@@ -74,6 +76,10 @@ $('choose-image').addEventListener('click', async () => {
     settings.newtab = { ...settings.newtab, background: 'image' };
     applyLook();
   }
+});
+$('show-today').addEventListener('change', async (e) => {
+  await saveLook({ showToday: e.target.checked });
+  loadToday();
 });
 $('show-tiles').addEventListener('change', (e) => saveLook({ showTiles: e.target.checked }));
 $('show-bookmarks').addEventListener('change', (e) => saveLook({ showBookmarks: e.target.checked }));
@@ -244,5 +250,109 @@ browserAPI.getSettings().then((s) => {
   settings = s;
   $('q').placeholder = `Search ${s.searchEngineName} or enter address`;
   applyLook();
+  loadWeather();
   loadTiles();
 });
+
+// ---- Today: tasks, notes, weather (lib/today.js)
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+async function loadToday() {
+  const t = await browserAPI.todayGet();
+  $('today').hidden = !t;
+  if (!t) return;
+  $('today-list').replaceChildren(
+    ...t.tasks.map((task) => {
+      const row = el('div', 'today-row');
+      const box = Object.assign(el('input'), { type: 'checkbox' });
+      box.setAttribute('aria-label', `Done: ${task.text}`);
+      box.addEventListener('change', async () => {
+        row.classList.toggle('done', box.checked);
+        await browserAPI.todayDone(task.id, box.checked);
+        setTimeout(loadToday, 700); // long enough to see it ticked
+      });
+      const text = task.url ? Object.assign(el('a', 'what', task.text), { href: task.url }) : el('span', 'what', task.text);
+      row.append(box, text);
+      if (task.due) row.append(el('small', task.due < Date.now() ? 'late' : '', new Date(task.due).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })));
+      return row;
+    }),
+  );
+  if (t.more) {
+    const more = el('button', 'today-more', `${t.more} more`);
+    more.addEventListener('click', () => browserAPI.todayTasks());
+    $('today-list').append(more);
+  }
+  $('today-notes').hidden = !t.notes.length;
+  $('today').classList.toggle('one', !t.notes.length);
+  $('today-note-list').replaceChildren(
+    ...t.notes.map((n) => {
+      const b = el('button', 'today-row note');
+      b.append(el('span', 'what', n.title), el('small', '', new Date(n.changed).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })));
+      b.addEventListener('click', () => browserAPI.todayNote(n.file));
+      return b;
+    }),
+  );
+}
+$('today-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const said = $('today-new').value.trim();
+  if (!said) return;
+  $('today-new').value = '';
+  await browserAPI.todayAdd(said);
+  loadToday();
+});
+
+const SKY = { sun: '<circle cx="8" cy="8" r="2.750"/><path d="M8 1.750v1.500M8 12.750v1.500M1.750 8h1.500M12.750 8h1.500M3.600 3.600l1 1M11.400 11.400l1 1M3.600 12.400l1-1M11.400 4.600l1-1"/>', moon: '<path d="M13 9.500A5.500 5.500 0 0 1 6.500 3a5.500 5.500 0 1 0 6.500 6.500z"/>', cloud: '<path d="M4.500 12.500a2.750 2.750 0 0 1-.2-5.500 4 4 0 0 1 7.600.9 2.350 2.350 0 0 1-.4 4.600z"/>', rain: '<path d="M4.500 9.500a2.750 2.750 0 0 1-.2-5.500 4 4 0 0 1 7.600.9 2.350 2.350 0 0 1-.4 4.600M5.500 11.500l-.75 2M8.250 11.500l-.75 2M11 11.500l-.75 2"/>', snow: '<path d="M4.500 9.500a2.750 2.750 0 0 1-.2-5.500 4 4 0 0 1 7.600.9 2.350 2.350 0 0 1-.4 4.600M5 12h.01M8 12h.01M11 12h.01M6.500 14h.01M9.500 14h.01"/>' };
+function sky(code, day) {
+  if (code <= 1) return [day ? 'sun' : 'moon', 'Clear'];
+  if (code <= 3) return ['cloud', code === 2 ? 'Partly cloudy' : 'Cloudy'];
+  if (code <= 48) return ['cloud', 'Fog'];
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return ['snow', 'Snow'];
+  return ['rain', code >= 95 ? 'Thunderstorm' : code <= 57 ? 'Drizzle' : 'Rain'];
+}
+async function loadWeather() {
+  const w = settings.weatherPlace ? await browserAPI.todayWeather() : null;
+  $('weather').hidden = !w;
+  if (!w) return;
+  const [icon, word] = sky(w.code, w.day);
+  $('weather').innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${SKY[icon]}</svg>`; // fixed markup
+  $('weather').append(el('b', '', `${w.now}°`), ` ${word} in ${w.name} · ${w.low}° to ${w.high}°`);
+}
+function showPlace() {
+  const p = settings.weatherPlace;
+  $('place-now').hidden = !p;
+  $('place').hidden = !!p;
+  $('place-name').textContent = p ? p.name : '';
+  $('places').replaceChildren();
+}
+async function setPlace(p) {
+  settings.weatherPlace = p;
+  await browserAPI.setSetting('weatherPlace', p);
+  $('place').value = '';
+  showPlace();
+  loadWeather();
+}
+$('place-clear').addEventListener('click', () => setPlace(null));
+let placeTimer = 0;
+$('place').addEventListener('input', () => {
+  clearTimeout(placeTimer);
+  placeTimer = setTimeout(async () => {
+    const typed = $('place').value;
+    const found = await browserAPI.todayPlaces(typed).catch(() => null);
+    if (typed !== $('place').value) return;
+    $('places').replaceChildren(...(found || []).map((p) => {
+      const b = el('button', 'place', p.name);
+      b.addEventListener('click', () => setPlace(p));
+      return b;
+    }));
+    if (!found || (!found.length && typed.trim().length > 1)) $('places').append(el('p', 'hint small', found ? 'No such place found.' : 'The weather service didn’t answer.'));
+  }, 350);
+});
+loadToday();
+addEventListener('focus', loadToday); // back from the panel or another tab
+document.addEventListener('visibilitychange', () => !document.hidden && loadToday());

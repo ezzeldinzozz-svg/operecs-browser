@@ -39,10 +39,12 @@
       <button id="close2" aria-label="Close notes"></button>
     </header>
     <div id="ask" role="alert" hidden><span id="ask-text"></span><button id="ask-theirs"></button><button id="ask-mine"></button></div>
-    <textarea id="text" aria-label="Note" placeholder="Write in Markdown…" spellcheck="true"></textarea>
+    <textarea id="text" aria-label="Note" placeholder="Write, or type / for headings and lists, @ to link a tab or note" spellcheck="true"></textarea>
     <article id="shown" hidden></article>
     <footer><span id="status" role="status"></span><button id="satchel" hidden></button><button id="trash">Move to Trash</button></footer>
   </section>
+
+  <div id="slash" role="listbox" aria-label="Insert" hidden></div>
 
   <dialog id="pick" aria-labelledby="pick-title">
     <h2 id="pick-title"></h2>
@@ -53,5 +55,6 @@
   </dialog>
   <script src="notes.js"></script>
   <script src="tasks-panel.js"></script>
+  <script src="notes-menu.js"></script>
 </body>
 </html>

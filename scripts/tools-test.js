@@ -288,6 +288,48 @@ setTimeout(() => {
     check('websites can’t reach tasks', (await main("const t = M.createTab(w, 'http://127.0.0.1:' + 8792 + '/'); await new Promise((r) => t.wc.once('did-stop-loading', r)); return t.wc.executeJavaScript('typeof window.browserAPI')")) === 'undefined');
     await main('if (w.notesView) M.toggleNotes(w); return 1');
 
+    console.log('Writing notes: "/" and "@"');
+    await main(`M.createTab(w, 'http://article.localhost:8792/'); w.notesTab = 'notes'; w.notesFile = ''; if (!w.notesView) M.toggleNotes(w); return 1`);
+    await until(() => tasks("return !document.getElementById('list-view').hidden && typeof look === 'function'"), 6000);
+    await tasks("await openNote(await api.notesCreate('Menu test')); return 1");
+    const write = (text) => tasks(`const t = document.getElementById('text'); t.focus(); t.setRangeText(${JSON.stringify(text)}, t.selectionStart, t.selectionEnd, 'end'); t.dispatchEvent(new InputEvent('input', { inputType: 'insertText', bubbles: true })); await new Promise((r) => setTimeout(r, 250)); return document.getElementById('slash').hidden ? '' : [...document.querySelectorAll('#slash span')].map((x) => x.textContent).join('|')`);
+    const hit = (key) => tasks(`document.getElementById('text').dispatchEvent(new KeyboardEvent('keydown', { key: '${key}', bubbles: true, cancelable: true })); return document.getElementById('text').value`);
+    check('"/" offers headings, lists, to-dos and code', /Heading\|.*List\|.*To-do\|.*Code/.test(await write('/')));
+    check('typing narrows it down', (await write('to')) === 'To-do|Today’s date');
+    check('Enter puts it in', (await hit('Enter')) === '- [ ] ');
+    await write('milk');
+    check('Enter carries a to-do list on', (await hit('Enter')) === '- [ ] milk\n- [ ] ');
+    check('and ends it on an empty one', (await hit('Enter')) === '- [ ] milk\n');
+    check('"/" in the middle of a line is just a slash', (await write('and/or ')) === '' && (await write('/')) === '');
+    check('"@" lists open tabs and notes', /An article/.test(await write(' @')) && /Reading list/.test(await tasks("return document.getElementById('slash').innerText")));
+    await write('artic');
+    check('a tab becomes a link', /\[An article\]\(http:\/\/article\.localhost:8792\/\)$/.test(await hit('Enter')));
+    await write(' @readi');
+    check('a note becomes a link to it', /\[\[Reading list[^\]]*\]\]$/.test(await hit('Enter')));
+    check('an address like a@b.c is left alone', (await write(' me@')) === '');
+    await tasks('await save(); return 1');
+    await main('if (w.notesView) M.toggleNotes(w); return 1');
+
+    console.log('Today, on the new tab');
+    // the weather service is replaced by a stand-in: nothing leaves the computer
+    await main(`globalThis.weatherAsked = []; E.session.fromPartition('operecs-weather').fetch = async (u) => { weatherAsked.push(u); return { ok: true, json: async () => (u.includes('geocoding') ? { results: [{ name: 'Lisbon', admin1: 'Lisbon', country: 'Portugal', latitude: 38.71667, longitude: -9.13333 }] } : { current: { temperature_2m: 17.6, weather_code: 2, is_day: 1 }, daily: { temperature_2m_max: [19.2], temperature_2m_min: [11.4] } }) }; }; M.store.data.todo = []; const todo = req('./lib/todo'); todo.add('water plants', { due: Date.now() + 1000 }); todo.add('far away', { due: Date.now() + 9 * 86400000 }); M.createTab(w, 'browser://newtab/'); return 1`);
+    const nt = (body) => inPage('browser://newtab', body);
+    check('today’s tasks show, later ones don’t', !!(await until(async () => (await nt("return [...document.querySelectorAll('#today-list .what')].map((x) => x.textContent).join()")) === 'water plants', 6000)));
+    check('so do the last notes', /Menu test/.test(await nt("return document.getElementById('today-note-list').innerText")));
+    check('no weather is asked for without a place', (await main('return weatherAsked.length')) === 0);
+    await nt("document.getElementById('today-new').value = 'call Anna in 5 minutes'; document.getElementById('today-form').requestSubmit(); return 1");
+    check('a task can be added here', !!(await until(() => nt("return document.getElementById('today-list').innerText.includes('call Anna')"), 3000)));
+    await nt("document.querySelector('#today-list input').click(); return 1");
+    check('and ticked off', !!(await until(() => main('return M.store.data.todo.filter((t) => t.done).length === 1'), 3000)));
+    await nt("document.getElementById('customize').click(); const p = document.getElementById('place'); p.value = 'Lisbon'; p.dispatchEvent(new Event('input')); return 1");
+    check('a town can be found', !!(await until(() => nt("return document.querySelector('#places .place')?.textContent === 'Lisbon, Portugal'"), 4000)));
+    await nt("document.querySelector('#places .place').click(); return 1");
+    check('then the weather shows', !!(await until(() => nt("return /18° Partly cloudy in Lisbon · 11° to 19°/.test(document.getElementById('weather').textContent)"), 4000)), await nt("return document.getElementById('weather').textContent"));
+    check('the service gets only the area', (await main("const u = new URL(weatherAsked.at(-1)); return u.searchParams.get('latitude') + ' ' + u.searchParams.get('longitude')")) === '38.7 -9.1');
+    await nt("document.getElementById('show-today').click(); return 1");
+    check('Today can be turned off', !!(await until(() => nt("return document.getElementById('today').hidden"), 3000)));
+    await main("M.store.data.settings.newtab = { ...M.store.data.settings.newtab, showToday: true }; M.store.data.settings.weatherPlace = null; return 1");
+
     if (process.platform === 'darwin') {
       console.log('Apple Passwords (the picker itself is macOS’s and needs a person)');
       const AP = "const ap = req('./lib/applepass');";

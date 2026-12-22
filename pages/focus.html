@@ -1,0 +1,36 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Focus</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'">
+  <link rel="stylesheet" href="page.css">
+</head>
+<body>
+  <main class="focus-page">
+    <h1>Focus</h1>
+    <section id="off">
+      <p class="hint">For a while, the sites below don't open. Everything else works as usual.</p>
+      <div class="row-actions" id="lengths"><button data-min="25">25 minutes</button><button data-min="50">50 minutes</button><button data-min="60" class="primary">1 hour</button><button data-min="120">2 hours</button></div>
+      <p id="none" class="hint error" role="alert" hidden>Add a site first.</p>
+    </section>
+    <section id="on" hidden>
+      <p id="left" class="focus-left"></p>
+      <p id="till" class="hint"></p>
+      <button id="stop">End early</button>
+    </section>
+    <h2>Sites to keep away</h2>
+    <form id="add" class="perm-add"><input id="site" type="text" aria-label="Site to keep away" placeholder="youtube.com" autocomplete="off" spellcheck="false"><button>Add</button></form>
+    <div id="sites" class="focus-sites"></div>
+    <h2>Time per site</h2>
+    <div id="count-off"><p class="hint">See how long you spend on each site. It's counted on this computer, kept for 30 days, and never sent or synced. Private windows don't count.</p><button id="count-on">Start counting</button></div>
+    <div id="count" hidden>
+      <div class="row-actions"><button id="today" aria-pressed="true">Today</button><button id="week" aria-pressed="false">Last 7 days</button></div>
+      <p id="total" class="focus-total"></p>
+      <div id="bars"></div>
+      <div class="row-actions"><button id="count-stop">Stop counting</button><button id="forget" class="danger">Delete the counts</button></div>
+    </div>
+  </main>
+  <script src="focus.js"></script>
+</body>
+</html>

@@ -67,6 +67,8 @@ const accounts = require('./lib/accounts');
 const recorder = require('./lib/recorder');
 const todo = require('./lib/todo');
 const applepass = require('./lib/applepass');
+const focus = require('./lib/focus');
+const launcher = require('./lib/launcher');
 const protection = require('./lib/protection');
 const pdf = require('./lib/pdf');
 const notes = require('./lib/notes');
@@ -359,7 +361,7 @@ const PRELOAD = path.join(__dirname, 'gen', 'preload.js'); // bundled from prelo
 // The browser's own pages live at browser://<name>/ and are served from pages/<name>.html.
 // The toolbar is browser://ui/. Only these origins may call the privileged IPC API.
 const SCHEME = 'browser';
-const INTERNAL = new Set(['newtab', 'history', 'bookmarks', 'downloads', 'settings', 'error', 'welcome', 'privacy', 'extensions', 'shortcuts', 'licenses', 'tasks', 'reader', 'whatsnew', 'import', 'pdf', 'notes', 'shot']);
+const INTERNAL = new Set(['newtab', 'history', 'bookmarks', 'downloads', 'settings', 'error', 'welcome', 'privacy', 'extensions', 'shortcuts', 'licenses', 'tasks', 'reader', 'whatsnew', 'import', 'pdf', 'notes', 'shot', 'focus']);
 const UI_URL = `${SCHEME}://ui/`;
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -478,7 +480,7 @@ function applySettingEffects(key, value) {
     });
     buildMenu();
   }
-  if (key === 'shortcuts') buildMenu();
+  if (key === 'shortcuts' || key === 'launcher') buildMenu();
   if (key === 'hideLocalAddress' || key.startsWith('proxy')) allTabs().forEach((t) => protection.applyWebRtc(t.wc));
   if (key === 'hiddenElements') allTabs().forEach((t) => !t.pending && !t.wc.isDestroyed() && hide.refreshTab(t));
   if (key.startsWith('proxy')) {
@@ -541,7 +543,8 @@ function defaultSettings() {
     uiLanguage: 'auto', // 'auto' (the system's) | 'en' | 'ar'
     historyKeepDays: 0, // 0 = forever; else visits older than this are deleted
     clearOnQuit: { history: false, cookies: false, cache: false, downloads: false },
-    newtab: { background: 'none', color: '#2a1f4d', showTiles: true, showBookmarks: true }, // background: none | color | image
+    newtab: { background: 'none', color: '#2a1f4d', showTiles: true, showBookmarks: true, showToday: true }, // background: none | color | image
+    weatherPlace: null, // { name, lat, lon } for the weather on the new tab; nothing is asked without it
     pinnedTiles: [], // [{ url, title }] shown first on the new tab page
     mutedSites: [], // sites muted in every tab ("Mute Site")
     putAwayDays: 0, // tabs not looked at for this many days go to Tab → Put Away (0: never by itself)
@@ -555,6 +558,9 @@ function defaultSettings() {
     tabPreviewMemory: true, // …and how much memory it uses
     youtubeAds: false, // also remove YouTube's in-video ads (YouTube then holds videos back)
     recordVoice: false, // recordings of a tab include the microphone
+    launcher: true, // ⌘⇧Space in any app opens the launcher
+    focusSites: [], // kept away while Focus runs
+    siteTime: false, // count the time spent on each site (lib/focus.js, on this computer)
     applePasswords: null, // offer Apple Passwords in sign-in fields (null: unless a password extension is there; lib/applepass.js)
     drawOnShots: true, // a screenshot opens to draw on before it's copied or saved
     oneSound: true, // a tab that starts playing sound pauses the others
@@ -1657,6 +1663,7 @@ function onWindowClosed(w) {
   cancelDialogs(w);
   windows.splice(windows.indexOf(w), 1);
   if (lastFocused === w) lastFocused = windows[windows.length - 1] || null;
+  if (!windows.length) launcher.drop();
   if (w.app && !quitting) notifications.badge();
   // Views don't take their pages down with the window; close them explicitly.
   for (const t of w.tabs) {
@@ -2157,6 +2164,12 @@ function openPage(tab) {
       // the form (fields usually keep what was typed)
       tab.heldForm = null;
       if (tab.wc.getURL() === failedUrl && tab.wc.navigationHistory.canGoBack()) tab.wc.navigationHistory.goBack();
+      return;
+    }
+    const kept = tab.focusBlocked;
+    tab.focusBlocked = '';
+    if (kept && code === -20) {
+      wc.loadURL(internalURL('error', { url: kept, desc: 'focus' })).catch(() => {});
       return;
     }
     const danger = tab.dangerous;
@@ -4608,6 +4621,7 @@ async function clearBrowsingData(w, { range = 'hour', history, downloads, cookie
     else historyDb.removeSince(since);
     sync.historyDeleted(since === 0 ? { op: 'all' } : { op: 'since', time: since });
     for (const win of windows) win.closedTabs = [];
+    if (since === 0) focus.forget();
     rebuildMenuSoon();
   }
   if (downloads) {
@@ -5107,7 +5121,7 @@ app.whenReady().then(() => {
     beforeRequest: (details) => {
       rememberMainFrameRequest(details);
       noteMixedContent(details);
-      return checkDangerous(details) || checkInsecureForm(details) || upgradeToHttps(details) || stripTrackingParams(details);
+      return focus.check(details) || checkDangerous(details) || checkInsecureForm(details) || upgradeToHttps(details) || stripTrackingParams(details);
     },
   });
   applyDns();
@@ -5122,6 +5136,7 @@ app.whenReady().then(() => {
   peek.init();
   recorder.init();
   todo.init();
+  focus.init();
   setupSync();
   remote.init();
   agent.init({
