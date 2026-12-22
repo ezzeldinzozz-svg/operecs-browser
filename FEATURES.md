@@ -84,6 +84,10 @@ Edit freely: move lines between sections, delete what you don't want, add your o
 
 ## Next
 
+**For the next update (logged 2026-12-22):**
+
+- [ ] Real icons for Operecs' own pages, instead of a grey letter ("S" for Settings, "W" for both Welcome and What's new). Its own icon for each: Settings, What's new, Welcome, History, Bookmarks, Downloads, Extensions, Notes, Tasks, Focus, Shortcuts, Import, Privacy, Licenses, Reader, PDF, Screenshot, the error page. Drawn in the app's own icon style, readable at 16 px, light and dark. Show them everywhere a tab's icon shows: top tabs, sidebar and collapsed sidebar, address bar suggestions, launcher, tab previews, history. The letter is drawn in ui/ui.js (`dot.className = 'letter'`)
+
 **Picked by the owner, 2026-12-22**
 - [x] Collapsed vertical tabs revised: wider rail, one center line, even margins (2026-12-22)
 - [x] Sync: starting and joining answer right away, with progress (2026-12-22)
