@@ -16,43 +16,144 @@
   const onScroll = () => nav.classList.toggle('scrolled', scrollY > 20);
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
-  // Constellation behind the hero: drifting points, joined when close, pulled toward the cursor.
-  const canvas = $('.stars');
-  if (canvas && !calm) {
-    const ctx = canvas.getContext('2d');
-    let w, h, dpr, pts = [], mouse = { x: -999, y: -999 }, visible = true;
-    const size = () => {
-      dpr = Math.min(devicePixelRatio || 1, 2);
-      w = canvas.offsetWidth; h = canvas.offsetHeight;
-      canvas.width = w * dpr; canvas.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const n = Math.round(Math.min(110, (w * h) / 14000));
-      pts = Array.from({ length: n }, () => ({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - .5) * .18, vy: (Math.random() - .5) * .18, r: Math.random() * 1.2 + .3 }));
-    };
-    size(); addEventListener('resize', size);
-    canvas.parentElement.addEventListener('pointermove', (e) => { const b = canvas.getBoundingClientRect(); mouse = { x: e.clientX - b.left, y: e.clientY - b.top }; });
-    canvas.parentElement.addEventListener('pointerleave', () => { mouse = { x: -999, y: -999 }; });
-    new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(canvas);
-    const tick = () => {
-      requestAnimationFrame(tick);
-      if (!visible) return;
-      ctx.clearRect(0, 0, w, h);
-      for (const p of pts) {
-        const dx = mouse.x - p.x, dy = mouse.y - p.y, d = Math.hypot(dx, dy);
-        if (d < 180) { p.vx += dx / d * .006; p.vy += dy / d * .006; }
-        p.vx *= .995; p.vy *= .995; p.x += p.vx; p.y += p.vy;
-        if (p.x < 0 || p.x > w) p.vx *= -1;
-        if (p.y < 0 || p.y > h) p.vy *= -1;
-      }
-      for (let i = 0; i < pts.length; i++) {
-        const a = pts[i];
-        for (let j = i + 1; j < pts.length; j++) {
-          const b = pts[j], d = Math.hypot(a.x - b.x, a.y - b.y);
-          if (d < 120) { ctx.strokeStyle = `rgba(197,171,254,${(1 - d / 120) * .16})`; ctx.lineWidth = .6; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+  // Loud, then quiet. Pop-ups pile up around the headline; scrolling (or a click) sends them into its
+  // full stop, the letters lose their weight, and the full stop grows until it is the next section.
+  const loud = $('.loud');
+  if (loud) {
+    const small = innerWidth <= 720;
+    // [html, x, y] in % of the screen; the third and fourth numbers are for phones (left out there without them)
+    const JUNK = [
+      ['<div><b>🍪 We value your privacy</b><small>So do our many, many partners.</small><u>Accept all</u><u>Manage</u><em>✕</em></div>', 13, 81, 27, 82],
+      ['<div class="prize"><b>🎉 YOU ARE TODAY’S WINNER!</b><u>CLAIM PRIZE</u></div>', 85, 21, 70, 15],
+      ['<div class="sale"><b>−70%</b>ENDS TONIGHT</div>', 8, 25, 17, 14],
+      ['<div class="video"><span>▶</span><small>Ad · Your video starts in 30</small><em>✕</em></div>', 88, 77, 78, 83],
+      ['<div class="js">tracker.js</div>', 30, 17, 40, 24],
+      ['<div><b>Allow notifications?</b><small>news.example wants to interrupt you</small><u>Allow</u><u>Later</u></div>', 67, 13],
+      ['<div class="chat">Hi there! 👋 Can I help you?</div>', 92, 52, 72, 26],
+      ['<div class="timer"><b>00:09:59</b>Your cart is expiring</div>', 10, 55, 24, 90],
+      ['<div class="green"><b>Wait! Don’t go!</b><small>Join our newsletter for 5% off</small></div>', 39, 13],
+      ['<div class="js">pixel.gif</div>', 74, 30, 88, 75],
+      ['<div class="pink"><b>🔥 Only 2 left!</b></div>', 23, 26, 12, 26],
+      ['<div class="cyan"><b>It’s better in the app</b><u>Open app</u></div>', 77, 91, 62, 91],
+      ['<div class="js">fingerprint.js</div>', 22, 66, 14, 76],
+      ['<div><b>Please turn off your ad blocker</b><small>Pretty please.</small></div>', 19, 93],
+      ['<div class="js">analytics.js</div>', 70, 81],
+      ['<div class="pink"><b>★★★★★ Rate us!</b></div>', 94, 33],
+      ['<div class="green"><b>1 new message (3)</b></div>', 21, 8],
+      ['<div class="js">retarget.js</div>', 5, 66],
+      ['<div class="timer"><b>SKIP AD ▸</b>in 5 seconds</div>', 45, 85],
+      ['<div><b>📍 Share your location?</b><small>So we can follow you better</small><u>Sure</u></div>', 81, 64],
+      ['<div class="cyan"><b>Sign up to keep reading</b><small>1 free article left</small></div>', 3, 41],
+      ['<div class="sale"><b>FREE*</b>*not free</div>', 54, 19],
+      ['<div class="js">heatmap.js</div>', 95, 65],
+    ].filter((x) => !small || x[3]);
+    const box = $('#junk'), dot = $('#dot'), flood = $('#flood'), head = $('#loudH'), copy = $('#loudCopy'), mark = $('#loudMark'), count = $('#loudCount');
+    const clamp = (v) => Math.min(1, Math.max(0, v));
+    const cards = JUNK.map(([html, x, y, sx, sy], i) => {
+      const el = document.createElement('div');
+      el.className = 'jk'; el.innerHTML = html;
+      el.style.setProperty('--in', `${.1 + i * .05}s`); el.style.setProperty('--fd', `${-i * .37}s`);
+      box.append(el);
+      const c = { el, x: (small ? sx : x) / 100, y: (small ? sy : y) / 100, from: .04 + (i / JUNK.length) * .36, turn: i % 2 ? 1 : -1, deep: .4 + (i * 7 % 10) / 10, hit: 0 };
+      el.addEventListener('click', () => { c.hit ||= performance.now(); });
+      return c;
+    });
+    const put = (c, x, y, scale, turn) => { c.el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) rotate(${turn}deg) scale(${scale})`; };
+    if (calm) {
+      loud.classList.add('still');
+      cards.forEach((c) => { c.el.style.left = `${c.x * 100}%`; c.el.style.top = `${c.y * 100}%`; put(c, 0, 0, 1, 0); });
+    } else {
+      let p = -1, mx = 0, my = 0, sx = 0, sy = 0, near = true, left = -1, weight = 0, bump = 0;
+      const pin = $('.loud-pin');
+      addEventListener('pointermove', (e) => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; }, { passive: true });
+      new IntersectionObserver(([e]) => { near = e.isIntersecting; if (near) requestAnimationFrame(frame); }).observe(loud);
+      function frame(now) {
+        if (!near) return;
+        requestAnimationFrame(frame);
+        const W = pin.clientWidth, H = pin.clientHeight;
+        const goal = clamp(-loud.getBoundingClientRect().top / (loud.offsetHeight - H));
+        p = p < 0 ? goal : p + (goal - p) * .16;
+        if (Math.abs(goal - p) < .0004) p = goal;
+        sx += (mx - sx) * .06; sy += (my - sy) * .06;
+
+        const hush = clamp((p - .04) / .5);
+        const w = Math.round(800 - 560 * hush);
+        if (w !== weight) { weight = w; head.style.fontWeight = w; }
+        loud.classList.toggle('hushed', p > .5);
+        const out = clamp((p - .3) / .14);
+        copy.style.opacity = 1 - out; copy.style.transform = `translateY(${out * 40}px)`; copy.style.visibility = out === 1 ? 'hidden' : '';
+
+        const pr = pin.getBoundingClientRect(), r = dot.getBoundingClientRect();
+        const dx = r.left - pr.left + r.width / 2, dy = r.top - pr.top + r.height / 2;
+        let still = 0;
+        for (const c of cards) {
+          const t = Math.max(clamp((p - c.from) / .14), c.hit ? clamp((now - c.hit) / 520) : 0);
+          const e = t * t * (3 - 2 * t);
+          if (t < 1) still++;
+          else if (!c.gone) bump = 1;
+          c.gone = t === 1;
+          c.el.style.visibility = c.gone ? 'hidden' : '';
+          const bx = c.x * W - sx * 60 * c.deep - dx, by = c.y * H - sy * 60 * c.deep - dy;
+          const a = e * 2.1 * c.turn, k = 1 - e;
+          put(c, dx + (bx * Math.cos(a) - by * Math.sin(a)) * k, dy + (bx * Math.sin(a) + by * Math.cos(a)) * k, 1 - e * .96, e * 260 * c.turn);
         }
-        ctx.fillStyle = 'rgba(242,239,246,.55)'; ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, 7); ctx.fill();
+        if (still !== left) {
+          left = still;
+          count.innerHTML = still ? `<b>${still}</b> ${still === 1 ? 'thing wants' : 'things want'} your attention. ${small ? 'Scroll' : 'Scroll, or click one,'} to make it stop.` : 'There. Keep scrolling.';
+        }
+        bump *= .88;
+        const f = clamp((p - .6) / .18), e = f * f * (3 - 2 * f);
+        const from = r.width * (1 + (1 - still / cards.length) * .35 + bump * .5);
+        const off = (from - r.width) / 2 * (1 - e); // grows up and to the right of the letters, on their line
+        const full = 2.35 * Math.max(dx, W - dx, dy, H - dy);
+        flood.style.transform = `translate(${dx + off}px, ${dy - off}px) scale(${from * Math.pow(full / from, e) / 100})`;
+        const m = clamp((p - .77) / .1), me = 1 - Math.pow(1 - m, 3);
+        mark.style.opacity = me; mark.style.transform = `translate(-50%, -50%) scale(${.86 + .14 * me})`;
       }
+    }
+  }
+
+  // The promise, lit word by word as it scrolls by.
+  const sayEl = $('#say');
+  if (sayEl && !calm) {
+    const words = sayEl.textContent.split(' ').map((t) => { const x = document.createElement('span'); x.textContent = t; return x; });
+    sayEl.replaceChildren(...words.flatMap((x) => [x, ' ']));
+    const sec = $('.say');
+    const light = () => {
+      const r = sec.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > innerHeight) return;
+      const p = (-r.top + innerHeight * .25) / (r.height - innerHeight) * (words.length + 3);
+      words.forEach((x, i) => x.style.setProperty('--o', Math.min(1, Math.max(.13, p - i)).toFixed(2)));
     };
-    tick();
+    addEventListener('scroll', light, { passive: true }); addEventListener('resize', light); light();
+  }
+
+  // The three keys: they go down by themselves once, and whenever they're clicked or really pressed.
+  const caps = $('#caps');
+  if (caps) {
+    const press = () => { caps.classList.add('down'); setTimeout(() => caps.classList.remove('down'), 620); };
+    const go = () => { press(); setTimeout(() => $('#lxq').focus({ preventScroll: calm }), 420); };
+    caps.addEventListener('click', go);
+    addEventListener('keydown', (e) => { if (e.code === 'Space' && e.shiftKey && (e.metaKey || e.ctrlKey)) { e.preventDefault(); $('#lx').scrollIntoView({ block: 'center' }); go(); } });
+    new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); setTimeout(press, 700); } }, { threshold: 1 }).observe(caps);
+  }
+
+  // The shelf: buttons jump to a group, arrows move by a screen, and both follow what you scroll to.
+  const rail = $('#rail');
+  if (rail) {
+    const items = $$('li', rail), jumps = $$('[data-to]'), prev = $('#shelfPrev'), next = $('#shelfNext');
+    const pad = () => parseFloat(getComputedStyle(rail).paddingLeft);
+    const to = (x) => rail.scrollTo({ left: x, behavior: calm ? 'auto' : 'smooth' });
+    jumps.forEach((b) => b.addEventListener('click', () => to(items.find((li) => li.dataset.g === b.dataset.to).offsetLeft - rail.offsetLeft - pad())));
+    const step = (d) => to(rail.scrollLeft + d * Math.max(1, Math.floor((rail.clientWidth - pad()) / (items[0].offsetWidth + 18))) * (items[0].offsetWidth + 18));
+    prev.addEventListener('click', () => step(-1)); next.addEventListener('click', () => step(1));
+    const follow = () => {
+      const at = rail.scrollLeft, end = at >= rail.scrollWidth - rail.clientWidth - 4;
+      const li = end ? items[items.length - 1] : items.find((x) => x.offsetLeft - rail.offsetLeft - pad() > at - 200) || items[0];
+      jumps.forEach((b) => b.setAttribute('aria-pressed', b.dataset.to === li.dataset.g));
+      prev.disabled = at < 4; next.disabled = end;
+    };
+    rail.addEventListener('scroll', follow, { passive: true }); addEventListener('resize', follow); follow();
   }
 
   // The window lies back and stands up as you scroll to it.
@@ -249,13 +350,11 @@
     }, { threshold: .6 }).observe($('#lx'));
   }
 
-  // The three groups of features.
-  const groups = $$('.groups [role="tab"]');
-  if (groups.length) {
-    pickTabs(groups, (t) => { const p = $('#' + t.getAttribute('aria-controls')); p.classList.remove('swap'); void p.offsetWidth; p.classList.add('swap'); });
-    groups.slice(1).forEach((t) => { $('#' + t.getAttribute('aria-controls')).hidden = true; });
+  // Focus: the clock on its card.
+  const clock = $('#focusClock');
+  if (clock && !calm) {
     let left = 42 * 60 + 10;
-    if (!calm) setInterval(() => { left = left > 1 ? left - 1 : 3600; $('#focusClock').textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; }, 1000);
+    setInterval(() => { left = left > 1 ? left - 1 : 3600; clock.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; }, 1000);
   }
 
   // After a click on Download: the steps for the first time light up.
