@@ -2518,3 +2518,42 @@ document.addEventListener(
 );
 
 $('profile').addEventListener('click', () => api.profileMenu());
+
+// ---- the bubble with a hovered link's address: drawn here, shown by main.js above the page (statusDrawn)
+
+const statusCanvas = new OffscreenCanvas(8, 8);
+let statusSeq = 0;
+api.onStatusDraw(async ({ text, max, height, scale }) => {
+  const mine = ++statusSeq;
+  const x = statusCanvas.getContext('2d');
+  const font = "12px 'Outfit', -apple-system, 'Segoe UI', sans-serif";
+  x.font = font;
+  let shown = text.length > 600 ? `${text.slice(0, 600)}…` : text;
+  const room = max - 25;
+  if (x.measureText(shown).width > room) {
+    let [lo, hi] = [0, shown.length];
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (x.measureText(`${shown.slice(0, mid)}…`).width <= room) lo = mid;
+      else hi = mid - 1;
+    }
+    shown = `${shown.slice(0, lo)}…`;
+  }
+  const width = Math.ceil(x.measureText(shown).width) + 25;
+  statusCanvas.width = width * scale;
+  statusCanvas.height = height * scale;
+  x.scale(scale, scale);
+  const css = getComputedStyle(document.body);
+  x.beginPath();
+  x.roundRect(0.5, 0.5, width - 1, height - 1, [0, 8, 0, 11]);
+  x.fillStyle = css.getPropertyValue('--panel');
+  x.fill();
+  x.strokeStyle = css.getPropertyValue('--line-strong');
+  x.stroke();
+  x.font = font;
+  x.fillStyle = css.getPropertyValue('--fg-dim');
+  x.textBaseline = 'middle';
+  x.fillText(shown, 12, height / 2 + 0.5);
+  const png = new Uint8Array(await (await statusCanvas.convertToBlob()).arrayBuffer());
+  if (mine === statusSeq) api.statusDrawn({ text, png, width, scale });
+});

@@ -87,11 +87,11 @@ Edit freely: move lines between sections, delete what you don't want, add your o
 **Picked by the owner, 2026-12-22**
 - [x] Collapsed vertical tabs revised: wider rail, one center line, even margins (2026-12-22)
 - [x] Sync: starting and joining answer right away, with progress (2026-12-22)
-- [ ] Today page on the new tab: today's tasks, recent notes, weather
-- [ ] Notes: "/" menu (headings, lists, to-dos, code) and @-mentions of tabs and notes
-- [ ] Focus: block chosen sites for a while; time per site, on this computer only
-- [ ] Launcher anywhere (⌘⇧Space): tabs, history, notes, commands, new task
-- [ ] Lighter and faster: startup time and memory
+- [x] Today page on the new tab: today's tasks, recent notes, weather
+- [x] Notes: "/" menu (headings, lists, to-dos, code) and @-mentions of tabs and notes
+- [x] Focus: block chosen sites for a while; time per site, on this computer only
+- [x] Launcher anywhere (⌘⇧Space): tabs, history, notes, commands, new task
+- [x] Lighter and faster: startup time and memory
 
 - [x] (2026-12-21) Tasks: "call Anna tomorrow at 3", reminders, linked page, checkboxes in notes (no AI)
 
@@ -138,7 +138,7 @@ first, because most of the rest sits on it.
 - [x] Notes linked to Operecs Satchel pages, both ways (2026-12-19)
 - [x] Send highlighted text to a note with its source link (2026-12-19)
 - [ ] Smart notes: @-mention tabs, notes and PDFs as context; AI writes in the note; citations jump to the exact spot (page section, PDF page, video time) in split view
-- [ ] "/" menu (headings, lists, to-dos, code), suggested questions about the open page, web search inside a note
+- [x] (menu only, 2026-12-22) "/" menu (headings, lists, to-dos, code), suggested questions about the open page, web search inside a note
 - [ ] Summarize a page or all open tabs into a note
 - [ ] Small generated apps inside notes (Surf's "Surflets": a chart or demo from a sentence)
 
@@ -151,7 +151,7 @@ first, because most of the rest sits on it.
 
 **5. Built-in tools (Zephium, Mind)**
 - Tasks — now in "Next" above.
-- [ ] Time: time per site (on this Mac only) and focus sessions that block chosen sites
+- [x] Time: time per site (on this Mac only) and focus sessions that block chosen sites (2026-12-22)
 - [ ] Launcher anywhere on the desktop (⌘⇧Space): tabs, history, notes, commands, new task
 - [x] Command palette in the browser (⌘K): tabs, bookmarks, settings, actions, saved-for-later pages, history (2026-12-08)
 - [x] PDF editor: highlight, draw, type, sign (2026-12-19)
@@ -184,7 +184,7 @@ first, because most of the rest sits on it.
 
 - [ ] Developer ID signing + notarization (removes "Open Anyway"; needs the $99/yr Apple Developer Program)
 - [ ] Passkeys / Touch ID / security keys (needs Developer ID + entitlements)
-- [ ] iCloud Passwords: needs Developer ID, then a pull request to Apple's public browser list, then a macOS update (no special entitlement; checked 2026-12-22)
+- [x] iCloud Passwords on the Mac through macOS's own picker (2026-12-22; the picker still has to be tried by a person). Apple's own extension: needs Developer ID, then a pull request to Apple's public browser list, then a macOS update
 - [ ] Netflix / Disney+ (DRM): castlabs Electron with Widevine is in (2026-10-23, `scripts/drm-test.js`); Netflix-class services also need the VMP signature, waiting for the owner's free EVS account (`~/.browser-release/evs/bin/python -m castlabs_evs.account signup`)
 - [x] Phishing and malware warnings — done 2026-12-08 with free lists (OpenPhish, PhishTank, URLhaus) checked on the Mac; Google Safe Browsing itself (Web Risk) stays paid
 - [ ] Later: opt-in crash reporting (Sentry). Built in and hidden (Settings → Privacy, off by default); needs a Sentry project's DSN in `SENTRY_DSN` (main.js). Parked by the owner 2026-10-23

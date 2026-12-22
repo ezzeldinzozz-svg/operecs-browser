@@ -48,7 +48,11 @@
       "agent.js",
       "i18n.js",
       "locales/**",
-      "package.json"
+      "package.json",
+      "!node_modules/@sentry/**",
+      "!node_modules/@opentelemetry/**",
+      "!node_modules/{import-in-the-middle,require-in-the-middle}/**",
+      "!**/*.{map,d.cts,d.mts}"
     ],
     "asar": true,
     "afterPack": "scripts/after-pack.js",
@@ -149,7 +153,11 @@
     ],
     "electronDownload": {
       "mirror": "https://github.com/castlabs/electron-releases/releases/download/"
-    }
+    },
+    "electronLanguages": [
+      "en",
+      "ar"
+    ]
   },
   "dependencies": {
     "@ghostery/adblocker-electron": "2.20.3",

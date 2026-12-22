@@ -239,6 +239,16 @@ setTimeout(() => {
     const priv = await main(`${A} const a = accounts.add('X'); const p = M.createWindow({ private: true }); const t = M.createTab(p, '${at('mail')}', { account: a.id }); const got = t.account; p.win.destroy(); await accounts.remove(a.id); return String(got)`);
     check('private windows have none', priv === 'null', priv);
 
+    console.log('The address of a hovered link');
+    await main("M.showStatus(w, 'https://example.com/a/page'); return 1");
+    const bubble = () => main('const b = w.statusView.getBounds(); return JSON.stringify([w.statusView.getVisible(), b.width, b.height])');
+    check('it shows, as wide as its text', !!(await until(async () => { const [on, wide] = JSON.parse(await bubble()); return on && wide > 90 && wide < 260; }, 3000)), await bubble());
+    await main("M.showStatus(w, 'https://example.com/' + 'long'.repeat(300)); return 1");
+    check('a long one is cut to fit', !!(await until(async () => JSON.parse(await bubble())[1] > 300, 3000)) && JSON.parse(await bubble())[1] <= (await main('return Math.round(w.win.getContentSize()[0] * 0.6) + 2')), await bubble());
+    await main("M.showStatus(w, 'https://example.com/late'); M.showStatus(w, ''); return 1");
+    await sleep(400);
+    check('and it’s gone when nothing is pointed at', JSON.parse(await bubble())[0] === false);
+
     console.log('Launcher');
     const L = "const launcher = req('./lib/launcher');";
     await main(`${L} M.store.data.todo = []; M.createTab(w, '${at('needle')}', { background: true }); launcher.show(); return 1`);

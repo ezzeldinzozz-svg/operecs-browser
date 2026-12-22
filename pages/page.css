@@ -1051,7 +1051,7 @@ main.newtab .today h2 { margin: 0 0 6px; max-width: none; }
 
 /* ---- browser://focus */
 .focus-left { margin: 0; font-size: 72px; font-weight: 300; letter-spacing: -.04em; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.focus-sites { display: flex; flex-wrap: wrap; gap: 8px; }
+.focus-page #sites { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px; max-width: none; margin: 0; }
 .focus-site { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 4px 0 12px; border: 1px solid var(--border-strong); border-radius: 8px; font-size: 13px; }
 .focus-site:has(button[hidden]) { padding-right: 12px; }
 .focus-site button { width: 24px; height: 24px; padding: 0; border: 0; color: var(--quiet); }

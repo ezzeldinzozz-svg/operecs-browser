@@ -1,5 +1,10 @@
 'use strict';
 
+// Compiled code is kept between starts (in the system's temporary folder), so it isn't compiled again each time.
+try {
+  require('module').enableCompileCache(require('path').join(require('os').tmpdir(), 'operecs-code'));
+} catch {}
+
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -13,6 +18,7 @@ const {
   clipboard,
   ClipboardItem,
   desktopCapturer,
+  ImageView,
   dialog,
   Menu,
   Notification,
@@ -107,6 +113,7 @@ Object.defineProperties(M, {
   tabHistory: { get: () => tabHistory },
   toggleNotes: { get: () => toggleNotes },
   toggleBare: { get: () => toggleBare },
+  statusDrawn: { get: () => statusDrawn },
   extensionList: { get: () => extensionList },
   dialog: { get: () => dialog },
   isWeb: { get: () => isWeb },
@@ -1196,24 +1203,30 @@ function sidebarWidth(w) {
   return chromeSizes(false).sidebar;
 }
 
-const STATUS_H = 24;
+const STATUS_H = 25;
 
 // Shows (or hides, for '') the hovered link's URL in the bottom-left corner of the page.
 function showStatus(w, url) {
   if (!liveWindow(w) || !w.statusView) return;
   w.statusText = url ? displayUrl(url) || url : '';
-  w.statusView.webContents.send('status', w.statusText);
-  if (w.statusText) w.win.contentView.addChildView(w.statusView); // keep it above the tab views
+  if (!w.statusText) return void w.statusView.setVisible(false);
+  const [width] = w.win.getContentSize();
+  const scale = screen.getDisplayMatching(w.win.getBounds()).scaleFactor || 1;
+  w.chromeView.webContents.send('status:draw', { text: w.statusText, max: Math.round((width - sidebarWidth(w)) * 0.6), height: STATUS_H, scale });
+}
+// The picture is back from the toolbar's page; by now another link, or none, may be pointed at.
+function statusDrawn(w, { text, png, width, scale }) {
+  if (!liveWindow(w) || !w.statusView || text !== w.statusText || !(png instanceof Uint8Array)) return;
+  w.statusView.setImage(nativeImage.createFromBuffer(Buffer.from(png), { scaleFactor: scale }));
+  w.statusWidth = Math.max(20, Math.min(4000, Math.round(width)));
+  w.win.contentView.addChildView(w.statusView); // keep it above the tab views
   layoutStatus(w);
 }
 
 function layoutStatus(w) {
-  const [width, height] = w.win.getContentSize();
+  const [, height] = w.win.getContentSize();
   const left = sidebarWidth(w);
-  const textWidth = Math.min(Math.round((width - left) * 0.6), 7 * w.statusText.length + 28);
-  const bottomMargin = PAGE_INSET;
-  const x0 = left > 0 ? (left + PAGE_INSET) : PAGE_INSET;
-  w.statusView.setBounds({ x: x0, y: height - STATUS_H - bottomMargin, width: Math.max(80, textWidth), height: STATUS_H });
+  w.statusView.setBounds({ x: left + PAGE_INSET, y: height - STATUS_H - PAGE_INSET, width: w.statusWidth || 80, height: STATUS_H });
   w.statusView.setVisible(!!w.statusText);
 }
 
@@ -1539,13 +1552,10 @@ function createWindow({ private: isPrivate = false, agent: isAgent = false, sess
   });
   win.on('closed', () => onWindowClosed(w));
 
-  const statusView = new WebContentsView({
-    webPreferences: { preload: PRELOAD, sandbox: true, contextIsolation: true, nodeIntegration: false },
-  });
-  statusView.setBackgroundColor('#00000000');
+  // The bubble with a hovered link's address: a picture drawn by the toolbar's page (drawStatus in
+  // ui/ui.js), not a page of its own, which cost every window a process.
+  const statusView = new ImageView();
   statusView.setVisible(false);
-  statusView.webContents.loadURL(`${SCHEME}://ui/status.html`);
-  statusView.webContents.on('will-navigate', (e) => e.preventDefault());
   w.statusView = statusView;
   win.contentView.addChildView(statusView);
 
@@ -1672,7 +1682,6 @@ function onWindowClosed(w) {
     if (!t.wc.isDestroyed()) t.wc.close();
   }
   if (!w.chromeView.webContents.isDestroyed()) w.chromeView.webContents.close();
-  if (!w.statusView.webContents.isDestroyed()) w.statusView.webContents.close();
   if (w.notesView && !w.notesView.webContents.isDestroyed()) w.notesView.webContents.close();
   if (w.private && !windows.some((o) => o.ses === w.ses)) {
     // Nothing from a private window outlives it.
@@ -4969,7 +4978,7 @@ if (forceDarkPages) app.commandLine.appendSwitch('enable-features', 'WebContents
 // copies only. Crashes and uncaught errors in Operecs itself go to Sentry. Sentry gets no hook
 // into web pages (no preload, no protocol), and reports carry no breadcrumbs, addresses, device
 // name or home folder, so nothing about your browsing is sent.
-const SENTRY_DSN = '';
+const SENTRY_DSN = ''; // to turn this on, also take @sentry and @opentelemetry out of build.files' exclusions (package.json)
 const crashReportsOn = !!SENTRY_DSN && app.isPackaged && readEarlySettings().crashReports === true;
 if (crashReportsOn) {
   const Sentry = require('@sentry/electron/main');

@@ -4,7 +4,12 @@
     "Vertical tabs shown as icons: calmer and evenly spaced, with groups and sound marked on the icons",
     "Sync starts and joins right away and shows how far it is, instead of looking stuck",
     "A dropped connection no longer undoes a long first sync, and a mistyped sync code says so",
-    "Fill sign-ins from Apple Passwords (your iCloud passwords) on the Mac: click a sign-in field, or press ⌥⌘L; it opens the Mac's own window, with Touch ID"
+    "Fill sign-ins from Apple Passwords (your iCloud passwords) on the Mac: click a sign-in field, or press ⌥⌘L; it opens the Mac's own window, with Touch ID",
+    "Launcher: press ⌘⇧Space in any app to search tabs, history and notes, or write a task",
+    "Today on the new tab: today's tasks, your last notes, and the weather once you choose a town (Customize)",
+    "Notes: type / for headings, lists, to-dos and code, and @ to link a tab or another note",
+    "Focus: keep the sites you choose away for a while, and see how long you spend on each site, counted on this computer only",
+    "The app is about 100 MB smaller, uses less memory per window and starts a little faster"
   ],
   "0.28.0": [
     "A new look: thinner icons, one spacing everywhere, quieter colors, and the address bar in the middle of the window",
