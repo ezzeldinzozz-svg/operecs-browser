@@ -1,6 +1,7 @@
 {
   "_comment": "Shown on browser://whatsnew after an update. Add user-visible changes to \"next\" as they land; `npm run release` renames \"next\" to the version it releases (and refuses to release without notes).",
-  "next": [
+  "next": [],
+  "0.29.0": [
     "Vertical tabs shown as icons: calmer and evenly spaced, with groups and sound marked on the icons",
     "Sync starts and joins right away and shows how far it is, instead of looking stuck",
     "A dropped connection no longer undoes a long first sync, and a mistyped sync code says so",
