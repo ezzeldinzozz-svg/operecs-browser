@@ -760,6 +760,15 @@ section.launch { padding: clamp(60px, 8vw, 130px) 0 clamp(130px, 15vw, 240px); t
 .rail .b h3 + p { margin: 14px 16px 0; font-size: 17px; line-height: 1.45; color: inherit; opacity: .82; max-width: none; }
 .rail .d-today > div { gap: 16px; } .rail .d-today { padding: 34px 20px; font-size: 13.5px; }
 
+/* Pinned: scrolling down moves the cards sideways (main.js) */
+.shelf.pinned { padding: 0; }
+.pinned .shelf-pin { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; justify-content: center; padding-top: 74px; }
+.pinned h2 { font-size: min(5.6vw, 10vh, 92px); } .pinned h2 br { display: none; }
+.pinned .shelf-nav { margin-top: clamp(16px, 3.4vh, 36px); }
+.pinned .rail { overflow: hidden; scroll-snap-type: none; margin-top: clamp(10px, 2.4vh, 28px); padding-bottom: 12px; }
+.pinned .rail .b-demo { height: clamp(210px, 32vh, 340px); }
+.pinned .rail .b { padding-bottom: 24px; } .pinned .rail .b h3 { margin-top: 22px; font-size: 30px; }
+
 /* The rest: same parts, larger voice */
 .home section.features { background: #050407; }
 .home .p-list button { font-size: clamp(20px, 2.1vw, 30px); font-weight: 500; letter-spacing: -.03em; padding: 16px 0; }

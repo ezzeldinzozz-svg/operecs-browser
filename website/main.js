@@ -143,7 +143,29 @@
   if (rail) {
     const items = $$('li', rail), jumps = $$('[data-to]'), prev = $('#shelfPrev'), next = $('#shelfNext');
     const pad = () => parseFloat(getComputedStyle(rail).paddingLeft);
-    const to = (x) => rail.scrollTo({ left: x, behavior: calm ? 'auto' : 'smooth' });
+    // On computers the section stays put while scrolling down moves the cards sideways; then the page
+    // goes on. Phones, short windows and reduced motion swipe the shelf itself.
+    const shelf = $('.shelf'), pin = $('#shelfPin');
+    const roomy = matchMedia('(min-width: 901px) and (min-height: 640px)');
+    let pinned = false, travel = 0;
+    const slide = () => { if (pinned) rail.scrollLeft = Math.min(travel, Math.max(0, -shelf.getBoundingClientRect().top)); };
+    const fit = () => {
+      pinned = roomy.matches && !calm;
+      shelf.classList.toggle('pinned', pinned);
+      travel = rail.scrollWidth - rail.clientWidth;
+      shelf.style.height = pinned ? `${pin.offsetHeight + travel + 140}px` : '';
+      slide();
+    };
+    addEventListener('scroll', slide, { passive: true }); addEventListener('resize', fit); fit();
+    document.fonts?.ready.then(fit);
+    pin.addEventListener('wheel', (e) => { // sideways on a trackpad works too
+      if (!pinned || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      e.preventDefault(); scrollBy({ top: e.deltaX, behavior: 'instant' });
+    }, { passive: false });
+    rail.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (pinned && d) { e.preventDefault(); step(d); } });
+    const to = (x) => (pinned
+      ? scrollTo({ top: shelf.getBoundingClientRect().top + scrollY + Math.min(travel, Math.max(0, x)), behavior: 'smooth' })
+      : rail.scrollTo({ left: x, behavior: calm ? 'auto' : 'smooth' }));
     jumps.forEach((b) => b.addEventListener('click', () => to(items.find((li) => li.dataset.g === b.dataset.to).offsetLeft - rail.offsetLeft - pad())));
     const step = (d) => to(rail.scrollLeft + d * Math.max(1, Math.floor((rail.clientWidth - pad()) / (items[0].offsetWidth + 18))) * (items[0].offsetWidth + 18));
     prev.addEventListener('click', () => step(-1)); next.addEventListener('click', () => step(1));
