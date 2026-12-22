@@ -1742,8 +1742,20 @@ async function loadSync() {
     if (!syncEl('sync-device').value) syncEl('sync-device').value = st.deviceName || '';
     return;
   }
-  syncEl('sync-state').textContent = st.syncing ? 'Syncing…' : st.lastError ? 'Last sync failed' : `Synced ${ago(st.lastSync)}`;
-  syncEl('sync-detail').textContent = st.lastError ? st.lastError : `Server: ${st.server}`;
+  const p = st.progress;
+  const amount = p && (p.total ? `${p.done.toLocaleString()} of ${p.total.toLocaleString()}` : p.done ? p.done.toLocaleString() : '');
+  const busy = st.syncing && (st.first || (p && p.total > 1000)); // the short ones every two minutes aren't worth a bar
+  syncEl('sync-state').textContent = busy
+    ? `${p && p.phase === 'getting' ? 'Getting your data' : 'Sending your data, encrypted'}${amount ? `: ${amount}` : '…'}`
+    : st.lastError ? 'Last sync failed' : st.first ? 'Syncing…' : `Synced ${ago(st.lastSync)}`;
+  syncEl('sync-detail').textContent = busy ? 'You can close this page and keep browsing.' : st.lastError ? `${st.lastError} Trying again every two minutes.` : `Server: ${st.server}`;
+  syncEl('sync-now').disabled = st.syncing;
+  const bar = syncEl('sync-progress');
+  bar.hidden = !busy;
+  bar.classList.toggle('unknown', !(p && p.total));
+  bar.firstElementChild.style.width = p && p.total ? `${Math.min(100, (p.done / p.total) * 100)}%` : '';
+  if (p && p.total) bar.setAttribute('aria-valuenow', String(Math.round((p.done / p.total) * 100)));
+  else bar.removeAttribute('aria-valuenow');
   if (document.activeElement !== syncEl('sync-device-on')) syncEl('sync-device-on').value = st.deviceName;
   for (const box of document.querySelectorAll('[data-sync-type]')) box.checked = !!st.types[box.dataset.syncType];
   const list = syncEl('sync-devices');
@@ -1774,12 +1786,19 @@ function syncError(message) {
 async function startSync(code) {
   syncError('');
   const buttons = [syncEl('sync-new'), syncEl('sync-join')];
+  const pressed = buttons[code ? 1 : 0];
+  const label = pressed.textContent;
   buttons.forEach((b) => (b.disabled = true));
+  pressed.textContent = 'Connecting…';
   const res = await browserAPI.syncStart({ server: syncEl('sync-server').value, code, deviceName: syncEl('sync-device').value });
   buttons.forEach((b) => (b.disabled = false));
+  pressed.textContent = label;
   if (res && res.error) return syncError(res.error);
   syncEl('sync-join-code').value = '';
-  loadSync();
+  await loadSync();
+  // a new chain: its code is what the other device needs next
+  if (!code && syncEl('sync-code-box').hidden) syncEl('sync-show-code').click();
+  syncEl('sync-on').scrollIntoView({ block: 'start' });
 }
 
 syncEl('sync-new').addEventListener('click', () => startSync(''));
@@ -1790,8 +1809,9 @@ syncEl('sync-join').addEventListener('click', () => {
 });
 syncEl('sync-now').addEventListener('click', async () => {
   syncEl('sync-state').textContent = 'Syncing…';
-  await browserAPI.syncNow();
-  loadSync();
+  syncEl('sync-now').disabled = true;
+  browserAPI.syncNow().finally(loadSync);
+  setTimeout(loadSync, 400);
 });
 syncEl('sync-device-on').addEventListener('change', (e) => browserAPI.syncSetDeviceName(e.target.value));
 for (const box of document.querySelectorAll('[data-sync-type]')) {
@@ -1826,9 +1846,15 @@ syncEl('sync-erase').addEventListener('click', async () => {
   loadSync();
 });
 loadSync();
-setInterval(() => {
-  if (!syncEl('sync-on').hidden) loadSync();
-}, 5000);
+// every second while something is on its way, otherwise now and then
+(async function watchSync() {
+  let soon = false;
+  if (!document.hidden && !syncEl('sync-on').hidden) {
+    await loadSync().catch(() => {});
+    soon = syncEl('sync-now').disabled;
+  }
+  setTimeout(watchSync, soon ? 1000 : 4000);
+})();
 
 // ---- AI agents (agent.js): local MCP server for Claude Code / Codex
 

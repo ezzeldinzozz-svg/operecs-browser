@@ -161,6 +161,41 @@ function launch(name, inspectPort) {
     await a.main('return await S.round()');
     const aStatus = await a.main('return S.status()');
     check('A stops syncing once the chain is deleted', aStatus.on === false, JSON.stringify(aStatus));
+
+    console.log('Starting, with a long history');
+    await a.main(`const now = Date.now(); H.importVisits(Array.from({ length: 15000 }, (_, i) => ({ url: 'https://long.example/' + i, title: 'Page ' + i, time: now - i * 1000 }))); return 1`);
+    const t0 = Date.now();
+    const quick = await a.main(`const r = await S.start({ server: '${SERVER}', deviceName: 'Device A' }); return { ...r, status: S.status() }`);
+    check('starting answers right away, before everything is sent', quick.ok && quick.status.on && quick.status.syncing && quick.status.first && Date.now() - t0 < 4000, `${Date.now() - t0} ms`);
+    let seen = null;
+    for (let i = 0; i < 200 && !(seen && seen.total > 15000 && seen.done > 0 && seen.done < seen.total); i++) {
+      seen = await a.main('return S.status().progress');
+      await sleep(30);
+    }
+    check('it says how far it is', !!seen && seen.phase === 'sending' && seen.total > 15000 && seen.done > 0, JSON.stringify(seen));
+    const code2 = await a.main('return S.code()');
+    // B joins while A is still sending
+    const during = await b.main(`return await S.start({ server: '${SERVER}', code: '${code2}', deviceName: 'Device B' })`);
+    check('another device can join meanwhile', during && during.ok, JSON.stringify(during));
+    await a.main('return await S.round()');
+    const end = await a.main('return S.status()');
+    check('it finishes and says so', !end.syncing && !end.first && end.lastSync > 0 && !end.lastError && end.progress === null, JSON.stringify({ e: end.lastError }));
+    await b.main('await S.round(); return await S.round()');
+    const longB = await b.main(`return H.count() `);
+    check('the whole history arrives', longB >= 15000, longB);
+    check('nothing is sent twice', (await a.main('const st = S._test.store().data.sync; return H.countVisitsAfter(st.historyPushedId)')) === 0);
+
+    console.log('When something is wrong');
+    await b.main('return await S.stop({})');
+    const typo = await b.main(`const bytes = require('crypto').randomBytes(32); return await S.start({ server: '${SERVER}', code: S._test.encodeCode(bytes) })`.replace("require('crypto')", "process.mainModule.require('crypto')"));
+    check('a code nobody uses is refused', !!typo.error && /Nothing is synced/.test(typo.error) && !(await b.main('return S.status().on')), typo.error);
+    const t1 = Date.now();
+    const dead = await b.main("return await S.start({ server: 'http://127.0.0.1:8779' })");
+    check('a server that isn’t there is said plainly, soon', /didn’t answer/.test(dead.error || '') && Date.now() - t1 < 10000 && !(await b.main('return S.status().on')), `${dead.error} ${Date.now() - t1} ms`);
+    // turned off in the middle: no error left behind, and the next start is clean
+    await b.main(`H.importVisits(Array.from({ length: 9000 }, (_, i) => ({ url: 'https://stop.example/' + i, title: 'x', time: Date.now() - i * 1000 }))); return 1`);
+    const off = await b.main(`await S.start({ server: '${SERVER}' }); await S.stop({}); await new Promise((r) => setTimeout(r, 1500)); return S.status()`);
+    check('turning it off half-way leaves no error', off.on === false && !off.lastError, JSON.stringify(off));
   } catch (err) {
     failures++;
     console.log(`  FAIL test run stopped: ${err.stack || err.message}`);

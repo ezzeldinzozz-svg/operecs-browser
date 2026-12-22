@@ -86,6 +86,7 @@ Edit freely: move lines between sections, delete what you don't want, add your o
 
 **Picked by the owner, 2026-12-22**
 - [x] Collapsed vertical tabs revised: wider rail, one center line, even margins (2026-12-22)
+- [x] Sync: starting and joining answer right away, with progress (2026-12-22)
 - [ ] Today page on the new tab: today's tasks, recent notes, weather
 - [ ] Notes: "/" menu (headings, lists, to-dos, code) and @-mentions of tabs and notes
 - [ ] Focus: block chosen sites for a while; time per site, on this computer only
@@ -183,7 +184,7 @@ first, because most of the rest sits on it.
 
 - [ ] Developer ID signing + notarization (removes "Open Anyway"; needs the $99/yr Apple Developer Program)
 - [ ] Passkeys / Touch ID / security keys (needs Developer ID + entitlements)
-- [ ] iCloud Passwords (needs Developer ID + Apple's web-browser entitlement)
+- [ ] iCloud Passwords: needs Developer ID, then a pull request to Apple's public browser list, then a macOS update (no special entitlement; checked 2026-12-22)
 - [ ] Netflix / Disney+ (DRM): castlabs Electron with Widevine is in (2026-10-23, `scripts/drm-test.js`); Netflix-class services also need the VMP signature, waiting for the owner's free EVS account (`~/.browser-release/evs/bin/python -m castlabs_evs.account signup`)
 - [x] Phishing and malware warnings — done 2026-12-08 with free lists (OpenPhish, PhishTank, URLhaus) checked on the Mac; Google Safe Browsing itself (Web Risk) stays paid
 - [ ] Later: opt-in crash reporting (Sentry). Built in and hidden (Settings → Privacy, off by default); needs a Sentry project's DSN in `SENTRY_DSN` (main.js). Parked by the owner 2026-10-23

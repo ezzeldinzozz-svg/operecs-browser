@@ -507,7 +507,7 @@
           <div class="row-actions">
             <button id="sync-join">Join with this code</button>
           </div>
-          <p id="sync-error" class="hint error" hidden></p>
+          <p id="sync-error" class="hint error" role="alert" hidden></p>
         </div>
 
         <div id="sync-on" hidden>
@@ -519,6 +519,8 @@
                 <div id="sync-detail" class="u"></div>
               </div>
               <button id="sync-now">Sync now</button>
+            </div>
+            <div id="sync-progress" class="sync-progress" role="progressbar" aria-label="Sync progress" hidden><i></i>
             </div>
             <label class="field-label" for="sync-device-on">This device's name</label>
             <input id="sync-device-on" type="text" maxlength="60" autocomplete="off">

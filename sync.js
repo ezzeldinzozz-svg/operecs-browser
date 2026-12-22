@@ -50,6 +50,9 @@ let timer = null;
 let roundTimer = null;
 let running = null;
 let suspended = false; // while applying remote changes
+let progress = null; // { phase: 'sending' | 'getting', done, total (0: not known) } while a round runs
+let queued = null; // the round that follows the running one
+let chainRun = 0; // goes up when sync starts or stops: a round of the chain before that ends
 
 // ---- keys and records
 
@@ -380,24 +383,58 @@ function applyBookmarks(records) {
 
 // ---- one round: push, then pull
 
-async function request(method, path, body) {
-  const s = state();
-  const res = await net.fetch(`${s.server}/v1/chains/${keys.chain}${path}`, {
-    method,
-    headers: { authorization: `Bearer ${keys.token}`, 'content-type': 'application/json' },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  if (res.status === 204) return null;
-  if (res.status === 410) throw Object.assign(new Error('Sync was turned off from another device.'), { gone: true });
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(json.error || `server answered ${res.status}`);
-  return json;
+const TIMEOUT = 30000; // per request
+const TRIES = 4;
+const PARALLEL = 3; // uploads at once
+
+// What went wrong, in words someone can act on.
+function plainError(err) {
+  const m = String((err && err.message) || err);
+  if (/INTERNET_DISCONNECTED|NETWORK_CHANGED/.test(m)) return 'You’re offline.';
+  if (/NAME_NOT_RESOLVED|CONNECTION_|ADDRESS_UNREACHABLE|TimeoutError|timed? ?out|aborted/i.test(m)) return 'The sync server didn’t answer.';
+  return m;
 }
 
-async function putAll(records) {
-  for (let i = 0; i < records.length; i += MAX_PUT) {
-    await request('PUT', '/records', { records: records.slice(i, i + MAX_PUT) });
+// Tries again when the connection drops for a moment or the server asks to slow down.
+async function request(method, path, body, tries = TRIES) {
+  const run = chainRun;
+  for (let n = 1; ; n++) {
+    if (!keys || run !== chainRun) throw Object.assign(new Error('stopped'), { stopped: true });
+    const s = state();
+    let wait = 1000 * 2 ** (n - 1);
+    try {
+      const res = await net.fetch(`${s.server}/v1/chains/${keys.chain}${path}`, {
+        method,
+        headers: { authorization: `Bearer ${keys.token}`, 'content-type': 'application/json' },
+        body: body ? JSON.stringify(body) : undefined,
+        signal: AbortSignal.timeout(TIMEOUT),
+      });
+      if (res.status === 204) return null;
+      if (res.status === 410) throw Object.assign(new Error('Sync was turned off from another device.'), { gone: true });
+      const json = await res.json().catch(() => ({}));
+      if (run !== chainRun) throw Object.assign(new Error('stopped'), { stopped: true }); // an answer for the chain before
+      if (res.ok) return json;
+      const err = new Error(json.error || `The sync server answered ${res.status}.`);
+      if (res.status === 429) wait = 10000;
+      else if (res.status < 500) err.final = true; // asking again won't help
+      throw err;
+    } catch (err) {
+      if (err.gone || err.final || err.stopped || n >= tries) throw err;
+      await new Promise((r) => setTimeout(r, wait));
+    }
   }
+}
+
+async function putAll(records, sent = () => {}) {
+  const parts = [];
+  for (let i = 0; i < records.length; i += MAX_PUT) parts.push(records.slice(i, i + MAX_PUT));
+  const next = async () => {
+    for (let part; (part = parts.shift()); ) {
+      await request('PUT', '/records', { records: part });
+      sent(part.length);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(PARALLEL, parts.length) }, next));
 }
 
 async function push() {
@@ -425,20 +462,6 @@ async function push() {
     out.push({ id: recordId(t, k), blob: seal(recordId(t, k), r) });
     sent.push([key, [r.m, 'deleted']]);
   }
-  // history: visits since the last pushed row
-  if (types.has('hv')) {
-    let rows;
-    while ((rows = ctx.historyDb.visitsAfter(s.historyPushedId, HISTORY_BATCH)).length) {
-      const batch = rows.map((row) => {
-        const k = `${row.time}\n${row.url}`;
-        const r = { t: 'hv', k, m: row.time, v: { url: row.url, title: row.title, time: row.time } };
-        return { id: recordId('hv', k), blob: seal(recordId('hv', k), r) };
-      });
-      await putAll(batch);
-      s.historyPushedId = rows[rows.length - 1].id;
-      ctx.store.save();
-    }
-  }
   // history deletions waiting to go out
   for (const v of s.pendingHistoryDeletes || []) {
     const k = guid();
@@ -449,11 +472,30 @@ async function push() {
   for (const { k, v } of sends) out.push({ id: recordId('st', k), blob: seal(recordId('st', k), { t: 'st', k, m: now, v }) });
   const acks = s.pendingSendAcks || [];
   for (const k of acks) out.push({ id: recordId('st', k), blob: seal(recordId('st', k), { t: 'st', k, m: now, d: true }) });
-  if (out.length) await putAll(out);
+  const waiting = types.has('hv') ? ctx.historyDb.countVisitsAfter(s.historyPushedId) : 0;
+  progress = { phase: 'sending', done: 0, total: out.length + waiting };
+  const step = (n) => progress && (progress.done += n);
+  if (out.length) await putAll(out, step);
   for (const [key, val] of sent) s.known[key] = val;
   s.pendingHistoryDeletes = [];
   s.pendingSends = (s.pendingSends || []).filter((x) => !sends.includes(x));
   s.pendingSendAcks = (s.pendingSendAcks || []).filter((k) => !acks.includes(k));
+  ctx.store.save();
+  // history last, it can be long: visits since the last pushed row. Each batch is remembered, so a
+  // connection that drops only costs the batch it was in.
+  if (types.has('hv')) {
+    let rows;
+    while ((rows = ctx.historyDb.visitsAfter(s.historyPushedId, HISTORY_BATCH)).length) {
+      const batch = rows.map((row) => {
+        const k = `${row.time}\n${row.url}`;
+        const r = { t: 'hv', k, m: row.time, v: { url: row.url, title: row.title, time: row.time } };
+        return { id: recordId('hv', k), blob: seal(recordId('hv', k), r) };
+      });
+      await putAll(batch, step);
+      s.historyPushedId = rows[rows.length - 1].id;
+      ctx.store.save();
+    }
+  }
   return out.length;
 }
 
@@ -462,6 +504,7 @@ async function pull() {
   let more = true;
   let total = 0;
   const types = enabledTypes();
+  progress = { phase: 'getting', done: 0, total: 0 };
   while (more) {
     const page = await request('GET', `/records?since=${s.lastSeq}&limit=1000`);
     const list = [];
@@ -483,6 +526,7 @@ async function pull() {
       }
     }
     total += list.length;
+    progress.done += page.records.length;
     s.lastSeq = page.seq;
     more = page.more;
     ctx.store.save();
@@ -493,10 +537,15 @@ async function pull() {
 
 async function round() {
   if (!keys) return;
-  if (running) return running;
+  if (running) {
+    // what changed after this round looked goes out in one more, right after it
+    if (!queued) queued = running.then(() => ((queued = null), round()));
+    return queued;
+  }
   const s = state();
+  const run = chainRun;
   let gone = false;
-  running = (async () => {
+  const mine = (async () => {
     try {
       // the first round of a device pulls first, so the chain's data wins over a fresh profile's
       if (!s.firstMergeDone) await pull();
@@ -505,11 +554,12 @@ async function round() {
       s.lastSync = Date.now();
       s.lastError = '';
     } catch (err) {
-      s.lastError = err && err.message ? err.message : String(err);
+      if (run !== chainRun) return; // turned off meanwhile: nothing went wrong
+      s.lastError = plainError(err);
       gone = !!(err && err.gone);
     } finally {
       ctx.store.save();
-      running = null;
+      if (running === mine) running = progress = null;
       ctx.statusChanged();
     }
     // the chain was deleted from another device: sync stops here too (data on this device stays)
@@ -519,7 +569,8 @@ async function round() {
       ctx.store.save();
     }
   })();
-  return running;
+  running = mine;
+  return mine;
 }
 
 // ---- public
@@ -580,18 +631,28 @@ async function start({ server, code, deviceName }) {
   s.lastSeq = 0;
   s.historyPushedId = 0;
   s.firstMergeDone = !code; // a new chain has nothing to merge
+  s.lastSync = 0;
   s.lastError = '';
+  chainRun++;
+  running = progress = null;
   keys = deriveKeys(bytes);
+  // Is the server there, and (joining) does this code lead to anything? One quick question.
+  try {
+    const first = await request('GET', '/records?since=0&limit=1', undefined, 2);
+    if (code && !first.records.length) {
+      await stop();
+      return { error: 'Nothing is synced with this code. Check it for typing mistakes, or wait until your other device has started syncing.' };
+    }
+  } catch (err) {
+    if (err.stopped) return { error: '' };
+    await stop();
+    return { error: err.gone ? 'This sync chain was deleted. Start a new one.' : `Couldn’t start sync. ${plainError(err)}` };
+  }
   ctx.store.save();
   clearInterval(roundTimer);
   roundTimer = setInterval(round, ROUND_EVERY);
   roundTimer.unref();
-  await round();
-  if (state().lastError) {
-    const error = state().lastError;
-    stop();
-    return { error: `Couldn't reach the sync server: ${error}` };
-  }
+  round(); // in the background: a first one can take minutes with a long history (status() tells how far)
   return { ok: true };
 }
 
@@ -607,6 +668,8 @@ async function stop({ erase = false } = {}) {
   }
   clearInterval(roundTimer);
   clearTimeout(timer);
+  chainRun++;
+  running = progress = null;
   keys = null;
   const s = ctx.store.data.sync;
   if (s) {
@@ -640,6 +703,8 @@ function status() {
     lastSync: s.lastSync || 0,
     lastError: s.lastError || '',
     syncing: !!running,
+    progress,
+    first: !s.lastSync, // never finished a round yet
     devices,
   };
 }

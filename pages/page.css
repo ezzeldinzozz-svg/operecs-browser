@@ -1018,3 +1018,8 @@ main.error, main.doc, main.whatsnew, main.import { max-width: 780px; }
 main.error #network-hint { margin-top: 14px; }
 #satchel-form input { display: block; width: 100%; max-width: 460px; height: 36px; margin: 4px 0 10px; }
 .pair-code { margin: 6px 0 14px; font: 600 26px var(--mono); letter-spacing: 0.08em; }
+
+.sync-progress { height: 6px; margin: 4px 0 14px; border-radius: 3px; background: var(--card-hover); overflow: hidden; }
+.sync-progress i { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width .5s ease; }
+.sync-progress.unknown i { width: 30%; animation: sync-slide 1.4s ease-in-out infinite; }
+@keyframes sync-slide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
