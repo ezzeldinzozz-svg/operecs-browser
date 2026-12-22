@@ -75,6 +75,7 @@ const todo = require('./lib/todo');
 const applepass = require('./lib/applepass');
 const focus = require('./lib/focus');
 const launcher = require('./lib/launcher');
+const pointerWatch = require('./lib/pointer-watch');
 const protection = require('./lib/protection');
 const pdf = require('./lib/pdf');
 const notes = require('./lib/notes');
@@ -565,6 +566,7 @@ function defaultSettings() {
     tabPreviewMemory: true, // …and how much memory it uses
     youtubeAds: false, // also remove YouTube's in-video ads (YouTube then holds videos back)
     recordVoice: false, // recordings of a tab include the microphone
+    newtabTyping: 'page', // where typing goes in a new tab: 'page' (the box in the middle) or 'address'
     launcher: true, // ⌘⇧Space in any app opens the launcher
     focusSites: [], // kept away while Focus runs
     siteTime: false, // count the time spent on each site (lib/focus.js, on this computer)
@@ -1004,7 +1006,6 @@ function sendTabs(w) {
       compactMode: !!store.data.settings.compactMode,
       compactToolbar: !!store.data.settings.compactToolbar,
       bookmarksBarHover: !!store.data.settings.bookmarksBarHover,
-      bookmarksBarHovered: !!w.bookmarksBarHovered,
       verticalTabs: !!store.data.settings.verticalTabs,
       verticalTabsCollapsed: !!store.data.settings.verticalTabsCollapsed,
       verticalTabsExpandOnHover: store.data.settings.verticalTabsExpandOnHover !== false,
@@ -1340,6 +1341,7 @@ function restoreHistory(tab, history) {
 
 function layout(w) {
   if (!liveWindow(w)) return;
+  pointerWatch.update();
   if (process.platform === 'win32' && w.windowButtonsHeight !== windowButtonsHeight(!!w.app)) {
     w.windowButtonsHeight = windowButtonsHeight(!!w.app);
     w.win.setTitleBarOverlay({ ...windowsTitleBar(w.private, !!w.app), color: canvasFor(w) });
@@ -2251,7 +2253,11 @@ function createTab(w, url, { background = false, after = null, history = null, l
     wc.loadURL(url).catch(() => {});
   }
   if (background) sendTabs(w);
-  else selectTab(w, tab.id);
+  else {
+    selectTab(w, tab.id);
+    // a new tab: where typing goes is a setting (the box on the page has the focus by itself)
+    if (!history && store.data.settings.newtabTyping === 'address' && internalName(url) === 'newtab') focusAddress(w);
+  }
   saveSession();
   return tab;
 }
@@ -3246,7 +3252,7 @@ function showBookmarkMenu(w, id) {
   } else {
     template = common.slice(1);
   }
-  Menu.buildFromTemplate(template).popup({ window: w.win });
+  return new Promise((resolve) => Menu.buildFromTemplate(template).popup({ window: w.win, callback: resolve })).then(() => true); // when it closes
 }
 
 // A new folder in the bookmarks bar with every web page open in the window.

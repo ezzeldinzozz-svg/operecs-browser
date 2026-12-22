@@ -281,6 +281,8 @@ function waitForLoad(wc, timeout = 15000) {
 // After an action: give the page a moment to react (navigate, open a menu), then report.
 async function settle(wc, before) {
   await new Promise((r) => setTimeout(r, 350));
+  // on a busy computer a submitted form can take a moment to leave
+  for (let i = 0; i < 6 && !wc.isLoading() && wc.getURL() === before; i++) await new Promise((r) => setTimeout(r, 100));
   if (wc.isLoading()) await waitForLoad(wc);
   const now = wc.getURL();
   return now !== before ? `Page is now: ${where(wc)}` : 'Same page (take a snapshot to see changes).';

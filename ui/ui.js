@@ -555,10 +555,7 @@ function render(state) {
     document.body.classList.toggle('compact-toolbar', !!(state.app || state.uiPrefs.compactToolbar || state.uiPrefs.compactMode));
     isBookmarksHoverMode = !!state.uiPrefs.bookmarksBarHover;
     document.body.classList.toggle('bmbar-hover-mode', isBookmarksHoverMode);
-    if (!isBookmarksHoverMode) {
-      isBookmarksCurrentlyHovered = false;
-      document.body.classList.remove('bmbar-hovered');
-    }
+    if (!isBookmarksHoverMode) bmShow(false);
     document.body.classList.toggle('bare', !!state.uiPrefs.bare);
     if (!state.uiPrefs.bare) setBarePeek(false);
     if (state.uiPrefs.canvas) document.body.style.setProperty('--canvas', state.uiPrefs.canvas);
@@ -919,16 +916,17 @@ function setBarePeek(on) {
   bareTimer = setTimeout(setOverlay, 180); // the page comes back on top once they've slid away
 }
 const bareBusy = () => document.activeElement === $('address') || dragId !== null || POPUPS.some((id) => !$(id).hidden);
-document.addEventListener('mousemove', (e) => {
-  if (!document.body.classList.contains('bare')) return;
+function barePointer(x, y) {
+  if (!document.body.classList.contains('bare') || (x < 0 && !document.body.classList.contains('bare-peek'))) return;
   const side = document.body.classList.contains('vertical');
   if (!document.body.classList.contains('bare-peek')) {
-    if (e.clientY <= 8 || (side && e.clientX <= 8)) setBarePeek(true);
+    if (y <= 8 || (side && x <= 8)) setBarePeek(true);
     return;
   }
-  const away = e.clientY > $('toolbar').getBoundingClientRect().bottom + 16 && (!side || e.clientX > $('tabstrip').getBoundingClientRect().right + 16);
+  const away = y > $('toolbar').getBoundingClientRect().bottom + 16 && (!side || x > $('tabstrip').getBoundingClientRect().right + 16);
   if (away && !bareBusy()) setBarePeek(false);
-});
+}
+document.addEventListener('mousemove', (e) => barePointer(e.clientX, e.clientY));
 document.addEventListener('mouseleave', () => {
   if (!document.body.classList.contains('bare-peek')) return;
   clearTimeout(bareTimer);
@@ -1746,32 +1744,70 @@ api.onDownloadStarted(() => {
 let bmDragId = null;
 let lastBarJson = '';
 let isBookmarksHoverMode = false;
-let isBookmarksCurrentlyHovered = false;
-let bmHoverLeaveTimer = null;
-let isBookmarkMenuOpen = false;
 let overflowBookmarkIds = [];
 
-function triggerBookmarksHover(hovered) {
-  if (!isBookmarksHoverMode) return;
-  clearTimeout(bmHoverLeaveTimer);
-  if (hovered) {
-    if (!isBookmarksCurrentlyHovered) {
-      isBookmarksCurrentlyHovered = true;
-      document.body.classList.add('bmbar-hovered');
-      setOverlay();
-    }
-  } else {
-    if (isBookmarkMenuOpen) return;
-    bmHoverLeaveTimer = setTimeout(() => {
-      if (isBookmarkMenuOpen) return;
-      isBookmarksCurrentlyHovered = false;
-      document.body.classList.remove('bmbar-hovered');
-      setTimeout(() => {
-        if (!isBookmarksCurrentlyHovered) setOverlay();
-      }, 180);
-    }, 280);
+// "Bookmarks bar only when pointed at". It comes when the pointer rests on the toolbar, a little
+// later over the address field (people go there to type), and leaves when the pointer does. While
+// you type an address, or right after picking a bookmark, it stays away until the pointer has
+// left the toolbar once. The pointer's place comes from lib/pointer-watch.js.
+const bmHover = { shown: false, quiet: false, menu: false, x: -1, y: -1, timer: 0, next: '' };
+const inside = (r, x, y, more = 0) => x >= r.left - more && x <= r.right + more && y >= r.top - more && y <= r.bottom + more;
+
+function bmShow(on) {
+  clearTimeout(bmHover.timer);
+  bmHover.next = '';
+  if (bmHover.shown === on) return;
+  bmHover.shown = on;
+  document.body.classList.toggle('bmbar-hovered', on);
+  if (on) {
+    setOverlay();
+    updateBookmarkOverflow();
+  } else setTimeout(setOverlay, 170); // the page comes back on top once it has faded
+}
+function bmLater(what, ms) {
+  if (bmHover.next === what) return; // already on its way: moving about doesn't start the wait again
+  clearTimeout(bmHover.timer);
+  bmHover.next = what;
+  bmHover.timer = setTimeout(() => bmShow(what === 'show'), ms);
+}
+function bmPointer(x = bmHover.x, y = bmHover.y) {
+  Object.assign(bmHover, { x, y });
+  if (!isBookmarksHoverMode || $('bmbar').hidden) return bmShow(false);
+  const bar = $('bmbar').getBoundingClientRect();
+  const over = x >= 0 && (inside($('toolbar').getBoundingClientRect(), x, y) || (bmHover.shown && inside(bar, x, y, 10)));
+  if (!over) bmHover.quiet = false;
+  if (bmHover.menu || bmDragId) return;
+  const typing = document.activeElement === address;
+  if (typing || POPUPS.some((id) => !$(id).hidden)) return bmShow(false);
+  if (over && !bmHover.quiet) {
+    if (bmHover.shown) {
+      clearTimeout(bmHover.timer);
+      bmHover.next = '';
+    } else bmLater('show', inside($('omnibox').getBoundingClientRect(), x, y) ? 500 : 120);
+  } else if (bmHover.shown) bmLater('hide', 220);
+  else {
+    clearTimeout(bmHover.timer);
+    bmHover.next = '';
   }
 }
+function bmQuiet() {
+  bmHover.quiet = true;
+  bmShow(false);
+}
+// A menu opened from the bar keeps it there until the menu closes.
+function bmMenu(closed) {
+  bmHover.menu = true;
+  Promise.resolve(closed).catch(() => {}).finally(() => {
+    bmHover.menu = false;
+    bmPointer();
+  });
+}
+api.onPointerAt(({ x, y }) => {
+  bmPointer(x, y);
+  barePointer(x, y);
+});
+address.addEventListener('focus', bmQuiet);
+$('omnibox').addEventListener('pointerdown', bmQuiet);
 
 function updateBookmarkOverflow() {
   const bar = $('bmbar');
@@ -1790,7 +1826,8 @@ function updateBookmarkOverflow() {
   for (const el of itemEls) el.style.display = '';
   if (overflowBtn) overflowBtn.hidden = true;
 
-  const availWidth = bar.clientWidth - 16;
+  // the floating one is as wide as its bookmarks, up to the window's edge
+  const availWidth = isBookmarksHoverMode ? innerWidth - bar.getBoundingClientRect().left - 20 : bar.clientWidth - 16;
   const totalWidth = itemsWrap.scrollWidth;
 
   if (totalWidth <= availWidth) {
@@ -1864,18 +1901,15 @@ function renderBookmarkBar(items) {
     });
     item.addEventListener('click', (e) => {
       if (b.type === 'folder') {
-        isBookmarkMenuOpen = true;
-        setTimeout(() => { isBookmarkMenuOpen = false; }, 1200);
-        return api.bookmarkFolderMenu(b.id);
+        return bmMenu(api.bookmarkFolderMenu(b.id));
       }
       api.openBookmark(b.id, e.metaKey || e.ctrlKey ? 'background' : e.shiftKey ? 'window' : 'current');
+      if (!e.metaKey && !e.ctrlKey) bmQuiet();
     });
     item.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      isBookmarkMenuOpen = true;
-      api.bookmarkContextMenu(b.id);
-      setTimeout(() => { isBookmarkMenuOpen = false; }, 1200);
+      bmMenu(api.bookmarkContextMenu(b.id));
     });
     // drag to reorder, or drop onto a folder's middle to move it inside
     item.addEventListener('dragstart', (e) => {
@@ -1909,49 +1943,25 @@ function renderBookmarkBar(items) {
 
 $('bmbar').addEventListener('contextmenu', (e) => {
   e.preventDefault();
-  isBookmarkMenuOpen = true;
-  api.bookmarkContextMenu(null);
-  setTimeout(() => { isBookmarkMenuOpen = false; }, 1200);
+  bmMenu(api.bookmarkContextMenu(null));
 });
 
 $('bmbar-overflow')?.addEventListener('click', (e) => {
   e.stopPropagation();
   if (!overflowBookmarkIds.length) return;
   const rect = $('bmbar-overflow').getBoundingClientRect();
-  isBookmarkMenuOpen = true;
-  api.bookmarkOverflowMenu(overflowBookmarkIds, {
+  bmMenu(api.bookmarkOverflowMenu(overflowBookmarkIds, {
     x: rect.left,
     y: rect.top,
     width: rect.width,
     height: rect.height,
     bottom: rect.bottom,
-  });
-  setTimeout(() => { isBookmarkMenuOpen = false; }, 1200);
+  }));
 });
 
 if (window.ResizeObserver && $('bmbar')) {
   new ResizeObserver(() => requestAnimationFrame(updateBookmarkOverflow)).observe($('bmbar'));
 }
-
-$('toolbar').addEventListener('mouseenter', () => triggerBookmarksHover(true));
-$('toolbar').addEventListener('mouseleave', (e) => {
-  if (e.relatedTarget && ($('bmbar').contains(e.relatedTarget) || e.relatedTarget === $('bmbar') || $('tabstrip').contains(e.relatedTarget))) return;
-  triggerBookmarksHover(false);
-});
-
-$('bmbar').addEventListener('mouseenter', () => triggerBookmarksHover(true));
-$('bmbar').addEventListener('mouseleave', (e) => {
-  if (e.relatedTarget && ($('toolbar').contains(e.relatedTarget) || e.relatedTarget === $('toolbar') || $('tabstrip').contains(e.relatedTarget))) return;
-  triggerBookmarksHover(false);
-});
-
-$('tabstrip').addEventListener('mouseenter', () => {
-  if (isBookmarksCurrentlyHovered) triggerBookmarksHover(true);
-});
-$('tabstrip').addEventListener('mouseleave', (e) => {
-  if (e.relatedTarget && ($('toolbar').contains(e.relatedTarget) || $('bmbar').contains(e.relatedTarget))) return;
-  if (isBookmarksCurrentlyHovered) triggerBookmarksHover(false);
-});
 
 // ---- star / edit bookmark popup
 

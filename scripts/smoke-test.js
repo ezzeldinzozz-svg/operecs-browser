@@ -127,11 +127,11 @@ async function main() {
       const isHoverMode = await evaluate('browser://ui/', 'document.body.classList.contains("bmbar-hover-mode")');
       const isFixed = await evaluate('browser://ui/', 'getComputedStyle(document.getElementById("bmbar")).position === "fixed"');
       // trigger hover
-      await evaluate('browser://ui/', 'document.getElementById("toolbar").dispatchEvent(new MouseEvent("mouseenter"))');
-      await sleep(100);
+      await evaluate('browser://ui/', '(() => { const r = document.getElementById("reload").getBoundingClientRect(); bmPointer(r.left + 5, r.top + 5); })()');
+      await sleep(400);
       const isHovered = await evaluate('browser://ui/', 'document.body.classList.contains("bmbar-hovered")');
       // leave hover
-      await evaluate('browser://ui/', 'document.getElementById("toolbar").dispatchEvent(new MouseEvent("mouseleave"))');
+      await evaluate('browser://ui/', 'bmPointer(-1, -1)');
       return isHoverMode && isFixed && isHovered;
     });
     await check('page frame exists with balanced outer frame in both horizontal and vertical modes', async () => {

@@ -1061,3 +1061,16 @@ main.newtab .today h2 { margin: 0 0 6px; max-width: none; }
 .focus-bar i { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--accent); }
 .focus-page .perm-add { margin-bottom: 16px; }
 .focus-page [aria-pressed=true] { background: var(--accent-soft); border-color: transparent; color: var(--accent-text); }
+
+/* ---- new tab: suggestions under the box (pages/newtab-suggest.js) */
+#nt-suggest { position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; right: 0; padding: 5px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--nt-pop); box-shadow: 0 20px 48px -20px rgba(0, 0, 0, .55); text-align: left; }
+:root { --nt-pop: #fff; }
+@media (prefers-color-scheme: dark) { :root { --nt-pop: #0f0e14; } }
+.nts { display: flex; align-items: center; gap: 12px; height: 38px; padding: 0 12px; border-radius: 8px; font-size: 14px; color: var(--fg); cursor: default; }
+.nts.sel { background: var(--card-hover); }
+.nts svg { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--quiet); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.nts.sel svg { stroke: var(--accent-text); }
+.nts .tt { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.nts .uu { flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--quiet); font-size: 12px; }
+body.bg-image #nt-suggest, body.bg-color:not(.bg-light) #nt-suggest { --nt-pop: #14111c; --card-hover: rgba(255, 255, 255, .08); --quiet: #a8a3b2; }
+body.bg-color.bg-light #nt-suggest { --nt-pop: #fff; --card-hover: #f0eef7; }

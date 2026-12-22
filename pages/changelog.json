@@ -9,7 +9,9 @@
     "Today on the new tab: today's tasks, your last notes, and the weather once you choose a town (Customize)",
     "Notes: type / for headings, lists, to-dos and code, and @ to link a tab or another note",
     "Focus: keep the sites you choose away for a while, and see how long you spend on each site, counted on this computer only",
-    "The app is about 100 MB smaller, uses less memory per window and starts a little faster"
+    "The app is about 100 MB smaller, uses less memory per window and starts a little faster",
+    "The bookmarks bar “only when pointed at” now comes and goes reliably, stays away while you type an address, and has a new look",
+    "New tab: the box in the middle suggests pages, tabs, answers and commands like the address bar; Settings → General chooses where typing goes"
   ],
   "0.28.0": [
     "A new look: thinner icons, one spacing everywhere, quieter colors, and the address bar in the middle of the window",

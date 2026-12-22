@@ -425,31 +425,20 @@ browser-action-list::part(badge) { font-size: 10px; }
 }
 #bmbar[hidden] { display: none !important; }
 
-/* In hover mode, #bmbar floats as a smooth dropdown overlay beneath the toolbar without shifting the page */
+/* "Only when pointed at": a small panel over the page, in the popups' look, as wide as its bookmarks */
 body.bmbar-hover-mode #bmbar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  top: var(--chrome);
-  z-index: 25;
-  height: 30px;
-  background: var(--canvas);
-  border-bottom: 1px solid var(--line);
-  box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.35);
-  opacity: 0;
-  transform: translateY(-8px);
-  pointer-events: none;
-  transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: transform, opacity;
+  position: fixed; z-index: 25; top: calc(var(--chrome) + 4px); left: 8px; right: auto; width: max-content; max-width: calc(100vw - 16px);
+  height: 40px; margin: 0; padding: 0 5px; gap: 4px;
+  border: 1px solid var(--capsule-line); border-radius: var(--r-pop); background: var(--panel); box-shadow: var(--sheen), var(--shadow);
+  opacity: 0; transform: translateY(-6px); pointer-events: none; visibility: hidden;
+  transition: opacity 0.14s ease, transform 0.16s var(--ease), visibility 0s 0.16s;
 }
-body.vertical.bmbar-hover-mode #bmbar { margin-left: var(--side); }
-body.vertical.collapsed:not(.sidebar-hover).bmbar-hover-mode #bmbar { margin-left: var(--rail); }
-
-body.bmbar-hover-mode.bmbar-hovered #bmbar {
-  opacity: 1;
-  transform: translateY(0);
-  pointer-events: auto;
-}
+body.vertical.bmbar-hover-mode #bmbar { left: calc(var(--side) + 8px); max-width: calc(100vw - var(--side) - 16px); }
+body.vertical.collapsed.bmbar-hover-mode #bmbar { left: calc(var(--rail) + 8px); max-width: calc(100vw - var(--rail) - 16px); }
+body.bmbar-hover-mode.bmbar-hovered #bmbar { opacity: 1; transform: none; pointer-events: auto; visibility: visible; transition-delay: 0s; }
+body.bmbar-hover-mode #bmbar .bm { height: 30px; padding: 0 10px; border-radius: var(--r); font-size: 13px; color: var(--fg); }
+body.bmbar-hover-mode #bmbar .bm img, body.bmbar-hover-mode #bmbar .bm .ic .ico { width: 16px; height: 16px; }
+body.bmbar-hover-mode #bmbar-overflow { width: 30px; height: 30px; border-radius: var(--r); }
 #bmbar-items {
   display: flex; align-items: center; gap: 2px; flex: 1 1 auto; min-width: 0; overflow: hidden; height: 100%;
 }
@@ -916,11 +905,11 @@ body.vertical #newtab {
   width: 100%; justify-content: flex-start; gap: 8px; padding: 0 8px; flex: none;
 }
 body.vertical .newtab-label { display: inline; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-body.vertical #bmbar { margin-left: var(--side); }
+body.vertical:not(.bmbar-hover-mode) #bmbar { margin-left: var(--side); }
 body.vertical #prompt, body.vertical #dlwarn, body.vertical #restorebar, body.vertical #authbar, body.vertical #findbar { margin-left: var(--side); }
 
 /* Collapsed vertical sidebar (icons-only, expands on hover when enabled) */
-body.vertical.collapsed #bmbar { margin-left: var(--rail); }
+body.vertical.collapsed:not(.bmbar-hover-mode) #bmbar { margin-left: var(--rail); }
 body.vertical.collapsed #prompt, body.vertical.collapsed #dlwarn, body.vertical.collapsed #restorebar, body.vertical.collapsed #authbar, body.vertical.collapsed #findbar { margin-left: var(--rail); }
 /* Collapsed vertical tabs: one column of icons on one center line, the same space on both sides
    (8 from the window's edge, 8 to the page), and room between them. */

@@ -343,6 +343,7 @@ async function loadSettings() {
   document.getElementById('float-video').checked = s.floatVideo !== false;
   document.getElementById('passwords-card').hidden = !s.applePasswordsHere;
   document.getElementById('apple-passwords').checked = !!s.applePasswordsOn;
+  document.getElementById('newtab-typing').value = s.newtabTyping === 'address' ? 'address' : 'page';
   document.getElementById('launcher').checked = s.launcher !== false;
   document.getElementById('draw-shots').checked = s.drawOnShots !== false;
   document.getElementById('one-sound').checked = s.oneSound !== false;
@@ -2105,6 +2106,7 @@ document.getElementById('sd-reset').addEventListener('click', async () => {
 });
 loadSites();
 document.getElementById('apple-passwords').addEventListener('change', (e) => browserAPI.setSetting('applePasswords', e.target.checked));
+document.getElementById('newtab-typing').addEventListener('change', (e) => browserAPI.setSetting('newtabTyping', e.target.value));
 document.getElementById('launcher').addEventListener('change', (e) => browserAPI.setSetting('launcher', e.target.checked));
 document.getElementById('draw-shots').addEventListener('change', (e) => browserAPI.setSetting('drawOnShots', e.target.checked));
 document.getElementById('one-sound').addEventListener('change', (e) => browserAPI.setSetting('oneSound', e.target.checked));

@@ -239,6 +239,49 @@ setTimeout(() => {
     const priv = await main(`${A} const a = accounts.add('X'); const p = M.createWindow({ private: true }); const t = M.createTab(p, '${at('mail')}', { account: a.id }); const got = t.account; p.win.destroy(); await accounts.remove(a.id); return String(got)`);
     check('private windows have none', priv === 'null', priv);
 
+    console.log('Bookmarks bar, only when pointed at');
+    await main("req('./bookmarks').add({ url: 'https://bm.example/', title: 'A bookmark', parentId: 'bar' }); M.store.data.settings.showBookmarksBar = true; M.store.data.settings.bookmarksBarHover = true; M.applySettingEffects('bookmarksBarHover'); return 1");
+    const ui = (body) => inPage('browser://ui/', body);
+    const point = (where, ms) => ui(`const r = ${where === 'page' ? 'null' : `document.getElementById('${where}').getBoundingClientRect()`}; bmPointer(r ? r.left + r.width / 2 : 300, r ? r.top + r.height / 2 : 700); await new Promise((r) => setTimeout(r, ${ms})); return document.body.classList.contains('bmbar-hovered')`);
+    await until(() => ui("return !document.getElementById('bmbar').hidden && !!document.querySelector('#bmbar .bm')"));
+    check('it’s away until pointed at', (await point('page', 300)) === false);
+    check('pointing at the toolbar brings it', (await point('reload', 300)) === true);
+    check('it’s big enough for its bookmarks, and no more', (await ui("const b = document.getElementById('bmbar').getBoundingClientRect(); return b.width > 60 && b.width < 400 && document.getElementById('bmbar-overflow').hidden")) === true);
+    check('it stays while the pointer is on it', (await point('bmbar', 500)) === true);
+    check('and goes when it leaves', (await point('page', 500)) === false);
+    check('passing over the address field doesn’t bring it', (await point('omnibox', 250)) === false);
+    await ui("document.getElementById('address').dispatchEvent(new Event('focus')); return 1");
+    check('nor does typing an address with the pointer resting there', (await point('omnibox', 800)) === false && (await point('reload', 400)) === false);
+    await ui("address.blur(); return 1"); // (its focus event selects the text, which really focuses it)
+    await point('page', 50);
+    check('after leaving once it works again', (await point('reload', 300)) === true);
+    await ui("document.querySelector('#bmbar .bm').dispatchEvent(new MouseEvent('click', { shiftKey: false, metaKey: true })); return 1");
+    check('opening one behind keeps it, for the next', (await point('bmbar', 300)) === true);
+    await point('page', 300);
+    await main("M.store.data.settings.bookmarksBarHover = false; M.applySettingEffects('bookmarksBarHover'); M.store.data.settings.showBookmarksBar = false; M.applySettingEffects('showBookmarksBar'); return 1");
+
+    console.log('Typing in a new tab');
+    await main(`req('./history-db').addVisit('https://lisbon.example/guide', 'Lisbon guide', Date.now()); M.createTab(w, 'browser://newtab/'); return 1`);
+    const nt = (body) => inPage('browser://newtab', body);
+    await until(() => nt("return document.readyState === 'complete' && !!document.getElementById('nt-suggest')"), 5000);
+    const typeNt = (text) => nt(`const q = document.getElementById('q'); q.focus(); q.value = ${JSON.stringify(text)}; q.dispatchEvent(new InputEvent('input', { inputType: 'insertFromPaste' })); await new Promise((r) => setTimeout(r, 400)); return document.getElementById('nt-suggest').hidden ? '' : document.getElementById('nt-suggest').innerText`);
+    const seenGuide = await typeNt('lisb');
+    check('the box suggests like the address bar', /lisb/.test(seenGuide) && /Lisbon guide/.test(seenGuide), seenGuide.replace(/\s+/g, ' ').slice(0, 90));
+    check('it answers sums too', /20/.test(await typeNt('4*5')));
+    await typeNt('lisb');
+    await nt("const q = document.getElementById('q'); q.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true })); return 1");
+    check('arrows choose', (await nt("return document.getElementById('q').value")) === 'https://lisbon.example/guide');
+    await nt("document.getElementById('q').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })); return 1");
+    check('Esc closes the list and keeps what was typed', (await nt("return document.getElementById('nt-suggest').hidden && document.getElementById('q').value")) === 'lisb');
+    await nt(`const q = document.getElementById('q'); q.value = '${at('typed')}'; q.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true })); return 1`);
+    check('Enter opens it', !!(await until(() => main(`return tab.wc.getURL() === '${at('typed')}'`), 5000)));
+    await main("globalThis.asked = 0; const send = w.chromeView.webContents.send; w.chromeView.webContents.send = function (c, ...a) { if (c === 'focus-address') asked++; return send.call(this, c, ...a); }; M.createTab(w, 'browser://newtab/'); return 1");
+    check('typing goes to the page’s box by default', (await main('return asked')) === 0);
+    await main("M.store.data.settings.newtabTyping = 'address'; M.createTab(w, 'browser://newtab/'); return 1");
+    check('or to the address bar, if that’s the setting', (await main('return asked')) === 1);
+    await main("M.store.data.settings.newtabTyping = 'page'; return 1");
+    await sleep(800); // the new tab has loaded: a page that loads clears the link's bubble
+
     console.log('The address of a hovered link');
     await main("M.showStatus(w, 'https://example.com/a/page'); return 1");
     const bubble = () => main('const b = w.statusView.getBounds(); return JSON.stringify([w.statusView.getVisible(), b.width, b.height])');
