@@ -136,4 +136,12 @@ ${releases.slice(0, 30).map((r) => `  <entry>
   console.log(`website: ${releases.length} releases, ${counts.all} changes${upcoming.length ? `, ${upcoming.length} upcoming` : ''}`);
 }
 
-build();
+// The launcher on the landing page reads times with the app's own code: website/when.js is
+// lib/when.js, wrapped for a page.
+function when() {
+  const src = fs.readFileSync(path.join(ROOT, 'lib', 'when.js'), 'utf8').replace(/^module\.exports = .*$/m, 'window.operecsWhen = (text) => parse(text);');
+  fs.writeFileSync(path.join(ROOT, 'website', 'when.js'), `// Made from lib/when.js by scripts/website-changes.js: change it there.\n(() => {\n${src}})();\n`);
+}
+
+if (process.argv[2] !== '--when') build();
+when();

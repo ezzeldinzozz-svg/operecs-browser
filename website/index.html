@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Operecs: a quiet, private browser for Mac and Windows</title>
-<meta name="description" content="Operecs is a fast, private web browser for Mac and Windows. Ad and tracker blocking, vertical tabs, two accounts on one site, notes and tasks, a screen recorder, encrypted sync and Chrome extensions. No account, no telemetry. Free and open source.">
+<meta name="description" content="Operecs is a fast, private web browser for Mac and Windows. Ad and tracker blocking, vertical tabs, a launcher for your whole computer, notes and tasks, focus mode, a screen recorder, encrypted sync and Chrome extensions. No account, no telemetry. Free and open source.">
 <meta name="theme-color" content="#050407">
 <meta property="og:title" content="Operecs: a quiet, private browser for Mac and Windows">
 <meta property="og:description" content="Blocks trackers before they load, keeps your history on your computer, and needs no account. Free and open source.">
@@ -26,10 +26,14 @@
     <a href="#new">New</a>
     <a href="#features">Features</a>
     <a href="#privacy">Privacy</a>
-    <a href="#keys">Shortcuts</a>
+    <a href="#questions">Questions</a>
     <a href="/changes">Changes</a>
     <a class="nav-cta" href="#download" data-download>Download</a>
+    <button class="nav-menu" id="menuBtn" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu"><i></i><i></i></button>
   </nav>
+  <div class="menu" id="menu" hidden>
+    <a href="#new">What's new</a><a href="#features">Features</a><a href="#privacy">Privacy</a><a href="#keys">Shortcuts</a><a href="#questions">Questions</a><a href="/changes">Changes</a>
+  </div>
 </header>
 
 <main id="main">
@@ -53,7 +57,7 @@
         <svg class="ico-copy" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
       </button>
     </div>
-    <p class="meta reveal"><span data-version>v0.28.0</span> · <span data-platform>macOS on Apple silicon</span> · Free and open source</p>
+    <p class="meta reveal"><span data-version>v0.29.0</span> · <span data-platform>macOS on Apple silicon</span> · Free and open source</p>
     <p class="meta alts reveal">All computers: <a data-dl="arm" href="https://github.com/ezzeldinzozz-svg/operecs-browser/releases/latest">Mac, Apple silicon</a> · <a data-dl="intel" href="https://github.com/ezzeldinzozz-svg/operecs-browser/releases/latest">Mac, Intel</a> · <a data-dl="win" href="https://github.com/ezzeldinzozz-svg/operecs-browser/releases/latest">Windows</a></p>
   </div>
 
@@ -87,6 +91,10 @@
               <span class="tile"><i style="--c:#20c997">F</i>Figma</span>
               <span class="tile"><i style="--c:#f5b83d">N</i>News</span>
               <span class="tile"><i style="--c:#9b6cff">C</i>Calendar</span>
+            </div>
+            <div class="nt-today" aria-hidden="true">
+              <div><p class="side-sec">Today</p><p class="todo"><i></i><span>Call Anna</span><small>15:00</small></p><p class="todo"><i></i><span>Water the plants</span><small>18:00</small></p></div>
+              <div><p class="side-sec">Notes</p><p class="todo"><span>Trip to Lisbon</span><small>Today</small></p><p class="todo"><span>Meeting with Sara</span><small>Mon</small></p></div>
             </div>
             <p class="nt-stats"><b data-count="2847">0</b> ads and trackers blocked since Oct 1, 2026</p>
           </div>
@@ -148,15 +156,37 @@
   </div>
 </section>
 
-<!-- What's new -->
-<section class="fresh" id="new">
-  <div class="wrap">
-    <p class="eyebrow reveal">New in 0.28</p>
-    <h2 class="reveal">A sharper look.<br><span class="dim">Eight new tricks.</span></h2>
-    <p class="section-lede reveal">Every icon is redrawn, every margin lined up, and the window softly takes on the color of the site you're on. Then there's what it can do now.</p>
+<!-- The launcher: a working one -->
+<section class="launch" id="new">
+  <div class="wrap launch-grid">
+    <div>
+      <p class="eyebrow reveal">New in 0.29</p>
+      <h2 class="reveal">Your browser,<br><span class="dim">from anywhere.</span></h2>
+      <p class="section-lede reveal">Press <kbd>⌘</kbd><kbd>⇧</kbd><kbd>Space</kbd> in any app. Find a tab, a note or a page you visited last week, or write a task without leaving what you're doing.</p>
+      <p class="try reveal">Go on, it works here too. Try
+        <button type="button" data-try="lisbon">lisbon</button>
+        <button type="button" data-try="call Anna tomorrow at 3">call Anna tomorrow at 3</button>
+        <button type="button" data-try="pay rent on 1 january">pay rent on 1 january</button></p>
+    </div>
+    <div class="lx reveal" id="lx" role="group" aria-label="A small working copy of the launcher, with made-up tabs and notes">
+      <div class="lx-in"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.25"/><path d="m13 13-2.9-2.9"/></svg><input id="lxq" type="text" aria-label="Try the launcher" placeholder="Search tabs, history and notes, or write a task" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="lxl"><kbd>esc</kbd></div>
+      <div class="lx-list" id="lxl" role="listbox" aria-label="Results"></div>
+      <p class="lx-foot"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>↵</kbd> open</span></p>
+    </div>
+  </div>
+</section>
 
-    <div class="bento">
-      <article class="b wide reveal" id="b-tasks">
+<!-- Everything else that's new, in three groups -->
+<section class="fresh" id="more">
+  <div class="wrap">
+    <h2 class="reveal">Small things<br><span class="dim">that save your day.</span></h2>
+    <div class="groups reveal" role="tablist" aria-label="Kinds of features">
+      <button type="button" role="tab" id="g-day" aria-selected="true" aria-controls="pg-day">Every day</button>
+      <button type="button" role="tab" id="g-tabs" aria-selected="false" aria-controls="pg-tabs" tabindex="-1">Tabs and sites</button>
+      <button type="button" role="tab" id="g-share" aria-selected="false" aria-controls="pg-share" tabindex="-1">Capture and share</button>
+    </div>
+    <div class="bento reveal" role="tabpanel" id="pg-day" aria-labelledby="g-day">
+      <article class="b wide">
         <div class="b-demo d-tasks" aria-hidden="true">
           <div class="d-add"><span id="taskTyped"></span><i class="caret"></i></div>
           <p class="d-when" id="taskWhen"></p>
@@ -165,8 +195,41 @@
         <h3>Tasks, the way you'd say them.</h3>
         <p>Write "call Anna tomorrow at 3" and it knows when to remind you. The words are read on your computer, not by an AI.</p>
       </article>
-
-      <article class="b wide reveal" id="b-accounts">
+      <article class="b wide">
+        <div class="b-demo d-today" aria-hidden="true">
+          <p class="d-weather"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.75"/><path d="M8 1.75v1.5M8 12.75v1.5M1.75 8h1.5M12.75 8h1.5M3.6 3.6l1 1M11.4 11.4l1 1M3.6 12.4l1-1M11.4 4.6l1-1"/></svg><b>18°</b> Clear in Lisbon</p>
+          <div><section><p class="side-sec">Today</p><p class="todo late"><i></i><span>Send the invoice</span><small>9:00</small></p><p class="todo"><i></i><span>Call Anna</span><small>15:00</small></p><p class="todo"><i></i><span>Buy milk</span></p></section><section><p class="side-sec">Notes</p><p class="todo"><span>Trip to Lisbon</span><small>Today</small></p><p class="todo"><span>Meeting with Sara</span><small>Mon</small></p></section></div>
+        </div>
+        <h3>Today, in every new tab.</h3>
+        <p>What's due, your last notes, and the weather once you pick a town. Tick things off right there.</p>
+      </article>
+      <article class="b">
+        <div class="b-demo d-slash" aria-hidden="true">
+          <p class="d-title">Trip to Lisbon</p><p>/</p>
+          <div class="d-menu2"><p class="on"><b>H1</b>Heading</p><p><b>•</b>List</p><p><b>☐</b>To-do</p></div>
+        </div>
+        <h3>Notes beside the page.</h3>
+        <p>Type / for headings and to-dos, @ to link a tab. Plain Markdown files that stay yours.</p>
+      </article>
+      <article class="b">
+        <div class="b-demo d-focus" aria-hidden="true">
+          <p class="d-clock" id="focusClock">42:10</p>
+          <p class="d-sites"><s>videos.example</s><s>news.example</s><span>docs.example</span></p>
+        </div>
+        <h3>Focus.</h3>
+        <p>Keep the sites you choose away for an hour. See where your time goes, counted only on your computer.</p>
+      </article>
+      <article class="b">
+        <div class="b-demo d-pass" aria-hidden="true">
+          <p class="d-field"><span>you@home</span></p><p class="d-field two"><span>••••••••••</span></p>
+          <p class="d-offer"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="5.5" cy="8" r="2.75"/><path d="M8.25 8h5.5v2.25M11.25 8v1.75"/></svg>Fill from Apple Passwords…</p>
+        </div>
+        <h3>Your iCloud passwords.</h3>
+        <p>On a Mac, sign in with Apple Passwords and Touch ID. Operecs never sees your list.</p>
+      </article>
+    </div>
+    <div class="bento" role="tabpanel" id="pg-tabs" aria-labelledby="g-tabs">
+      <article class="b wide">
         <div class="b-demo d-acc" aria-hidden="true">
           <div class="d-win" style="--a:#4f8cff"><p class="d-tab"><i></i>Mail</p><div><b>E</b><span>you@work<small>12 unread</small></span></div><p class="ghost-line w90"></p><p class="ghost-line w70"></p></div>
           <div class="d-win" style="--a:#2ecc8f"><p class="d-tab"><i></i>Mail</p><div><b>E</b><span>you@home<small>2 unread</small></span></div><p class="ghost-line w80"></p><p class="ghost-line w60"></p></div>
@@ -174,35 +237,7 @@
         <h3>Two accounts. One site.</h3>
         <p>Open work and personal mail side by side, each tab with its own sign-in and its own color. No switching, no second profile.</p>
       </article>
-
-      <article class="b reveal">
-        <div class="b-demo d-shot" aria-hidden="true">
-          <div class="d-page"><p class="ghost-line w60"></p><p class="ghost-line w90"></p><p class="d-secret">4929 1183 0042</p><p class="ghost-line w80"></p></div>
-          <svg viewBox="0 0 280 170" preserveAspectRatio="none"><rect class="s1" x="18" y="18" width="150" height="44" rx="6"/><path class="s2" d="M232 138 C 214 112, 196 96, 172 62"/><path class="s3" d="m172 62 3 17m-3-17 15 8"/></svg>
-        </div>
-        <h3>Draw on screenshots.</h3>
-        <p>Arrows, boxes, text, and a blur that can't be undone. Then copy or save.</p>
-      </article>
-
-      <article class="b reveal">
-        <div class="b-demo d-rec" aria-hidden="true">
-          <div class="d-film"><span class="d-crop"></span></div>
-          <p class="d-time"><i></i><span id="recTime">0:07</span></p>
-          <p class="d-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></p>
-        </div>
-        <h3>Record a tab.</h3>
-        <p>The whole tab or just a part, with its sound and your voice if you like.</p>
-      </article>
-
-      <article class="b reveal">
-        <div class="b-demo d-phone" aria-hidden="true">
-          <div class="d-hand"><span></span></div><div class="d-photo"></div><div class="d-mac"><p>Downloads</p><span></span></div>
-        </div>
-        <h3>From your phone.</h3>
-        <p>Send photos, files and copied text to your computer, encrypted on the way.</p>
-      </article>
-
-      <article class="b reveal">
+      <article class="b wide">
         <div class="b-demo d-peek" aria-hidden="true">
           <p class="ghost-line w90"></p><p class="d-line"><span class="ghost-line"></span><u>a link</u><span class="ghost-line"></span></p><p class="ghost-line w70"></p><p class="ghost-line w85"></p>
           <div class="d-over"><p><b></b><span></span></p><p class="ghost-line w80"></p><p class="ghost-line w60"></p></div>
@@ -211,8 +246,7 @@
         <h3>Peek at a link.</h3>
         <p>Shift-click opens it over the page. Close it, or keep it as a tab.</p>
       </article>
-
-      <article class="b reveal">
+      <article class="b wide">
         <div class="b-demo d-snooze" aria-hidden="true">
           <p class="d-stab gone"><i style="--c:#ff6b4a"></i>Flight deals</p><p class="d-stab"><i style="--c:#4a8dff"></i>Invoice</p>
           <div class="d-menu"><p>This Evening</p><p class="on">Tomorrow Morning</p><p>Next Week</p></div>
@@ -220,11 +254,36 @@
         <h3>Snooze a tab.</h3>
         <p>It leaves, and comes back when you need it. Close duplicates in one click, too.</p>
       </article>
-
-      <article class="b reveal">
+      <article class="b wide">
         <button class="b-demo d-hide" type="button" id="hideDemo" aria-pressed="false" aria-label="Hide or show the bars in this drawing"><span class="d-frame"><span class="d-bars"><i></i><i></i><i></i></span><span class="d-sheet"><span class="ghost-line w60"></span><span class="ghost-line w90"></span><span class="ghost-line w80"></span></span></span></button>
         <h3>Hide everything.</h3>
         <p><kbd>⌘</kbd><kbd>⇧</kbd><kbd>F</kbd> leaves only the page. Touch the edge and the bars slide back.</p>
+      </article>
+    </div>
+    <div class="bento" role="tabpanel" id="pg-share" aria-labelledby="g-share">
+      <article class="b">
+        <div class="b-demo d-shot" aria-hidden="true">
+          <div class="d-page"><p class="ghost-line w60"></p><p class="ghost-line w90"></p><p class="d-secret">4929 1183 0042</p><p class="ghost-line w80"></p></div>
+          <svg viewBox="0 0 280 170" preserveAspectRatio="none"><rect class="s1" x="18" y="18" width="150" height="44" rx="6"/><path class="s2" d="M232 138 C 214 112, 196 96, 172 62"/><path class="s3" d="m172 62 3 17m-3-17 15 8"/></svg>
+        </div>
+        <h3>Draw on screenshots.</h3>
+        <p>Arrows, boxes, text, and a blur that can't be undone. Then copy or save.</p>
+      </article>
+      <article class="b">
+        <div class="b-demo d-rec" aria-hidden="true">
+          <div class="d-film"><span class="d-crop"></span></div>
+          <p class="d-time"><i></i><span id="recTime">0:07</span></p>
+          <p class="d-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></p>
+        </div>
+        <h3>Record a tab.</h3>
+        <p>The whole tab or just a part, with its sound and your voice if you like.</p>
+      </article>
+      <article class="b">
+        <div class="b-demo d-phone" aria-hidden="true">
+          <div class="d-hand"><span></span></div><div class="d-photo"></div><div class="d-mac"><p>Downloads</p><span></span></div>
+        </div>
+        <h3>From your phone.</h3>
+        <p>Send photos, files and copied text to your computer, encrypted on the way.</p>
       </article>
     </div>
   </div>
@@ -239,12 +298,12 @@
 
     <div class="principles reveal" id="principles">
       <div class="p-list" role="tablist" aria-label="Features">
-        <button role="tab" aria-selected="true" aria-controls="p-tabs" id="t-tabs"><span class="n">01</span>Tabs<i class="bar"></i></button>
-        <button role="tab" aria-selected="false" aria-controls="p-bar" id="t-bar" tabindex="-1"><span class="n">02</span>Address bar<i class="bar"></i></button>
-        <button role="tab" aria-selected="false" aria-controls="p-private" id="t-private" tabindex="-1"><span class="n">03</span>Private windows<i class="bar"></i></button>
-        <button role="tab" aria-selected="false" aria-controls="p-ext" id="t-ext" tabindex="-1"><span class="n">04</span>Extensions<i class="bar"></i></button>
-        <button role="tab" aria-selected="false" aria-controls="p-sync" id="t-sync" tabindex="-1"><span class="n">05</span>Sync<i class="bar"></i></button>
-        <button role="tab" aria-selected="false" aria-controls="p-agents" id="t-agents" tabindex="-1"><span class="n">06</span>AI agents<i class="bar"></i></button>
+        <button role="tab" aria-selected="true" aria-controls="p-tabs" id="t-tabs"><span class="n">01</span>Tabs</button>
+        <button role="tab" aria-selected="false" aria-controls="p-bar" id="t-bar" tabindex="-1"><span class="n">02</span>Address bar</button>
+        <button role="tab" aria-selected="false" aria-controls="p-private" id="t-private" tabindex="-1"><span class="n">03</span>Private windows</button>
+        <button role="tab" aria-selected="false" aria-controls="p-ext" id="t-ext" tabindex="-1"><span class="n">04</span>Extensions</button>
+        <button role="tab" aria-selected="false" aria-controls="p-sync" id="t-sync" tabindex="-1"><span class="n">05</span>Sync</button>
+        <button role="tab" aria-selected="false" aria-controls="p-agents" id="t-agents" tabindex="-1"><span class="n">06</span>AI agents</button>
       </div>
 
       <div class="p-panels">
@@ -327,7 +386,7 @@
         <article class="p-panel" role="tabpanel" id="p-sync" aria-labelledby="t-sync" hidden>
           <div class="p-text">
             <h3>Sync without an account.</h3>
-            <p>Bookmarks, history, open tabs, settings and saved addresses follow you to your other computers. They're encrypted on yours with a key made from your sync code, and the code never leaves your devices, so the server stores data it can't read.</p>
+            <p>Bookmarks, history, open tabs, settings and saved addresses follow you to your other computers. They're encrypted on yours with a key made from your sync code, and the code never leaves your devices, so the server stores data it can't read. It starts at once and carries on in the background.</p>
             <dl class="spec">
               <div><dt>Account</dt><dd>None, just a sync code</dd></div>
               <div><dt>Encryption</dt><dd>AES-256-GCM, on your computer</dd></div>
@@ -448,6 +507,22 @@
   </div>
 </section>
 
+<!-- Questions -->
+<section class="qa" id="questions">
+  <div class="wrap qa-grid">
+    <div><p class="eyebrow reveal">Questions</p><h2 class="reveal">Fair things<br><span class="dim">to ask.</span></h2></div>
+    <div class="reveal">
+      <details><summary>Is it really free?<i aria-hidden="true"></i></summary><p>Yes. Operecs is open source under the GPL-3.0 license. There's no paid version, no account and no ads.</p></details>
+      <details><summary>Why does my computer warn me the first time?<i aria-hidden="true"></i></summary><p>Operecs isn't registered with Apple or Microsoft yet, so they can't vouch for it. You only have to allow it once, and the steps are right by the download button. The whole source is on GitHub, and every update is checked against our own signature before it installs.</p></details>
+      <details><summary>Do my Chrome extensions work?<i aria-hidden="true"></i></summary><p>Most do. You install them from the Chrome Web Store as usual. A few that rely on newer Chrome features may not.</p></details>
+      <details><summary>Can I bring my things over?<i aria-hidden="true"></i></summary><p>Bookmarks, history and sign-ins come over from Chrome, Safari, Firefox, Brave, Edge, Arc and Vivaldi. Operecs offers it when you first open it.</p></details>
+      <details><summary>What about my passwords?<i aria-hidden="true"></i></summary><p>Use a password extension such as Bitwarden. On a Mac you can also fill sign-ins from Apple Passwords, through the Mac's own window. Operecs has no password store of its own.</p></details>
+      <details><summary>Does it use AI?<i aria-hidden="true"></i></summary><p>No AI is built in. If you use a tool like Claude Code or Codex, you can let it work in a window of its own. That's off until you turn it on.</p></details>
+      <details><summary>What doesn't work yet?<i aria-hidden="true"></i></summary><p>Netflix and some other paid video services don't play, and passkeys don't work. Both need registrations we're still working on.</p></details>
+    </div>
+  </div>
+</section>
+
 <!-- Final CTA -->
 <section class="final" id="download">
   <div class="glow glow-low" aria-hidden="true"></div>
@@ -466,10 +541,21 @@
         <svg class="ico-copy" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
       </button>
     </div>
-    <p class="meta reveal"><span data-platform>macOS on Apple silicon</span> · <span data-version>v0.28.0</span> · <a href="https://github.com/ezzeldinzozz-svg/operecs-browser/releases">All releases</a></p>
+    <p class="meta reveal"><span data-platform>macOS on Apple silicon</span> · <span data-version>v0.29.0</span> · <a href="https://github.com/ezzeldinzozz-svg/operecs-browser/releases">All releases</a></p>
     <p class="meta alts reveal">All computers: <a data-dl="arm" href="https://github.com/ezzeldinzozz-svg/operecs-browser/releases/latest">Mac, Apple silicon</a> · <a data-dl="intel" href="https://github.com/ezzeldinzozz-svg/operecs-browser/releases/latest">Mac, Intel</a> · <a data-dl="win" href="https://github.com/ezzeldinzozz-svg/operecs-browser/releases/latest">Windows</a></p>
-    <p class="note reveal" data-only="win">Operecs isn't signed with a Microsoft-trusted certificate yet. If Windows says it protected your PC, click More info, then Run anyway.</p>
-    <p class="note reveal" data-only="mac">Operecs isn't notarized by Apple yet. The first time you open it, go to System Settings → Privacy &amp; Security and click Open Anyway.</p>
+    <div class="steps reveal" id="steps">
+      <h3>Opening it the first time</h3>
+      <ol data-only="mac">
+        <li><b>1</b><span>Open the download and drag Operecs into <em>Applications</em>.</span></li>
+        <li><b>2</b><span>Open Operecs. Your Mac says it can't check it: choose <em>Done</em>.</span></li>
+        <li><b>3</b><span>Go to <em>System Settings → Privacy &amp; Security</em>, scroll down and choose <em>Open Anyway</em>. That's it, for good.</span></li>
+      </ol>
+      <ol data-only="win">
+        <li><b>1</b><span>Open the file you downloaded.</span></li>
+        <li><b>2</b><span>If Windows says it protected your PC, choose <em>More info</em>.</span></li>
+        <li><b>3</b><span>Then choose <em>Run anyway</em>. You only do this once.</span></li>
+      </ol>
+    </div>
   </div>
 </section>
 
@@ -491,6 +577,7 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="when.js" defer></script>
 <script src="main.js" defer></script>
 </body>
 </html>

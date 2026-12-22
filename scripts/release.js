@@ -77,7 +77,7 @@ function tagAndPush(pkg, pkgPath, version, tag) {
   }
   // the website's Changes page and feed follow the changelog
   sh('node', [path.join(ROOT, 'scripts', 'website-changes.js')]);
-  sh('git', ['add', 'website/changes.html', 'website/changes.xml']);
+  sh('git', ['add', 'website/changes.html', 'website/changes.xml', 'website/when.js']);
 
   // 1. version, commit, tag, push -> CI starts building Windows and Linux
   pkg.version = version;

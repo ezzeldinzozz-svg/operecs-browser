@@ -101,6 +101,26 @@
     $('#peek').addEventListener('keydown', (e) => { if (e.key === 'Escape') $('#peekClose').click(); });
   }
 
+  // A set of tabs: click, or arrow keys once one has the focus.
+  function pickTabs(tabs, then = () => {}) {
+    const show = (t, focus) => {
+      for (const x of tabs) {
+        x.setAttribute('aria-selected', x === t);
+        x.tabIndex = x === t ? 0 : -1;
+        $('#' + x.getAttribute('aria-controls')).hidden = x !== t;
+      }
+      if (focus) t.focus();
+      then(t);
+    };
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => show(t));
+      t.addEventListener('keydown', (e) => {
+        const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+        if (d) { e.preventDefault(); show(tabs[(i + d + tabs.length) % tabs.length], true); }
+      });
+    });
+  }
+
   // Numbers count up when they first come into view.
   function countTo(el, to, ms = 1400, suffix = '') {
     const from = parseInt(el.textContent.replace(/\D/g, ''), 10) || 0;
@@ -151,6 +171,101 @@
     });
   };
 
+  // The menu on phones, and which section you're in.
+  const menuBtn = $('#menuBtn'), menu = $('#menu');
+  if (menuBtn) {
+    const open = (on) => { menu.hidden = !on; menuBtn.setAttribute('aria-expanded', on); };
+    menuBtn.addEventListener('click', () => open(menu.hidden));
+    menu.addEventListener('click', (e) => e.target.closest('a') && open(false));
+    document.addEventListener('click', (e) => { if (!menu.hidden && !e.target.closest('.nav')) open(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { open(false); menuBtn.focus(); } });
+    const links = new Map($$('.nav-links a[href^="#"]:not(.nav-cta)').map((a) => [a.getAttribute('href').slice(1), a]));
+    const near = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) for (const [id, a] of links) a.classList.toggle('here', id === (e.target.id === 'more' ? 'new' : e.target.id)); }, { rootMargin: '-45% 0px -50% 0px' });
+    $$('main > section').forEach((x) => near.observe(x));
+  }
+
+  // The launcher: made-up tabs and notes, but the same reader of times as the app (when.js).
+  const lxq = $('#lxq'), lxl = $('#lxl');
+  if (lxq) {
+    const ICON = { tab: '<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M2 6.25h12"/>', note: '<rect x="3" y="2.5" width="10" height="11" rx="1.75"/><path d="M5.75 6h4.5M5.75 9h2.75"/>', history: '<circle cx="8" cy="8" r="5.75"/><path d="M8 4.9V8l2.1 1.4"/>', command: '<path d="m3.25 4.75 3.25 3.25-3.25 3.25M8.25 11.25h4.5"/>', task: '<circle cx="8" cy="8" r="5.75"/><path d="m5.75 8.1 1.6 1.6 2.9-3.2"/>', search: '<circle cx="7" cy="7" r="4.25"/><path d="m13 13-2.9-2.9"/>' };
+    const HAVE = [
+      ['tab', 'Three slow days in Lisbon', 'lisbon.example/three-days'], ['tab', 'Inbox', 'mail.example'], ['tab', 'The slow web, revisited', 'fieldnotes.blog/slow-web'],
+      ['note', 'Trip to Lisbon', 'Book the tram, pack the camera'], ['note', 'Meeting with Sara', 'Budget, dates, next steps'], ['note', 'Sourdough', '500 g flour, 350 g water'],
+      ['history', 'Flights to Lisbon', 'flights.example/lis'], ['history', 'How to feed a sourdough starter', 'bread.example/starter'], ['history', 'Quiet mechanical keyboards', 'keys.example/quiet'],
+      ['command', 'New Private Window', 'Window'], ['command', 'Record This Tab', 'Page'], ['command', 'Take Screenshot', 'Page'], ['command', 'Focus and Time per Site', 'Page'],
+    ];
+    const NAMES = { tab: 'Open tabs', note: 'Notes', command: 'Commands', history: 'History' };
+    let rows = [], at = 0, mine = false;
+    const timeOf = (t) => new Date(t).toLocaleString(undefined, { weekday: 'long', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    const make = (tag, props, ...kids) => { const el = Object.assign(document.createElement(tag), props); el.append(...kids); return el; };
+    const mark = () => rows.forEach((r, i) => r.el.setAttribute('aria-selected', i === at));
+    function draw() {
+      const text = lxq.value.trim(), q = text.toLowerCase();
+      const words = q.split(/\s+/).filter(Boolean);
+      const hits = HAVE.filter(([k, t, s]) => (q ? words.every((w) => `${t} ${s}`.toLowerCase().includes(w)) : k === 'tab' || k === 'note'));
+      const out = [];
+      rows = []; at = 0;
+      const add = (kind, title, sub, run) => {
+        const icon = make('span', {}); icon.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${ICON[kind]}</svg>`;
+        const el = make('div', { className: 'lx-row' }, icon, make('div', {}, make('b', { textContent: title }), make('small', { textContent: sub })));
+        el.setAttribute('role', 'option');
+        const i = rows.length;
+        el.addEventListener('pointermove', () => { at = i; mark(); });
+        el.addEventListener('click', run);
+        rows.push({ el, run }); out.push(el);
+      };
+      const read = text && window.operecsWhen ? window.operecsWhen(text) : { text, due: null };
+      const task = () => add('task', `Add task: ${read.text}`, read.due ? timeOf(read.due) : 'No reminder', () => { say(read.due ? `Added. In Operecs you'd be reminded ${timeOf(read.due)}.` : 'Added to your tasks.'); lxq.value = ''; draw(); });
+      if (read.due) task();
+      for (const kind of ['tab', 'note', 'command', 'history']) {
+        const some = hits.filter((x) => x[0] === kind).slice(0, 3);
+        if (some.length) out.push(make('p', { className: 'lx-sec', textContent: NAMES[kind] }));
+        for (const [, t, s] of some) add(kind, t, s, () => say({ tab: 'In Operecs, that tab comes to the front.', note: 'In Operecs, the note opens beside the page.', history: 'In Operecs, that page opens in a tab.', command: 'In Operecs, that runs right away.' }[kind]));
+      }
+      if (text) { add('search', text, 'Search or open', () => say('In Operecs, this searches the web.')); if (!read.due) task(); }
+      lxl.replaceChildren(...out);
+      mark();
+    }
+    lxq.addEventListener('input', () => { mine = true; draw(); });
+    lxq.addEventListener('focus', () => { mine = true; });
+    lxq.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { at = (at + (e.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length; mark(); rows[at].el.scrollIntoView({ block: 'nearest' }); }
+      else if (e.key === 'Enter' && rows[at]) rows[at].run();
+      else if (e.key === 'Escape') { lxq.value = ''; draw(); }
+      else return;
+      e.preventDefault();
+    });
+    $$('[data-try]').forEach((b) => b.addEventListener('click', () => { mine = true; lxq.value = b.dataset.try; draw(); if (matchMedia('(pointer: fine)').matches) lxq.focus({ preventScroll: true }); }));
+    draw();
+    // Shows itself once when it comes into view; the moment you touch it, it's yours.
+    if (!calm) new IntersectionObserver(async ([e], o) => {
+      if (!e.isIntersecting) return;
+      o.disconnect();
+      await wait(900);
+      for (const text of ['lisbon', 'call Anna tomorrow at 3']) {
+        for (let c = 1; c <= text.length; c++) { if (mine) return; lxq.value = text.slice(0, c); draw(); await wait(70); }
+        for (let n = 0; n < 24; n++) { if (mine) return; await wait(100); }
+      }
+    }, { threshold: .6 }).observe($('#lx'));
+  }
+
+  // The three groups of features.
+  const groups = $$('.groups [role="tab"]');
+  if (groups.length) {
+    pickTabs(groups, (t) => { const p = $('#' + t.getAttribute('aria-controls')); p.classList.remove('swap'); void p.offsetWidth; p.classList.add('swap'); });
+    groups.slice(1).forEach((t) => { $('#' + t.getAttribute('aria-controls')).hidden = true; });
+    let left = 42 * 60 + 10;
+    if (!calm) setInterval(() => { left = left > 1 ? left - 1 : 3600; $('#focusClock').textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; }, 1000);
+  }
+
+  // After a click on Download: the steps for the first time light up.
+  $$('a.btn[data-download], a[data-dl]').forEach((a) => a.addEventListener('click', () => {
+    if (!/\.(dmg|exe)$/.test(a.href)) return;
+    const steps = $('#steps');
+    steps.classList.add('now');
+    setTimeout(() => steps.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' }), 500);
+  }));
+
   // What's new: tasks being written, a recording's clock, and bars that hide.
   const taskTyped = $('#taskTyped');
   if (taskTyped) {
@@ -190,37 +305,15 @@
     if (!calm) setInterval(() => { if (!own) flip(); }, 2600);
   }
 
-  // Features: numbered list, auto-advances like a slideshow, pauses while you're inside it.
+  // Features: a list on the left, its panel on the right. It only changes when you ask it to.
   const box = $('#principles');
   if (box) {
-    const tabs = $$('[role="tab"]', box), DUR = 7000;
-    let idx = 0, timer = 0, left = DUR, started = 0, touched = false;
-    box.style.setProperty('--dur', `${DUR}ms`);
-    const show = (i, focus) => {
-      idx = (i + tabs.length) % tabs.length;
-      tabs.forEach((t, k) => {
-        const on = k === idx, panel = $('#' + t.getAttribute('aria-controls'));
-        t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1;
-        panel.hidden = !on; panel.classList.toggle('show', on);
-        const bar = $('.bar', t); bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = '';
-      });
-      if (focus) tabs[idx].focus();
-      if (tabs[idx].id === 't-bar') startBar();
-      if (tabs[idx].id === 't-sync') scramble();
-      schedule(DUR);
-    };
-    const schedule = (ms) => { clearTimeout(timer); left = ms; started = Date.now(); if (!box.classList.contains('paused') && !calm) timer = setTimeout(() => show(idx + 1), ms); };
-    tabs.forEach((t, k) => {
-      t.addEventListener('click', () => { touched = true; show(k); });
-      t.addEventListener('keydown', (e) => {
-        const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
-        if (d) { e.preventDefault(); show(idx + d, true); }
-      });
+    const tabs = $$('[role="tab"]', box);
+    pickTabs(tabs, (on) => {
+      $$('.p-panel', box).forEach((p) => p.classList.toggle('show', p.id === on.getAttribute('aria-controls')));
+      if (on.id === 't-bar') startBar();
+      if (on.id === 't-sync') scramble();
     });
-    box.addEventListener('pointerenter', () => { box.classList.add('paused'); clearTimeout(timer); left -= Date.now() - started; });
-    box.addEventListener('pointerleave', () => { box.classList.remove('paused'); schedule(Math.max(800, left)); });
-    // Only start the clock once the section is on screen.
-    new IntersectionObserver(([e], o) => { if (e.isIntersecting) { show(touched ? idx : 0); o.disconnect(); } }, { threshold: .35 }).observe(box);
     const panels = $('.p-panels', box);
     panels.addEventListener('pointermove', (e) => { const b = panels.getBoundingClientRect(); panels.style.setProperty('--mx', `${e.clientX - b.left}px`); panels.style.setProperty('--my', `${e.clientY - b.top}px`); });
   }
@@ -308,7 +401,12 @@
   // Copy the Homebrew command.
   const toast = $('#toast');
   let toastT = 0;
-  const say = (msg) => { toast.textContent = msg; toast.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove('on'), 2000); };
+  function say(msg) {
+    toast.textContent = msg;
+    toast.classList.add('on');
+    clearTimeout(toastT);
+    toastT = setTimeout(() => toast.classList.remove('on'), 2600);
+  }
   $$('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(b.dataset.copy); say('Copied. Paste it in Terminal.'); }
     catch { say(b.dataset.copy); }

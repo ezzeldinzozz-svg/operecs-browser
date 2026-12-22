@@ -13,7 +13,11 @@ const path = require('path');
 const exe = process.argv[2];
 const PORT = 9339;
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'browser-smoke-'));
-fs.writeFileSync(path.join(profile, 'browser-data.json'), JSON.stringify({ welcomed: true }));
+// One bookmark: without any, the bookmarks bar never shows.
+fs.writeFileSync(path.join(profile, 'browser-data.json'), JSON.stringify({
+  welcomed: true,
+  bookmarks: [{ url: 'https://example.com/', title: 'Example' }],
+}));
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const failures = [];
@@ -128,8 +132,12 @@ async function main() {
       const isFixed = await evaluate('browser://ui/', 'getComputedStyle(document.getElementById("bmbar")).position === "fixed"');
       // trigger hover
       await evaluate('browser://ui/', '(() => { const r = document.getElementById("reload").getBoundingClientRect(); bmPointer(r.left + 5, r.top + 5); })()');
-      await sleep(400);
-      const isHovered = await evaluate('browser://ui/', 'document.body.classList.contains("bmbar-hovered")');
+      // (a window behind others gets its timers once a second, so give it a few)
+      let isHovered = false;
+      for (let i = 0; i < 20 && !isHovered; i++) {
+        await sleep(200);
+        isHovered = await evaluate('browser://ui/', 'document.body.classList.contains("bmbar-hovered")');
+      }
       // leave hover
       await evaluate('browser://ui/', 'bmPointer(-1, -1)');
       return isHoverMode && isFixed && isHovered;
