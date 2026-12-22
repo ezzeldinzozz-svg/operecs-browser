@@ -298,7 +298,7 @@ function chromeSizes(isApp) {
   return {
     tabbar: isApp || s.verticalTabs ? 0 : compact ? 34 : 38, // the tab strip, also the title bar
     toolbar: isApp || compact || s.compactToolbar ? 34 : 40,
-    sidebar: s.verticalTabsCollapsed ? (compact ? 36 : 40) : (compact ? 200 : 216), // vertical tabs
+    sidebar: s.verticalTabsCollapsed ? (compact ? 44 : 48) : (compact ? 200 : 216), // vertical tabs
   };
 }
 // Pages sit in a rounded card inset from the window edge (matches the brand's card look).

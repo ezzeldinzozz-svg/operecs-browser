@@ -84,6 +84,14 @@ Edit freely: move lines between sections, delete what you don't want, add your o
 
 ## Next
 
+**Picked by the owner, 2026-12-22**
+- [x] Collapsed vertical tabs revised: wider rail, one center line, even margins (2026-12-22)
+- [ ] Today page on the new tab: today's tasks, recent notes, weather
+- [ ] Notes: "/" menu (headings, lists, to-dos, code) and @-mentions of tabs and notes
+- [ ] Focus: block chosen sites for a while; time per site, on this computer only
+- [ ] Launcher anywhere (⌘⇧Space): tabs, history, notes, commands, new task
+- [ ] Lighter and faster: startup time and memory
+
 - [x] (2026-12-21) Tasks: "call Anna tomorrow at 3", reminders, linked page, checkboxes in notes (no AI)
 
 **UI overhaul first (owner, 2026-12-21): "extra perfect and super duper clean"**

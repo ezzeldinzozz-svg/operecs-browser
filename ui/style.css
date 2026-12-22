@@ -107,15 +107,17 @@ body.private {
 body {
   --tabbar: 38px; --bar: 40px; --btn: 28px; --field: 30px; --tab: 28px; --ico: 16px;
   --r-s: 6px; --r: 8px; --r-pop: 12px; --r-box: 16px;
-  --gap: 8px; --pad: 10px; --side: 216px; --rail: 40px;
+  --gap: 8px; --pad: 10px; --side: 216px; --rail: 48px;
   --chrome: calc(var(--tabbar) + var(--bar)); /* where the page (and the popups) start */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 body.compact, body.compact-toolbar { --bar: 34px; --btn: 24px; --field: 26px; --ico: 15px; --r: 7px; --gap: 6px; --pad: 8px; }
-body.compact { --tabbar: 34px; --tab: 26px; --side: 200px; --rail: 36px; }
+body.compact { --tabbar: 34px; --tab: 26px; --side: 200px; --rail: 44px; }
 body.vertical, body.app { --tabbar: 0px; }
 body.vertical { --tab: 30px; }
 body.vertical.compact { --tab: 26px; }
+body.vertical.collapsed { --tab: 34px; }
+body.vertical.collapsed.compact { --tab: 30px; }
 body.app { --bar: 34px; --btn: 24px; --field: 26px; --side: 0px; --rail: 0px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 @media (forced-colors: active) {
@@ -920,13 +922,13 @@ body.vertical #prompt, body.vertical #dlwarn, body.vertical #restorebar, body.ve
 /* Collapsed vertical sidebar (icons-only, expands on hover when enabled) */
 body.vertical.collapsed #bmbar { margin-left: var(--rail); }
 body.vertical.collapsed #prompt, body.vertical.collapsed #dlwarn, body.vertical.collapsed #restorebar, body.vertical.collapsed #authbar, body.vertical.collapsed #findbar { margin-left: var(--rail); }
-body.vertical.collapsed:not(.sidebar-hover) #tabstrip {
-  width: var(--rail); align-items: center;
-}
-body.vertical.collapsed:not(.sidebar-hover) #tablist { align-items: center; padding: 0; }
+/* Collapsed vertical tabs: one column of icons on one center line, the same space on both sides
+   (8 from the window's edge, 8 to the page), and room between them. */
+body.vertical.collapsed:not(.sidebar-hover) #tabstrip { width: var(--rail); padding: 6px 0 10px; align-items: stretch; }
+body.vertical.collapsed:not(.sidebar-hover) #tablist { align-items: stretch; gap: 4px; padding: 0 0 0 8px; }
 body.vertical.collapsed:not(.sidebar-hover) .tab,
 body.vertical.collapsed:not(.sidebar-hover) .tab.pinned {
-  width: 100%; height: var(--tab); min-width: 0; padding: 0; justify-content: center;
+  width: 100%; height: var(--tab); min-width: 0; padding: 0; gap: 0; justify-content: center;
 }
 body.vertical.collapsed:not(.sidebar-hover) .tab .title,
 body.vertical.collapsed:not(.sidebar-hover) .tab .close,
@@ -936,19 +938,21 @@ body.vertical.collapsed:not(.sidebar-hover) .tab-group span:not(.dot),
 body.vertical.collapsed:not(.sidebar-hover) .tab-group input {
   display: none;
 }
+/* a group is a short line in its color; its tabs keep a thin mark at the window's edge, outside the icon's box */
 body.vertical.collapsed:not(.sidebar-hover) .tab-group {
-  width: 100%; padding: 0; justify-content: center; margin: 2px 0;
+  height: 10px; padding: 0; margin: 2px 0 0; justify-content: center; border: 0; background: none;
 }
+body.vertical.collapsed:not(.sidebar-hover) .tab-group .dot { width: 16px; height: 3px; border-radius: 2px; }
+body.vertical.collapsed:not(.sidebar-hover) .tab.grouped { padding: 0; }
+body.vertical.collapsed:not(.sidebar-hover) .tab.grouped::before { left: -5px; top: 9px; bottom: 9px; width: 2px; }
+/* sound and recording: small marks in the icon's corner, inside the tab */
 body.vertical.collapsed:not(.sidebar-hover) .tab .audio {
-  position: absolute; right: 1px; bottom: 1px; width: 14px; height: 14px;
-  background: var(--raised); border-radius: 50%; margin: 0;
+  position: absolute; left: calc(50% + 3px); top: calc(50% + 1px); width: 14px; height: 14px; margin: 0;
+  border-radius: 50%; background: var(--canvas); color: var(--fg-dim); box-shadow: 0 0 0 1.5px var(--canvas);
 }
-body.vertical.collapsed:not(.sidebar-hover) .tab .rec {
-  position: absolute; right: 3px; top: 3px; width: 7px; height: 7px;
-}
-body.vertical.collapsed:not(.sidebar-hover) #newtab {
-  width: 100%; padding: 0; justify-content: center;
-}
+body.vertical.collapsed:not(.sidebar-hover) .tab .audio .ico, body.vertical.collapsed:not(.sidebar-hover) .tab .audio svg { width: 10px; height: 10px; }
+body.vertical.collapsed:not(.sidebar-hover) .tab .rec { position: absolute; left: calc(50% + 5px); top: calc(50% - 11px); width: 7px; height: 7px; }
+body.vertical.collapsed:not(.sidebar-hover) #newtab { width: auto; margin-left: 8px; height: var(--tab); padding: 0; margin-top: 4px; justify-content: center; }
 body.vertical.collapsed.sidebar-hover #tabstrip {
   width: calc(var(--side) + 8px); padding-right: 8px; background: var(--canvas);
   border: 1px solid var(--line-strong); border-left: none;
