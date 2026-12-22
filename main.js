@@ -66,6 +66,7 @@ const peek = require('./lib/peek');
 const accounts = require('./lib/accounts');
 const recorder = require('./lib/recorder');
 const todo = require('./lib/todo');
+const applepass = require('./lib/applepass');
 const protection = require('./lib/protection');
 const pdf = require('./lib/pdf');
 const notes = require('./lib/notes');
@@ -104,6 +105,7 @@ Object.defineProperties(M, {
   tabHistory: { get: () => tabHistory },
   toggleNotes: { get: () => toggleNotes },
   toggleBare: { get: () => toggleBare },
+  extensionList: { get: () => extensionList },
   dialog: { get: () => dialog },
   isWeb: { get: () => isWeb },
   microphoneAllowed: { get: () => microphoneAllowed },
@@ -553,6 +555,7 @@ function defaultSettings() {
     tabPreviewMemory: true, // …and how much memory it uses
     youtubeAds: false, // also remove YouTube's in-video ads (YouTube then holds videos back)
     recordVoice: false, // recordings of a tab include the microphone
+    applePasswords: null, // offer Apple Passwords in sign-in fields (null: unless a password extension is there; lib/applepass.js)
     drawOnShots: true, // a screenshot opens to draw on before it's copied or saved
     oneSound: true, // a tab that starts playing sound pauses the others
     floatVideo: true, // leaving a tab with a playing video floats it above other windows
@@ -3937,15 +3940,16 @@ function autofillView(w) {
 
 function showAutofill(tab, { type, rect }) {
   const w = tab.w;
-  const list = store.data.addresses || [];
-  if (!list.length || tab.id !== w.activeId || !liveWindow(w)) return;
+  const signIn = type === 'sign-in';
+  const list = signIn ? [] : store.data.addresses || [];
+  if ((!signIn && !list.length) || (signIn && !applepass.offered()) || tab.id !== w.activeId || !liveWindow(w)) return;
   clearTimeout(w.autofillHideTimer);
   const view = autofillView(w);
   const detail = (a) => ({ email: a.email, tel: a.phone, postal: a.postal, city: a.city, organization: a.organization }[type] || [a.street, a.city].filter(Boolean).join(', ') || a.email);
-  const items = list.slice(0, 6).map((a) => ({ id: a.id, label: a.name, detail: detail(a) || '' }));
+  const items = signIn ? [{ id: 'passwords', label: 'Fill from Apple Passwords…', key: true }] : list.slice(0, 6).map((a) => ({ id: a.id, label: a.name, detail: detail(a) || '' }));
   const [width, height] = w.win.getContentSize();
   const top = chromeHeight(w);
-  const h = items.length * 46 + 46;
+  const h = signIn ? applepass.HEIGHT : items.length * 46 + 46;
   const left = sidebarWidth(w);
   const originX = left > 0 ? (left + PAGE_INSET) : PAGE_INSET;
   let x = Math.round(originX + rect.x);
@@ -3953,7 +3957,7 @@ function showAutofill(tab, { type, rect }) {
   if (y + h > height) y = Math.max(top, Math.round(top + rect.y - h - 4)); // no room below: above the field
   x = Math.max(0, Math.min(x, width - 320));
   view.setBounds({ x, y, width: 320, height: h });
-  const payload = { tabId: tab.id, items };
+  const payload = { tabId: tab.id, items, manage: !signIn };
   if (view.webContents.isLoading()) view.webContents.once('did-finish-load', () => view.webContents.send('autofill:list', payload));
   else view.webContents.send('autofill:list', payload);
   w.win.contentView.addChildView(view); // above the page
@@ -4288,6 +4292,7 @@ function showPageMenu(tab, params) {
       { label: 'Copy', enabled: f.canCopy, click: () => wc.copy() },
       { label: 'Paste', enabled: f.canPaste, click: () => wc.paste() },
       { label: 'Paste as Plain Text', enabled: f.canPaste, click: () => wc.pasteAndMatchStyle() },
+      ...(applepass.supported ? [{ label: 'Fill from Apple Passwords…', enabled: f.canPaste, click: () => applepass.fill(tab) }] : []),
       { label: 'Select All', enabled: f.canSelectAll, click: () => wc.selectAll() },
     ]);
     if (isMac || process.platform === 'win32') groups.push([{ label: 'Emoji & Symbols', click: () => app.showEmojiPanel() }]);

@@ -466,12 +466,28 @@ if (/^https?:$/.test(location.protocol) && window === window.top) {
   }
   ipcRenderer.on('autofill:available', (_e, value) => (available = value === true));
 
+  // Sign-in fields, for "Fill from Apple Passwords": a password that isn't a new one, or the name beside it.
+  let passwords = false;
+  try {
+    passwords = ipcRenderer.sendSync('passwords:available') === true;
+  } catch {}
+  const isPassword = (el) => el instanceof HTMLInputElement && el.type === 'password' && !/new-password|cc-/.test(el.autocomplete);
+  function signInField(el) {
+    if (!(el instanceof HTMLInputElement) || el.disabled || el.readOnly) return false;
+    if (isPassword(el)) return true;
+    if (!['text', 'email', 'tel'].includes(el.type)) return false;
+    if (/\busername\b/.test(el.autocomplete)) return true;
+    const near = [...(el.form || document).querySelectorAll('input[type=password]')];
+    if (near.length !== 1 || !isPassword(near[0])) return false; // two passwords: a sign-up or a change
+    return !!(el.form || near[0].form === null) && !!(el.compareDocumentPosition(near[0]) & Node.DOCUMENT_POSITION_FOLLOWING);
+  }
+
   const show = (el, type) => {
     const r = el.getBoundingClientRect();
     ipcRenderer.send('autofill:show', { type, rect: { x: r.left, y: r.top, width: r.width, height: r.height } });
   };
   document.addEventListener('focusin', (e) => {
-    const type = available && fieldType(e.target);
+    const type = passwords && signInField(e.target) ? 'sign-in' : available && fieldType(e.target);
     if (!type) return;
     current = e.target;
     if (!e.target.value) show(e.target, type);

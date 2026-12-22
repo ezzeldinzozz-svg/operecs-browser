@@ -3,7 +3,8 @@
   "next": [
     "Vertical tabs shown as icons: calmer and evenly spaced, with groups and sound marked on the icons",
     "Sync starts and joins right away and shows how far it is, instead of looking stuck",
-    "A dropped connection no longer undoes a long first sync, and a mistyped sync code says so"
+    "A dropped connection no longer undoes a long first sync, and a mistyped sync code says so",
+    "Fill sign-ins from Apple Passwords (your iCloud passwords) on the Mac: click a sign-in field, or press ⌥⌘L; it opens the Mac's own window, with Touch ID"
   ],
   "0.28.0": [
     "A new look: thinner icons, one spacing everywhere, quieter colors, and the address bar in the middle of the window",

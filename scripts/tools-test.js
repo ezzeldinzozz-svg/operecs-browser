@@ -60,6 +60,8 @@ const satchelServer = http.createServer(async (req, res) => {
 const site = http.createServer((req, res) => {
   if (req.url === '/form.pdf') return res.writeHead(200, { 'content-type': 'application/pdf' }).end(PDF.bytes);
   res.writeHead(200, { 'content-type': 'text/html' });
+  if (req.url === '/login') return res.end(`<!doctype html><title>Sign in</title><input id="search" type="text"><form id="in"><input id="user" type="email"><input id="pass" type="password"></form>
+    <form id="up"><input id="newuser" type="email"><input id="p1" type="password"><input id="p2" type="password" autocomplete="new-password"></form>`);
   res.end('<!doctype html><title>An article</title><p id="p">Worth keeping: notes are plain files.</p>');
 });
 
@@ -285,6 +287,30 @@ setTimeout(() => {
     check('the other half is Notes', !!(await until(() => tasks("return document.getElementById('tasks-view').hidden && !document.getElementById('list-view').hidden"), 3000)));
     check('websites can’t reach tasks', (await main("const t = M.createTab(w, 'http://127.0.0.1:' + 8792 + '/'); await new Promise((r) => t.wc.once('did-stop-loading', r)); return t.wc.executeJavaScript('typeof window.browserAPI')")) === 'undefined');
     await main('if (w.notesView) M.toggleNotes(w); return 1');
+
+    if (process.platform === 'darwin') {
+      console.log('Apple Passwords (the picker itself is macOS’s and needs a person)');
+      const AP = "const ap = req('./lib/applepass');";
+      await main(`${AP} globalThis.asked = 0; ap.ask = () => { asked++; }; return 1`);
+      if (await main(`${AP} return ap.supported`)) {
+        check('it’s offered when no password extension is there', (await main(`${AP} return ap.offered()`)) === true);
+        await main(`const t = M.createTab(w, 'http://login.localhost:8792/login'); await new Promise((r) => t.wc.once('did-stop-loading', r)); return 1`);
+        const offeredAt = async (id) => {
+          await main(`M.hideAutofill(w); await tab.wc.executeJavaScript("document.getElementById('${id}').dispatchEvent(new FocusEvent('focusin', { bubbles: true })); 1"); await new Promise((r) => setTimeout(r, 250)); return 1`);
+          return main('return !!w.autofillView && w.autofillView.getVisible()');
+        };
+        const where = {};
+        for (const id of ['user', 'pass', 'search', 'newuser', 'p2']) where[id] = await offeredAt(id);
+        check('under the name and password of a sign-in, not elsewhere', JSON.stringify(where) === '{"user":true,"pass":true,"search":false,"newuser":false,"p2":false}', JSON.stringify(where));
+        await offeredAt('pass');
+        check('the row says what it does', !!(await until(async () => (await inPage('browser://ui/autofill.html', "return document.getElementById('box').innerText.trim()")) === 'Fill from Apple Passwords…', 3000)));
+        await inPage('browser://ui/autofill.html', "document.querySelector('.row').click(); return 1");
+        check('a click asks macOS for its picker', !!(await until(() => main('return asked === 1 && !w.autofillView.getVisible()'), 3000)));
+        await main("M.store.data.settings.applePasswords = false; return 1");
+        check('and it can be turned off', (await offeredAt('pass')) === false);
+        await main("M.store.data.settings.applePasswords = null; return 1");
+      }
+    }
 
     console.log('Draw on a screenshot');
     // a known picture: left half black, right half white, 200×100
