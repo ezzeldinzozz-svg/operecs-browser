@@ -5,7 +5,9 @@ in the same commit as any change to features, architecture, setup, or plans.
 
 The steps from a change to a release, in order: [`WORKFLOW.md`](WORKFLOW.md).
 
-_Last updated: 2026-12-25 · Current release: v0.29.0 (Apple silicon + Intel Mac, Windows; Linux dropped, stays on v0.23.0)_
+_Last updated: 2026-12-25 · Current release: v0.30.0 (Apple silicon + Intel Mac, Windows; Linux dropped, stays on v0.23.0)_
+
+**v0.30.0 added:** the floating welcome window, apps in the side panel, volume for each tab, link rules, Check This Page, Arc's favorites and pinned tabs and every Chromium profile on import, WhatsApp Web and Teams opening, and a page outline that no longer piles up.
 
 **v0.29.0 added:** Apple Passwords through the Mac's own picker, the launcher, focus mode and time per site, Today on the new tab, the notes "/" and "@" menus, suggestions in the new tab's box, sync that starts at once with progress, a reworked hover bookmarks bar and icon sidebar, and an app 100 MB smaller.
 
