@@ -446,6 +446,18 @@
           </form>
         </div>
 
+        <div class="settings-card">
+          <h2 id="link-rules">Link rules</h2>
+          <p class="hint">Sites that always open in a workspace, or with an account's sign-ins, wherever the link came from. Also in a tab's right-click menu.</p>
+          <div id="link-rule-list"></div>
+          <form id="link-rule-form" class="perm-add">
+            <input id="link-rule-site" aria-label="Site" placeholder="Site, e.g. figma.com" autocomplete="off" spellcheck="false">
+            <select id="link-rule-space" aria-label="Workspace"></select>
+            <select id="link-rule-account" aria-label="Account" hidden></select>
+            <button type="submit">Add rule</button>
+          </form>
+        </div>
+
         <div class="settings-card" id="passwords-card" hidden>
           <h2>Passwords</h2>
           <label class="check"><input id="apple-passwords" type="checkbox"> Offer Apple Passwords in sign-in fields (iCloud passwords, through the Mac's own window)</label>

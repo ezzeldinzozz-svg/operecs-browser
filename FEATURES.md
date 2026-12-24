@@ -89,6 +89,15 @@ Edit freely: move lines between sections, delete what you don't want, add your o
 - [ ] Real icons for Operecs' own pages, instead of a grey letter ("S" for Settings, "W" for both Welcome and What's new). Its own icon for each: Settings, What's new, Welcome, History, Bookmarks, Downloads, Extensions, Notes, Tasks, Focus, Shortcuts, Import, Privacy, Licenses, Reader, PDF, Screenshot, the error page. Drawn in the app's own icon style, readable at 16 px, light and dark. Show them everywhere a tab's icon shows: top tabs, sidebar and collapsed sidebar, address bar suggestions, launcher, tab previews, history. The letter is drawn in ui/ui.js (`dot.className = 'letter'`)
 - [ ] About page (`browser://about`): logo, version, Chromium version, check for updates with its result, and links to What's new, Licenses, Privacy, the website and GitHub. Opened from the app menu's "About Operecs" and from Settings; gets its own icon like the others
 
+**Picked by the owner, 2026-12-25**
+- [x] Apps in the side panel: WhatsApp, Spotify, ChatGPT or any site beside the page (⌥⌘A); size presets, a draggable edge, left or right
+- [x] Onboarding that shows what Operecs is about: a small floating window, "loud, then quiet", built around 27 live 3D blocks. Closing it skips it for good; Help → Welcome to Operecs brings it back
+- [x] Arc: favorites and every space's pinned tabs come along as bookmark folders; every profile of a Chromium browser is found
+- [x] Link rules: a site always opens in a chosen space or account
+- [x] Volume per tab, 0 to 300%
+- [x] Check This Page for developers (⌥⌘X): accessibility, the link's share card, console
+- [ ] Copy text from pictures and videos: the owner asked about Windows. The Mac version would come first; Windows has text recognition of its own to use later. Not decided
+
 **Picked by the owner, 2026-12-22**
 - [x] Collapsed vertical tabs revised: wider rail, one center line, even margins (2026-12-22)
 - [x] Sync: starting and joining answer right away, with progress (2026-12-22)
@@ -179,7 +188,7 @@ first, because most of the rest sits on it.
 - [x] Phone remote: touchpad and keyboard (for the page in front, or the whole computer when turned on); the computer's own volume (exact on the Mac, steps on Windows) (2026-12-16)
 - [x] Mobile view: see a page as it looks on a phone or tablet (device sizes, touch, user agent, rotate) — Device Mode, 2026-12-08
 - [x] Several devices side by side with mirrored scrolling, clicks and typing (device bar → +, up to four; 2026-12-08)
-- [x] Import bookmarks, history and sign-ins (cookies) from Chrome/Arc/Brave/Edge/Vivaldi, Firefox and Safari without exporting a file first (browser://import; 2026-12-08). Arc's spaces and pinned tabs aren't imported yet
+- [x] Import bookmarks, history and sign-ins (cookies) from Chrome/Arc/Brave/Edge/Vivaldi, Firefox and Safari without exporting a file first (browser://import; 2026-12-08). Arc's favorites and spaces too, and every profile (2026-12-25)
 
 **8. Website**
 - [x] A landing page (`website/`, 2026-11-01): hero with download buttons, the browser window drawn in HTML, numbered feature panels, privacy, shortcuts, closing download section
@@ -208,6 +217,7 @@ first, because most of the rest sits on it.
 
 - Built-in password manager, password generator (password-manager extensions do this)
 - Cast / AirPlay (no Chromecast support in Electron)
+- Watching a page for changes (owner, 2026-12-25)
 
 ---
 
@@ -217,7 +227,7 @@ first, because most of the rest sits on it.
 another window, sleeping tabs), private windows, address bar with suggestions from history,
 bookmarks, open tabs and (opt-in) the search engine, keyword search and custom engines, find in
 page, zoom, reader mode, form resubmit warning, "Leave site?" on closing tabs, session restore,
-reopen closed tabs, History menu with recently closed / visited.
+reopen closed tabs, History menu with recently closed / visited, apps in the side panel, link rules.
 
 **Bookmarks, history, downloads:** bookmarks bar and manager with folders, import of bookmarks, history and
 sign-ins from Chrome/Arc/Brave/Edge/Vivaldi, Firefox and Safari (browser://import) or an HTML file, export;
@@ -229,7 +239,7 @@ Global Privacy Control, HTTPS-Only, secure DNS, proxy settings, per-site permiss
 quiet notification prompts, cookies and site data manager, certificate viewer, lookalike-domain
 (IDN) protection, sandboxed tabs, private `browser://` pages, locked-down Electron.
 
-**Media & devices:** media button for playing tabs, camera/mic/screen indicators, screen sharing
+**Media & devices:** media button for playing tabs, volume per tab (up to 300%), camera/mic/screen indicators, screen sharing
 picker, picture in picture, autoplay setting, device chooser (USB, HID, Serial, Bluetooth).
 
 **Mac:** tabs in the title bar, Share menu, Handoff, Look Up / Speech / Emoji in the context menu,
@@ -238,7 +248,7 @@ notifications that open their tab.
 **Extensions:** Chrome Web Store install, toolbar buttons, turn on/off, hide buttons, remove.
 
 **Look & settings:** Operecs design (dark/light/system theme, private window frame, page card),
-welcome page, settings with search, spellcheck with custom dictionary, website languages,
+an onboarding on the first run (a small window over the browser; Help → Welcome to Operecs), settings with search, spellcheck with custom dictionary, website languages,
 memory saver and task manager, error pages for offline / not found / certificate / proxy /
 Wi-Fi sign-in.
 

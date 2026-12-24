@@ -3,7 +3,7 @@
 const api = window.browserAPI;
 // Settings' toolbar button ids -> the elements in #toolcluster
 const TOOLBAR_ELEMENTS = {
-  shield: 'shield', extensions: ['extensions', 'extensions-btn'], reader: 'reader', media: 'media', notifications: 'bell', star: 'star', notes: 'notes-btn',
+  shield: 'shield', extensions: ['extensions', 'extensions-btn'], reader: 'reader', media: 'media', notifications: 'bell', star: 'star', notes: 'notes-btn', apps: 'apps-btn',
   split: 'split-btn', screenshot: 'screenshot-btn', device: 'device-btn', translate: 'translate-btn', readAloud: 'readaloud-btn',
   bookmarks: 'bookmarks-btn', history: 'history-btn', downloads: 'downloads', profile: 'profile', settings: 'settings-btn',
 };
@@ -662,6 +662,7 @@ function render(state) {
   $('markup').hidden = !state.pdf;
   $('notes-btn').hidden = tb.notes === false || state.private || state.app;
   $('notes-btn').classList.toggle('on', !!state.notes);
+  $('apps-btn').hidden = tb.apps === false || state.private || !!state.app;
   // the order chosen in Settings (buttons not in the list keep their place after the others)
   const order = (state.uiPrefs && state.uiPrefs.toolbarOrder) || [];
   for (const [id, el] of Object.entries(TOOLBAR_ELEMENTS)) {
@@ -888,7 +889,7 @@ function setOverlay() {
     document.body.classList.contains('sidebar-hover') ||
     document.body.classList.contains('bmbar-hovered') ||
     document.body.classList.contains('bare-peek') ||
-    ['suggest', 'sitepopup', 'screenpicker', 'devicepicker', 'dialog', 'palette', 'dlpanel', 'bmpopup', 'laterpopup', 'tabpreview'].some((id) => !$(id).hidden);
+    ['suggest', 'sitepopup', 'screenpicker', 'devicepicker', 'dialog', 'palette', 'dlpanel', 'bmpopup', 'laterpopup', 'tabpreview', 'sidesize', 'side-drop'].some((id) => !$(id).hidden);
   if (open !== overlayOpen) {
     overlayOpen = open;
     api.setOverlay(open);
@@ -899,7 +900,7 @@ function setOverlay() {
 // or while the address bar is in use
 
 let bareTimer = null;
-const POPUPS = ['suggest', 'sitepopup', 'dlpanel', 'bmpopup', 'laterpopup', 'palette', 'dialog', 'screenpicker', 'devicepicker'];
+const POPUPS = ['suggest', 'sitepopup', 'dlpanel', 'bmpopup', 'laterpopup', 'palette', 'dialog', 'screenpicker', 'devicepicker', 'sidesize'];
 function setBarePeek(on) {
   clearTimeout(bareTimer);
   if (on && !document.body.classList.contains('bare')) return;
@@ -1383,6 +1384,8 @@ const PAUSE = icon('<path d="M5.75 4v8M10.25 4v8"/>');
 const PIP = icon('<rect x="2" y="3" width="12" height="10" rx="2"/><rect x="8" y="7.5" width="4" height="3.25" rx=".75" fill="currentColor" stroke="none"/>');
 function renderMediaPopup() {
   const pop = $('sitepopup');
+  if (pop.querySelector('input:active')) return; // a volume is being dragged: it's drawn again after
+  const focused = pop.contains(document.activeElement) ? document.activeElement.dataset.volume : '';
   pop.textContent = '';
   pop.append(el('div', 'sec-title', 'Playing'));
   if (!lastMedia.length) pop.append(el('div', 'line', 'Nothing is playing.'));
@@ -1390,7 +1393,7 @@ function renderMediaPopup() {
     const row = el('div', 'media-row');
     const info = el('button', 'media-info');
     info.title = 'Go to this tab';
-    info.append(el('span', 'media-title', m.title), el('span', 'media-site', m.site + (m.current ? ' \u00b7 this tab' : '')));
+    info.append(el('span', 'media-title', m.title), el('span', 'media-site', m.site + (m.current ? ' \u00b7 this tab' : m.app ? ' \u00b7 side panel' : '')));
     info.addEventListener('click', () => {
       api.switchToTab(m.id);
       closeSitePopup();
@@ -1404,8 +1407,38 @@ function renderMediaPopup() {
     btn.title = m.playing ? 'Pause' : 'Play';
     btn.addEventListener('click', () => api.toggleMedia(m.id));
     row.append(info, pip, btn);
-    pop.append(row);
+    pop.append(row, volumeRow(m));
   }
+  if (focused) pop.querySelector(`[data-volume="${focused}"]`)?.focus();
+}
+// How loud this tab is: up to three times its own volume (lib/volume.js). It rests at 100%.
+function volumeRow(m) {
+  const row = el('div', 'media-volume');
+  const slider = el('input');
+  Object.assign(slider, { type: 'range', min: 0, max: 300, step: 5, value: m.volume, ariaLabel: `Volume of ${m.title}` });
+  slider.dataset.volume = m.id;
+  const value = el('button', 'media-level');
+  const show = () => {
+    const v = Number(slider.value);
+    row.style.setProperty('--at', `${v / 3}%`);
+    row.classList.toggle('loud', v > 100);
+    value.textContent = `${v}%`;
+    value.title = v === 100 ? 'The tab\u2019s own volume' : 'Back to 100%';
+    slider.ariaValueText = `${v} percent`;
+  };
+  slider.addEventListener('input', () => {
+    if (Math.abs(slider.value - 100) <= 8) slider.value = 100;
+    show();
+    api.setVolume(m.id, Number(slider.value));
+  });
+  value.addEventListener('click', () => {
+    slider.value = 100;
+    show();
+    api.setVolume(m.id, 100);
+  });
+  show();
+  row.append(slider, value);
+  return row;
 }
 function openMediaPopup() {
   const pop = $('sitepopup');

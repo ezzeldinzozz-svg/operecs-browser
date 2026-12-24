@@ -69,8 +69,14 @@ const memory = require('./lib/memory');
 const hide = require('./lib/hide');
 const tidy = require('./lib/tidy');
 const peek = require('./lib/peek');
+const welcome = require('./lib/welcome');
 const accounts = require('./lib/accounts');
 const recorder = require('./lib/recorder');
+const side = require('./lib/side');
+const sideapps = require('./lib/sideapps');
+const volume = require('./lib/volume');
+const linkrules = require('./lib/linkrules');
+const pagecheck = require('./lib/pagecheck');
 const todo = require('./lib/todo');
 const applepass = require('./lib/applepass');
 const focus = require('./lib/focus');
@@ -110,6 +116,18 @@ Object.defineProperties(M, {
   UI_LANGUAGES: { get: () => UI_LANGUAGES },
   openFromOutside: { get: () => openFromOutside },
   siteName: { get: () => siteName },
+  sidebarWidth: { get: () => sidebarWidth },
+  openHere: { get: () => openHere },
+  popupOptions: { get: () => popupOptions },
+  isBlockedNavigation: { get: () => isBlockedNavigation },
+  handleShortcutBeforeInput: { get: () => handleShortcutBeforeInput },
+  setMediaState: { get: () => setMediaState },
+  oneSoundAtATime: { get: () => oneSoundAtATime },
+  mediaPages: { get: () => mediaPages },
+  fetchFavicon: { get: () => fetchFavicon },
+  switchWorkspace: { get: () => switchWorkspace },
+  finishCloseTab: { get: () => finishCloseTab },
+  chromeHeight: { get: () => chromeHeight },
   popupOpeners: { get: () => popupOpeners },
   tabHistory: { get: () => tabHistory },
   toggleNotes: { get: () => toggleNotes },
@@ -435,6 +453,7 @@ const TOOLBAR_BUTTON_DEFAULTS = {
   star: true,
   later: true,
   notes: true,
+  apps: true,
   split: false,
   screenshot: false,
   device: false,
@@ -456,6 +475,7 @@ const TOOLBAR_BUTTON_LABELS = {
   star: 'Bookmark Star',
   later: 'Save for Later',
   notes: 'Notes',
+  apps: 'Apps in the Side Panel',
   split: 'Split View',
   screenshot: 'Take Screenshot',
   device: 'Device Mode',
@@ -590,6 +610,7 @@ function defaultSettings() {
     toolbarButtons: { ...TOOLBAR_BUTTON_DEFAULTS }, // customizable toolbar buttons
     toolbarOrder: [], // toolbar button ids in the order chosen in Settings (the rest keep their place after them)
     protocolHandlers: {}, // scheme -> { url, host }
+    linkRules: [], // [{ site, space, account }] sites that always open in a space or account (lib/linkrules.js)
     installedApps: [], // [{ id, title, url, origin, scope, icon, background, launcher, bounds }] (lib/webapps.js)
     shortcuts: {}, // actionId -> accelerator override
   };
@@ -1053,9 +1074,10 @@ function sendTabs(w) {
 
 // Tabs (in windows of the same kind) that are playing or have paused media, for the toolbar's
 // media button. Chromium's own media-key / Now Playing support handles the keyboard.
+const mediaPages = () => [...allTabs(), ...sideapps.pages()]; // tabs, and apps in the side panel
 function mediaTabs(w) {
   const current = activeTab(w);
-  return allTabs()
+  return mediaPages()
     .filter((t) => t.w.private === w.private && t.media && !t.wc.isDestroyed())
     .map((t) => ({
       id: t.id,
@@ -1064,6 +1086,8 @@ function mediaTabs(w) {
       favicon: tabIcon(t),
       playing: t.media === 'playing',
       current: t === current,
+      app: !!t.side,
+      volume: volume.of(t),
     }));
 }
 
@@ -1159,7 +1183,7 @@ function offerYoutubeAds(tab, url) {
 // (camera or microphone in use) are never paused, and private windows only pause each other.
 function oneSoundAtATime(tab) {
   if (store.data.settings.oneSound === false || tab.wc.isAudioMuted()) return;
-  for (const other of allTabs()) {
+  for (const other of mediaPages()) {
     if (other === tab || other.pending || other.w.private !== tab.w.private || other.wc.isDestroyed()) continue;
     if (!other.wc.isCurrentlyAudible() || other.wc.isAudioMuted() || captureState(other)) continue;
     if (other.media === 'playing') toggleMedia(other);
@@ -1213,7 +1237,7 @@ function showStatus(w, url) {
   if (!w.statusText) return void w.statusView.setVisible(false);
   const [width] = w.win.getContentSize();
   const scale = screen.getDisplayMatching(w.win.getBounds()).scaleFactor || 1;
-  w.chromeView.webContents.send('status:draw', { text: w.statusText, max: Math.round((width - sidebarWidth(w)) * 0.6), height: STATUS_H, scale });
+  w.chromeView.webContents.send('status:draw', { text: w.statusText, max: Math.round((pageArea(w).width || width) * 0.6), height: STATUS_H, scale });
 }
 // The picture is back from the toolbar's page; by now another link, or none, may be pointed at.
 function statusDrawn(w, { text, png, width, scale }) {
@@ -1226,8 +1250,7 @@ function statusDrawn(w, { text, png, width, scale }) {
 
 function layoutStatus(w) {
   const [, height] = w.win.getContentSize();
-  const left = sidebarWidth(w);
-  w.statusView.setBounds({ x: left + PAGE_INSET, y: height - STATUS_H - PAGE_INSET, width: w.statusWidth || 80, height: STATUS_H });
+  w.statusView.setBounds({ x: pageArea(w).x || PAGE_INSET, y: height - STATUS_H - PAGE_INSET, width: w.statusWidth || 80, height: STATUS_H });
   w.statusView.setVisible(!!w.statusText);
 }
 
@@ -1256,15 +1279,29 @@ function stopCapture(tab) {
   }
 }
 
-// The notes panel on the right side (lib/notes.js, pages/notes.js), with the gap before it
-const NOTES_W = 340;
-function notesWidth(w) {
-  const tab = activeTab(w);
-  if (!w.notesView || (tab && tab.fullscreen)) return 0;
-  return Math.min(NOTES_W, Math.round(w.win.getContentSize()[0] * 0.55)) + PAGE_INSET;
+// The page's part of the window, and the place of the side panel beside it (lib/side.js).
+function pageArea(w) {
+  const [width, height] = w.win.getContentSize();
+  const top = chromeHeight(w);
+  const left = sidebarWidth(w);
+  const inset = top > 0 ? PAGE_INSET : 0;
+  const x0 = left > 0 ? left + inset : inset;
+  const h = Math.max(0, height - top - inset);
+  const panel = top > 0 ? side.width(w) : 0;
+  const taken = panel ? panel + PAGE_INSET : 0;
+  const before = panel && side.onLeft();
+  return {
+    top, inset, height: h,
+    x: x0 + (before ? taken : 0),
+    width: Math.max(0, width - x0 - inset - taken),
+    panel: panel ? { x: before ? x0 : width - inset - panel, y: top, width: panel, height: h } : null,
+  };
 }
+
+// The notes in the side panel (lib/notes.js, pages/notes.js)
 function toggleNotes(w) {
   if (!w || w.private || w.app || w.agent || !liveWindow(w)) return;
+  if (w.side) side.close(w, false);
   if (w.notesView) {
     const { webContents: wc } = w.notesView;
     w.win.contentView.removeChildView(w.notesView);
@@ -1294,14 +1331,8 @@ function toggleNotes(w) {
 
 function pageFrames(w) {
   if (!liveWindow(w)) return [];
-  const [width, height] = w.win.getContentSize();
-  const top = chromeHeight(w);
+  const { top, x: x0, width: availW, height: availH } = pageArea(w);
   if (top <= 0) return [];
-  const left = sidebarWidth(w);
-  const inset = PAGE_INSET;
-  const x0 = left > 0 ? (left + inset) : inset;
-  const availW = Math.max(0, width - x0 - inset - notesWidth(w));
-  const availH = Math.max(0, height - top - inset);
   const splitTab = w.splitId && w.splitId !== w.activeId && !(activeTab(w) && activeTab(w).fullscreen) ? getTab(w, w.splitId) : null;
   const pair = splitTab ? (w.splitOrder && w.splitOrder.includes(w.activeId) && w.splitOrder.includes(w.splitId) ? w.splitOrder : [w.activeId, w.splitId]) : null;
   const halfW = splitTab ? Math.max(0, Math.floor((availW - PAGE_INSET) / 2)) : availW;
@@ -1351,15 +1382,10 @@ function layout(w) {
     w.win.setWindowButtonPosition(trafficLights(!!w.app));
   }
   const [width, height] = w.win.getContentSize();
-  const top = chromeHeight(w);
-  const left = sidebarWidth(w);
+  const { top, inset, x: x0, width: availW, height: availH, panel } = pageArea(w);
   w.chromeView.setVisible(top > 0);
   // The unified shell view covers the whole window behind the page card so the outer frame and page border render seamlessly.
   w.chromeView.setBounds({ x: 0, y: 0, width, height: top > 0 ? height : 0 });
-  const inset = top > 0 ? PAGE_INSET : 0;
-  const x0 = left > 0 ? (left + inset) : inset;
-  const availW = Math.max(0, width - x0 - inset - notesWidth(w));
-  const availH = Math.max(0, height - top - inset);
   const splitTab = w.splitId && w.splitId !== w.activeId && !(activeTab(w) && activeTab(w).fullscreen) ? getTab(w, w.splitId) : null;
   const pair = splitTab ? (w.splitOrder && w.splitOrder.includes(w.activeId) && w.splitOrder.includes(w.splitId) ? w.splitOrder : [w.activeId, w.splitId]) : null;
   const splitGap = PAGE_INSET;
@@ -1407,12 +1433,7 @@ function layout(w) {
     if (w.statusView && w.statusText) w.win.contentView.addChildView(w.statusView);
     if (w.autofillView && w.autofillView.getVisible()) w.win.contentView.addChildView(w.autofillView);
   }
-  if (w.notesView) {
-    const panel = notesWidth(w);
-    w.notesView.setVisible(panel > 0); // (with a toolbar popup open, the toolbar view is simply above it)
-    if (panel) w.notesView.setBounds({ x: width - inset - panel + PAGE_INSET, y: top, width: panel - PAGE_INSET, height: availH });
-    if (panel && !w.overlay && top > 0) w.win.contentView.addChildView(w.notesView);
-  }
+  side.layout(w, panel);
   if (w.statusView) layoutStatus(w);
 }
 
@@ -1420,6 +1441,15 @@ function layout(w) {
 // options.session: { tabs: [history...], active } to restore
 // options.ses: reuse this private session (a private tab moved to its own window)
 // options.empty: start without a tab (one is about to be moved in)
+// The color behind everything in a window. The content view has to paint it too: the toolbar's view is
+// see-through, and where nothing solid lies behind it (the margin around the page) old frames stay on
+// the screen, so the page's outline gets thicker with each redraw and leaves lines where it used to be.
+function paintCanvas(win, isPrivate) {
+  const color = canvasColor(isPrivate);
+  win.setBackgroundColor(color);
+  win.contentView.setBackgroundColor(color);
+}
+
 // Light/dark switch: repaint the window frame around the toolbar and page card.
 let themeWatch = false;
 function watchTheme() {
@@ -1427,7 +1457,7 @@ function watchTheme() {
   themeWatch = true;
   nativeTheme.on('updated', () => {
     for (const w of windows.filter(liveWindow)) {
-      w.win.setBackgroundColor(canvasColor(w.private));
+      paintCanvas(w.win, w.private);
       if (process.platform === 'win32') w.win.setTitleBarOverlay({ ...windowsTitleBar(w.private, !!w.app), color: canvasFor(w) });
       sendTabs(w);
     }
@@ -1486,6 +1516,7 @@ function createWindow({ private: isPrivate = false, agent: isAgent = false, sess
   if (!hidden) lastFocused = w;
   if (TEST_BACKGROUND && !hidden) win.showInactive();
   webapps.brand(w);
+  paintCanvas(win, isPrivate);
   win.contentView.addChildView(chromeView);
   chromeView.setBackgroundColor('#00000000');
 
@@ -1516,6 +1547,7 @@ function createWindow({ private: isPrivate = false, agent: isAgent = false, sess
   // Leaving window fullscreen (green button, F11) also ends a page's video fullscreen.
   win.on('leave-full-screen', () => {
     exitFullscreen(activeTab(w));
+    for (const p of sideapps.pages()) if (p.win === w && p.fullscreen) p.wc.executeJavaScript('document.exitFullscreen().catch(() => {})').catch(() => {});
     w.chromeView.webContents.send('window:fullscreen', false);
   });
   win.on('enter-full-screen', () => w.chromeView.webContents.send('window:fullscreen', true));
@@ -1659,6 +1691,7 @@ async function confirmClosing(parent, message, action) {
 }
 
 function onWindowClose(w) {
+  sideapps.release(w);
   rememberClosedWindow(w); // now, while the window can still be measured
   if (w.private || w.app || quitting || sessionFrozen) return;
   // Closing the last normal window keeps its tabs for next launch (like quitting);
@@ -1677,6 +1710,8 @@ function onWindowClosed(w) {
   if (lastFocused === w) lastFocused = windows[windows.length - 1] || null;
   if (!windows.length) launcher.drop();
   if (w.app && !quitting) notifications.badge();
+  sideapps.release(w); // (a window can go without the "close" above)
+  volume.windowGone(w);
   // Views don't take their pages down with the window; close them explicitly.
   for (const t of w.tabs) {
     dismissPrompts(t);
@@ -1788,18 +1823,20 @@ function addClientHints(details) {
 
 // User agent. By default an honest one: Chrome's, plus Operecs and Electron. Bot checks such as
 // Cloudflare's treat a browser that says plain "Chrome" but lacks Chrome-only features as a fake
-// and loop forever on "Verifying you are human" (futbin.com, 2026-10-10). Google sign-in refuses
-// "Electron", so only its pages get the plain Chrome one (googleSignInUA below).
+// and loop forever on "Verifying you are human" (futbin.com, 2026-10-10). The sites in WANTS_CHROME
+// get the plain Chrome one: Google sign-in refuses "Electron", and WhatsApp Web's server answers any
+// name besides Chrome's with "WhatsApp works with Google Chrome 100+", and Teams sends "Electron"
+// to a page that doesn't exist (2026-12-24).
 const DEFAULT_UA = () => app.userAgentFallback.replace(`${app.getName()}/`, 'Operecs/');
 const CHROME_UA = () =>
   app.userAgentFallback
     .replace(/ Electron\/\S+/, '')
     .replace(` ${app.getName()}/${app.getVersion()}`, '')
     .replace(/Chrome\/(\d+)[\d.]+/, 'Chrome/$1.0.0.0'); // real Chrome only shows its major version
-const GOOGLE_SIGN_IN = /^https:\/\/accounts\.(google|youtube)\.com\//i;
-const userAgentFor = (url) => (GOOGLE_SIGN_IN.test(String(url)) ? CHROME_UA() : DEFAULT_UA());
+const WANTS_CHROME = /^(https|wss):\/\/(accounts\.(google|youtube)|web\.whatsapp|teams\.microsoft)\.com\//i;
+const userAgentFor = (url) => (WANTS_CHROME.test(String(url)) ? CHROME_UA() : DEFAULT_UA());
 
-// navigator.userAgent follows the page: Chrome's on Google sign-in, ours everywhere else.
+// navigator.userAgent follows the page: Chrome's on the sites in WANTS_CHROME, ours everywhere else.
 function syncUserAgent(wc, url) {
   const want = userAgentFor(url);
   if (!wc.isDestroyed() && wc.getUserAgent() !== want) wc.setUserAgent(want);
@@ -1909,8 +1946,7 @@ function configureSession(ses) {
   ses.setCertificateVerifyProc(onVerifyCertificate);
   watchDevices(ses);
   applyProxy(ses);
-  // Present as plain Chrome (sites such as Google sign-in reject the Electron token), with the
-  // user's languages.
+  // Our user agent (see DEFAULT_UA) with the user's languages.
   applyLanguages(ses);
   ses.setPermissionRequestHandler(onPermissionRequest);
   ses.setPermissionCheckHandler(onPermissionCheck);
@@ -1918,7 +1954,7 @@ function configureSession(ses) {
   // Global Privacy Control: asks sites not to sell or share the user's data.
   ses.webRequest.onBeforeSendHeaders({ urls: ['<all_urls>'] }, (details, callback) => {
     if (store.data.settings.gpc) details.requestHeaders['Sec-GPC'] = '1';
-    if (GOOGLE_SIGN_IN.test(details.url)) {
+    if (WANTS_CHROME.test(details.url)) {
       for (const k of Object.keys(details.requestHeaders)) if (k.toLowerCase() === 'user-agent') delete details.requestHeaders[k];
       details.requestHeaders['User-Agent'] = CHROME_UA();
     }
@@ -2015,6 +2051,13 @@ function openPage(tab) {
   };
   wc.on('will-frame-navigate', guard);
   wc.on('will-redirect', guard);
+  // a link the user clicked (capture-preload.js says which) may belong in another space or account
+  wc.on('will-navigate', (e) => {
+    const link = tab.linkClicked;
+    tab.linkClicked = null;
+    if (link && link.url === e.url && Date.now() - link.at < 3000 && !e.defaultPrevented && linkrules.takeOver(tab, e.url)) e.preventDefault();
+  });
+  pagecheck.watch(tab);
 
   wc.on('page-title-updated', () => {
     updateHistoryTitle(tab);
@@ -2044,6 +2087,7 @@ function openPage(tab) {
     sendTabs(tab.w);
     checkReaderable(tab);
     pdf.check(tab);
+    pagecheck.loaded(tab);
     setTimeout(() => captureTabPreview(tab), 350);
   });
   wc.on('did-start-navigation', (details) => {
@@ -2212,6 +2256,10 @@ function createTab(w, url, { background = false, after = null, history = null, l
     if (!background) showWindow(target);
     return tab;
   }
+  // a link rule may send this site to a space or account of its own (restored tabs stay where they were)
+  const rule = history ? {} : linkrules.placeFor(w, url);
+  if (account === undefined) account = rule.account;
+  const space = (history && history.workspace) || rule.space || (after && after.workspace) || w.activeWorkspace || 'Default';
   const tab = {
     id: nextTabId++,
     w,
@@ -2233,8 +2281,8 @@ function createTab(w, url, { background = false, after = null, history = null, l
     // own sign-ins (lib/accounts.js); a link opened from such a tab stays with them
     account: w.private || w.app ? null : (accounts.get(account !== undefined ? account : history ? history.account : after && !internalName(url) ? after.account : null) || {}).id || null,
     pinned: !!(history && history.pinned),
-    groupId: (history && history.groupId) || (after && after.groupId) || null,
-    workspace: (history && history.workspace) || (after && after.workspace) || w.activeWorkspace || 'Default',
+    groupId: (history && history.groupId) || (after && (after.workspace || 'Default') === space && after.groupId) || null,
+    workspace: space,
     openerId: after ? after.id : null,
   };
   const afterIdx = after ? w.tabs.indexOf(after) : -1;
@@ -2252,8 +2300,10 @@ function createTab(w, url, { background = false, after = null, history = null, l
   } else {
     wc.loadURL(url).catch(() => {});
   }
-  if (background) sendTabs(w);
-  else {
+  if (background) {
+    sendTabs(w);
+    if (rule.space && space !== (w.activeWorkspace || 'Default')) linkrules.tell(w, space);
+  } else {
     selectTab(w, tab.id);
     // a new tab: where typing goes is a setting (the box on the page has the focus by itself)
     if (!history && store.data.settings.newtabTyping === 'address' && internalName(url) === 'newtab') focusAddress(w);
@@ -2310,7 +2360,7 @@ function setupPopup(popup, opener) {
     }
     return { action: 'deny' };
   });
-  pwc.on('context-menu', (_e, params) => {
+  if (popup.menu !== false) pwc.on('context-menu', (_e, params) => {
     if (!params.isEditable && !params.selectionText) return;
     Menu.buildFromTemplate([
       { label: 'Cut', enabled: params.editFlags.canCut, click: () => pwc.cut() },
@@ -3043,6 +3093,7 @@ function showTabMenu(w, id) {
         ]
       : []),
     { label: muted ? 'Unmute Tab' : 'Mute Tab', accelerator: acc('mute-tab', 'Alt+CmdOrCtrl+M'), click: () => toggleMute(tab) },
+    volume.menuFor(tab),
     ...(siteOf(tab.wc.getURL())
       ? [
           {
@@ -3062,6 +3113,7 @@ function showTabMenu(w, id) {
     { label: 'Move to New Window', accelerator: acc('move-tab-window', ''), enabled: w.tabs.length > 1, click: () => moveTabToNewWindow(tab) },
     ...sendToDeviceMenu(w, tab),
     ...accounts.menuFor(w, tab),
+    ...linkrules.menuFor(w, tab),
     ...tidy.menuFor(w, tab),
     { type: 'separator' },
     { label: 'Close', accelerator: acc('close-tab', 'CmdOrCtrl+W'), click: () => closeTab(w, tab.id) },
@@ -3173,12 +3225,17 @@ function removeSavedForLater(id) {
   return laterSummary();
 }
 
+// Opens an address the user chose in this tab, unless a link rule has another place for it.
+function openHere(tab, url) {
+  if (!linkrules.takeOver(tab, url)) tab.wc.loadURL(url).catch(() => {});
+}
+
 function openBookmarkUrl(w, url, where) {
   if (!url) return;
   if (where === 'window' || where === 'private') return openInNewWindow(url, where === 'private');
   if (where === 'tab' || where === 'background') return void createTab(w, url, { background: where === 'background' });
   const tab = activeTab(w);
-  if (tab) tab.wc.loadURL(url).catch(() => {});
+  if (tab) openHere(tab, url);
   else createTab(w, url);
 }
 
@@ -3589,7 +3646,9 @@ const popupOpeners = new WeakMap(); // a pop-up window's page -> the tab that op
 
 // A pop-up has no toolbar for the question, so it's asked in a dialog on the pop-up itself.
 async function askInPopup(wc, w, origin, keys, callback) {
-  const { response } = await dialog.showMessageBox(popupHosts.get(wc) || BrowserWindow.fromWebContents(wc), {
+  const app = sideapps.pageOf(wc);
+  if (app) sideapps.show(app); // (so it's clear who is asking)
+  const { response } = await dialog.showMessageBox(app ? app.w.win : popupHosts.get(wc) || BrowserWindow.fromWebContents(wc), {
     type: 'question',
     message: `${new URL(origin).host} wants to ${keys.map((k) => PERM_LABELS[k]).join(' and ')}`,
     buttons: ['Allow', 'Not Now', 'Block'],
@@ -3632,7 +3691,7 @@ function withSystemAccess(callback, keys) {
 }
 
 function onPermissionRequest(wc, permission, callback, details) {
-  if (ALWAYS_ALLOWED.has(permission) || recorder.mayUse(wc, permission)) return callback(true);
+  if (ALWAYS_ALLOWED.has(permission) || recorder.mayUse(wc, permission) || volume.mayUse(wc, permission)) return callback(true);
   if (!PROMPTABLE.has(permission)) return callback(false);
 
   const popup = popupOpeners.get(wc); // calls often open in a pop-up window, which has no tab of its own
@@ -3643,7 +3702,8 @@ function onPermissionRequest(wc, permission, callback, details) {
 
   // Notification prompts only right after the user did something on the page; sites that ask on
   // load are refused quietly this time (nothing remembered), like Chrome's quieter prompts.
-  if (permission === 'notifications' && Date.now() - (tab.lastInput || 0) > 5000 && !decisionFor(tab.w, origin, 'notifications')) {
+  // (an app open in the side panel was put there by the user: it may ask)
+  if (permission === 'notifications' && !(tab.side && tab.win) && Date.now() - (tab.lastInput || 0) > 5000 && !decisionFor(tab.w, origin, 'notifications')) {
     if (permissionDefault('notifications') !== 'block' && tab.quietAsk !== origin) notifications.refusedQuietly(tab, origin);
     return callback(false);
   }
@@ -3749,7 +3809,7 @@ let nextPickId = 1;
 async function onDisplayMediaRequest(request, callback) {
   const wc = request.frame ? webContents.fromFrame(request.frame) : null;
   const tab = tabOfWc(wc);
-  if (!tab && wc && recorder.displayRequest(wc, callback)) return;
+  if (!tab && wc && (volume.displayRequest(wc, callback) || recorder.displayRequest(wc, callback))) return;
   if (!tab || !request.videoRequested) return callback(null);
   let sources;
   try {
@@ -3869,6 +3929,7 @@ function taskList() {
     entry.tab ||= tabPid;
     owners.set(pid, entry);
   };
+  for (const p of sideapps.pages()) add(p.wc.getOSProcessId(), `Side panel: ${p.app.name}`, false);
   for (const t of allTabs()) {
     if (t.wc.isDestroyed()) continue;
     const title = t.pending ? `${t.pending.entries[t.pending.index].title || 'Tab'} (sleeping)` : t.wc.getTitle() || displayUrl(t.wc.getURL()) || 'New Tab';
@@ -5149,6 +5210,8 @@ app.whenReady().then(() => {
   hide.init();
   tidy.init();
   peek.init();
+  sideapps.init();
+  volume.init();
   recorder.init();
   todo.init();
   focus.init();
@@ -5208,8 +5271,7 @@ app.whenReady().then(() => {
     const w = createWindow({ empty: true });
     pages.forEach((url, i) => createTab(w, url, { background: i > 0 }));
   } else if (firstRun) {
-    createWindow({ empty: true });
-    createTab(windows[0], internalURL('welcome'));
+    welcome.open(createWindow()); // a small window over the browser (lib/welcome.js)
   } else {
     const w = createWindow();
     if (crashed && previous.length) {

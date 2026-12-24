@@ -1161,3 +1161,13 @@ if (window === window.top) {
     hideTimer = setTimeout(() => dot && (dot.el.style.opacity = '0'), 2500);
   });
 }
+
+// ---- Link rules (lib/linkrules.js): which link the user clicked. Only a link to another site, only
+// in the page itself, and only a real click: what a page does by itself is never sent elsewhere.
+if (window === window.top && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('click', (e) => {
+    if (!e.isTrusted || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const link = e.composedPath().find((n) => n instanceof HTMLAnchorElement && n.href);
+    if (link && /^https?:/.test(link.protocol) && link.host !== location.host) ipcRenderer.send('link:clicked', link.href);
+  }, true);
+}

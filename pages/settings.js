@@ -31,6 +31,7 @@ const TOOLBAR_ICONS = {
   extensions: '<rect x="2.5" y="2.5" width="4.25" height="4.25" rx="1.1"/><rect x="2.5" y="9.25" width="4.25" height="4.25" rx="1.1"/><rect x="9.25" y="9.25" width="4.25" height="4.25" rx="1.1"/><path d="m11.375 1.9 2.725 2.725-2.725 2.725L8.65 4.625z"/>',
   reader: '<path d="M3 4.25h10M3 8h10M3 11.75h6"/>',
   media: '<path d="M3 6.5v3M6.35 4v8M9.65 5.5v5M13 7v2"/>',
+  apps: '<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M9.5 3v10"/><path d="M11.6 6h.4M11.6 8.25h.4"/>',
   notes: '<rect x="3" y="2.5" width="10" height="11" rx="1.75"/><path d="M5.75 6h4.5M5.75 9h2.75"/>',
   star: '<path d="m8 2.25 1.75 3.6 3.95.55-2.87 2.77.7 3.93L8 11.23 4.47 13.1l.7-3.93L2.3 6.4l3.95-.55z"/>',
   later: '<path d="M8 4.5C6.8 3.6 5 3.25 2.5 3.25v8.5c2.5 0 4.3.35 5.5 1.25 1.2-.9 3-1.25 5.5-1.25v-8.5C11 3.25 9.2 3.6 8 4.5z"/><path d="M8 4.5V13"/>',
@@ -1326,6 +1327,79 @@ document.getElementById('account-add').addEventListener('submit', async (e) => {
 });
 browserAPI.getAccounts().then(renderAccounts);
 
+// ---- link rules: sites that open in a workspace or account (lib/linkrules.js)
+const ruleOptions = (select, value, options) => {
+  select.replaceChildren(...options.map(([v, label]) => new Option(label, v)));
+  select.value = value || '';
+};
+async function renderLinkRules() {
+  const { rules, spaces, accounts, usual } = await browserAPI.linkRules();
+  const spaceOptions = [['', 'Any workspace'], ...spaces.map((s) => [s, s])];
+  const accountOptions = [['', 'Any sign-ins'], [usual, 'Usual sign-ins'], ...accounts.map((a) => [a.id, a.name])];
+  const save = async (next) => {
+    await browserAPI.setSetting('linkRules', next);
+    renderLinkRules();
+  };
+  const picker = (rule, key, options, label) => {
+    const select = document.createElement('select');
+    select.setAttribute('aria-label', `${label} for ${rule.site}`);
+    ruleOptions(select, rule[key], options);
+    select.addEventListener('change', () => {
+      const changed = { ...rule, [key]: select.value || null };
+      save(rules.map((r) => (r === rule ? changed : r)).filter((r) => r.space || r.account));
+    });
+    return select;
+  };
+  document.getElementById('link-rule-list').replaceChildren(
+    ...[...rules].sort((a, b) => a.site.localeCompare(b.site)).map((rule) => {
+      const row = document.createElement('div');
+      row.className = 'row link-rule';
+      const main = document.createElement('div');
+      main.className = 'main';
+      main.textContent = rule.site;
+      const remove = document.createElement('button');
+      remove.textContent = 'Remove';
+      remove.setAttribute('aria-label', `Remove the rule for ${rule.site}`);
+      remove.addEventListener('click', () => save(rules.filter((r) => r !== rule)));
+      row.append(main, picker(rule, 'space', spaceOptions, 'Workspace'));
+      if (accounts.length || rule.account) row.append(picker(rule, 'account', accountOptions, 'Account'));
+      row.append(remove);
+      return row;
+    }),
+  );
+  const space = document.getElementById('link-rule-space');
+  const account = document.getElementById('link-rule-account');
+  ruleOptions(space, space.value, spaceOptions);
+  ruleOptions(account, account.value, accountOptions);
+  account.hidden = !accounts.length;
+}
+document.getElementById('link-rule-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const input = document.getElementById('link-rule-site');
+  const space = document.getElementById('link-rule-space');
+  const account = document.getElementById('link-rule-account');
+  let site = '';
+  try {
+    site = new URL(/^\w+:\/\//.test(input.value.trim()) ? input.value.trim() : `https://${input.value.trim()}`).hostname.replace(/^(\*\.|%2a\.)?(www\.)?/i, '');
+  } catch {
+    // said below
+  }
+  input.setCustomValidity(site.includes('.') || site === 'localhost' ? '' : 'Type a site’s address, like figma.com.');
+  if (!input.reportValidity()) return;
+  space.setCustomValidity(space.value || account.value ? '' : 'Choose where it should open.');
+  if (!space.reportValidity()) return;
+  const { rules } = await browserAPI.linkRules();
+  await browserAPI.setSetting('linkRules', [...rules.filter((r) => r.site !== site), { site, space: space.value || null, account: account.value || null }]);
+  input.value = space.value = account.value = '';
+  await renderLinkRules();
+  input.focus();
+});
+document.getElementById('link-rule-form').addEventListener('input', (e) => {
+  for (const f of e.currentTarget.querySelectorAll('input, select')) f.setCustomValidity('');
+});
+renderLinkRules();
+window.addEventListener('focus', () => !document.activeElement?.closest('#link-rule-list, #link-rule-form') && renderLinkRules()); // (a tab's menu can add one)
+
 document.getElementById('strip-tracking').addEventListener('change', (e) => browserAPI.setSetting('stripTracking', e.target.checked));
 document.getElementById('energy-saver').addEventListener('change', (e) => browserAPI.setSetting('energySaver', e.target.checked));
 document.getElementById('start-at-login').addEventListener('change', (e) => browserAPI.setSetting('startAtLogin', e.target.checked));
@@ -2064,7 +2138,7 @@ async function showSite(site) {
       sel.setAttribute('aria-label', `${p.label} for ${origin}`);
       sel.append(new Option(`Ask (default${p.default === 'block' ? ': block' : ''})`, 'ask'), new Option('Allow', 'allow'), new Option('Block', 'block'));
       sel.value = decisions[p.key] || 'ask';
-      sel.addEventListener('change', () => browserAPI.setSitePermission(origin, p.key, sel.value));
+      sel.addEventListener('change', () => browserAPI.setSitePermissionFor(origin, p.key, sel.value));
       row(p.label.charAt(0).toUpperCase() + p.label.slice(1), sel);
     }
   }
@@ -2093,7 +2167,7 @@ document.getElementById('sd-back').addEventListener('click', () => {
 });
 document.getElementById('sd-clear').addEventListener('click', async (e) => {
   e.target.disabled = true;
-  await browserAPI.clearSiteData(shownSite);
+  await browserAPI.clearDataOfSite(shownSite);
   e.target.textContent = 'Data cleared';
   setTimeout(() => ((e.target.textContent = 'Clear data'), (e.target.disabled = false)), 2000);
   loadSites();

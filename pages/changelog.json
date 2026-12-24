@@ -1,6 +1,18 @@
 {
   "_comment": "Shown on browser://whatsnew after an update. Add user-visible changes to \"next\" as they land; `npm run release` renames \"next\" to the version it releases (and refuses to release without notes).",
-  "next": [],
+  "next": [
+    "A new welcome, in a small window over the browser: the web gets quiet under your finger, then you bring your things over, pick a look while the real browser changes behind it, and try three keys. Close it and it’s gone for good; see it again with Help → Welcome to Operecs",
+    "Apps in the side panel: keep WhatsApp, Spotify, ChatGPT or any site beside your page (⌥⌘A). Pick a size, drag the edge, or move the panel to the other side",
+    "Volume for each tab, from silent up to three times as loud: click the sound button in the toolbar, or right-click the tab",
+    "Link rules: a site always opens in the workspace or account you choose (Settings → Link rules)",
+    "Check This Page (⌥⌘X), for people who make websites: accessibility problems with the spot marked on the page, how its link looks when shared, and its console messages",
+    "Coming from Arc: your favorites and each space's pinned tabs come along as bookmark folders",
+    "Import finds every profile of Chrome, Arc, Brave, Edge and Vivaldi, not only the first",
+    "Fixed: WhatsApp Web opens instead of asking you to install or update Chrome",
+    "Fixed: Microsoft Teams opens instead of an empty page",
+    "Fixed: changing a site's permissions and “Clear cookies and site data” in the panel beside the address did nothing",
+    "Fixed: the thin outline around the page got thicker as you used the browser, and left stray lines after moving the tabs to the side"
+  ],
   "0.29.0": [
     "Vertical tabs shown as icons: calmer and evenly spaced, with groups and sound marked on the icons",
     "Sync starts and joins right away and shows how far it is, instead of looking stuck",

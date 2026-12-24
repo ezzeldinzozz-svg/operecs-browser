@@ -115,7 +115,9 @@ const server = http.createServer((req, res) => {
   }
   await sleep(3500);
   try {
-    // welcome page on a fresh profile; open a normal tab
+    // a fresh profile has the welcome window over the browser: close it, and open a normal tab
+    await main("process.mainModule.require('./lib/welcome')._now()?.win.close()");
+    await sleep(300);
     await ui('browserAPI.newTab()');
     await sleep(800);
 

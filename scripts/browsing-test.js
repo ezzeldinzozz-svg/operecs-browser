@@ -216,6 +216,17 @@ setTimeout(() => {
     check('Off turns them off, not the safety warnings', (await level()) === 'off' && (await main('return M.store.data.settings.dangerWarnings && !M.store.data.settings.adblock')) === true);
     await main("req('./lib/protection').setLevel('standard'); return 1");
 
+    console.log('Sites that only accept Chrome');
+    // what the page sees and what the server is told, from a real visit
+    const nameFor = (url) => main(`let sent = ''; const wr = w.tabs[0].wc.session.webRequest;
+      wr.onSendHeaders({ urls: ['${url}*'] }, (d) => { if (d.resourceType === 'mainFrame') sent ||= d.requestHeaders['User-Agent']; });
+      const t = M.createTab(w, '${url}', { background: true });
+      for (let i = 0; i < 40 && !sent; i++) await new Promise((r) => setTimeout(r, 200));
+      const page = t.wc.getUserAgent(); wr.onSendHeaders(null); M.closeTab(w, t.id);
+      return [page, sent].map((ua) => (/Operecs|Electron/.test(ua) ? 'ours' : /Chrome/.test(ua) ? 'chrome' : 'none')).join()`);
+    for (const url of ['https://web.whatsapp.com/', 'https://teams.microsoft.com/v2/']) check(`${new URL(url).host} is told Chrome`, (await nameFor(url)) === 'chrome,chrome');
+    check('other sites get our own name', (await nameFor('https://example.com/')) === 'ours,ours');
+
     console.log('Floating video');
     const v = await open(at('v', '/video'));
     await until(() => inPage(at('v'), "return document.title === 'Ready'"), 12000);
@@ -296,8 +307,23 @@ setTimeout(() => {
     await sleep(1500);
     const sd = () => inPage('browser://settings', "return document.getElementById('sd-body').innerText.replace(/\\s+/g, ' ')");
     check('a site’s own page lists its permissions and zoom', /Zoom: 144%/.test(await sd()) && (await inPage('browser://settings', "return [...document.querySelectorAll('#sd-body select')].some((x) => x.value === 'allow')")) === true, (await sd()).slice(0, 100));
+    await inPage('browser://settings', "const s = [...document.querySelectorAll('#sd-body select')].find((x) => x.value === 'allow'); s.value = 'block'; s.dispatchEvent(new Event('change')); return 1");
+    check('a permission changed there is saved', (await until(() => main(`return (M.store.data.permissions['https://e.localhost:${PORT}'] || {}).camera === 'block'`), 3000)) === true);
+    await inPage('browser://settings', "document.getElementById('sd-clear').click(); return 1");
+    check('Clear data works there', (await until(() => inPage('browser://settings', "return document.getElementById('sd-clear').textContent === 'Data cleared'"), 5000)) === true);
     await inPage('browser://settings', "window.confirm = () => true; document.getElementById('sd-reset').click(); return 1");
     check('Reset site forgets them', !!(await until(async () => (await main("return JSON.stringify([M.store.data.permissions['https://e.localhost:" + PORT + "'] || null, M.store.data.zoom['e.localhost'] || null])")) === '[null,null]', 10000)));
+
+    // the same two actions in the toolbar's site popup, which has its own calls (preload.js)
+    await open(at('pop'));
+    await inPage(at('pop'), "localStorage.setItem('kept', '1'); return 1");
+    await inPage('browser://ui/', "document.getElementById('site').click(); return 1");
+    await until(() => inPage('browser://ui/', "return !!document.querySelector('#sitepopup .perm select')"), 5000);
+    await inPage('browser://ui/', "const s = document.querySelector('#sitepopup .perm select'); s.value = 'block'; s.dispatchEvent(new Event('change')); return 1");
+    check('the site popup saves a permission', (await until(() => main(`return Object.values(M.store.data.permissions['${at('pop', '')}'] || {}).join() === 'block'`), 3000)) === true);
+    await inPage('browser://ui/', "[...document.querySelectorAll('#sitepopup button')].find((b) => b.textContent === 'Clear cookies and site data').click(); return 1");
+    check('the site popup clears the site’s data', (await until(() => inPage(at('pop'), "return localStorage.getItem('kept') === null"), 5000)) === true);
+    check('…and closes', (await until(() => inPage('browser://ui/', "return document.getElementById('sitepopup').hidden"), 3000)) === true);
 
     console.log('One sound at a time');
     const v1 = await open(at('one', '/video'));
@@ -321,6 +347,7 @@ setTimeout(() => {
     await main("M.resolvePrompt(w, M.activeTab(w).prompts[0].id, 'allow'); return 1");
     check('"Block ads" turns blocking on', (await main('return M.store.data.settings.youtubeAds')) === true);
     await main("M.store.data.settings.youtubeAds = false; const t = M.activeTab(w); t.wc.emit('did-navigate', {}, 'https://www.youtube.com/watch'); const n = t.prompts.length; M.closeTab(w, t.id); return n");
+    await until(() => main("return !M.activeTab(w).wc.isDestroyed() && !/yt\\./.test(M.activeTab(w).wc.getURL())")); // closing takes a moment
     check('…and it’s only asked once', (await main("return M.allTabs().some((t) => t.prompts.some((p) => p.kind === 'youtube-ads'))")) === false);
 
     console.log('Downloads');

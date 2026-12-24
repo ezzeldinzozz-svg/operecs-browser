@@ -21,6 +21,8 @@ Besides the websites you visit, Operecs itself contacts:
 | Sync (only if you set it up) | The sync server you choose (ours runs on our VPS) | Every few minutes and after changes, while sync is on | Your synced data (settings, bookmarks, history, open tabs, addresses, site settings, extension list), **encrypted on your device** with a key from your sync code that never leaves your devices; the server can't read it. It sees an id for your sync chain, record sizes and times, and your IP address |
 | Crash reports (only if you turn them on; off by default) | Sentry (`sentry.io`) | When Operecs itself crashes or hits an error | What went wrong (error, stack trace, Operecs version, operating system, and the computer's chip, memory and screen size). No web addresses, page content, browsing history, device name or home folder |
 | Weather (only if you choose a town for the new tab) | Open-Meteo (`api.open-meteo.com`; the town search asks `geocoding-api.open-meteo.com`) | When a new tab opens, at most every 30 minutes; never in private windows | The area, rounded to about 10 km, and what you type when searching for the town. No cookies, no account |
+| Apps in the side panel (only the ones you add) | The app's own site | While Operecs runs, for apps you keep awake; otherwise while you use them | What the site itself asks for, as in a tab |
+| Check This Page (only when you open it) | Where the page's own share picture is | When you check a page | A request for that picture, without cookies |
 | Site icons | The site you're visiting | When a page has an icon | A request for the icon, without cookies |
 
 These requests include your IP address and a standard browser user agent, like any web request.

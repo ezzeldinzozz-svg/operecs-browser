@@ -1,6 +1,6 @@
 'use strict';
 
-// The "import from another browser" list, shared by browser://import and the Welcome page.
+// The "import from another browser" list on browser://import (the Welcome page has its own).
 // Each browser found on this computer gets a row: what to bring (bookmarks, history, sign-ins)
 // and an Import button. lib/importer.js does the work; nothing leaves this computer.
 
@@ -43,10 +43,11 @@ async function renderImport(box) {
     button.textContent = 'Import';
     const result = document.createElement('p');
     result.className = 'hint import-result';
+    if (s.spaces) checks.append(Object.assign(document.createElement('span'), { className: 'hint', textContent: 'with favorites and spaces' }));
     const note = document.createElement('p');
     note.className = 'hint import-note';
-    if (s.has.cookies && s.kind === 'chromium' && /Mac/.test(navigator.platform)) {
-      note.textContent = `For sign-ins, macOS asks once to let Operecs use “${s.name} Safe Storage”. Choose Allow.`;
+    if (s.has.cookies && s.keychain) {
+      note.textContent = `For sign-ins, macOS asks once to let Operecs use “${s.keychain}”. Choose Allow.`;
     } else if (s.kind === 'safari') {
       note.textContent = 'Safari’s sign-ins can’t be imported. Reading its bookmarks and history needs Full Disk Access.';
     }

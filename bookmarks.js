@@ -149,7 +149,8 @@ function tree() {
 // ---- import / export
 
 // Chrome-family "Bookmarks" JSON (Chrome, Brave, Edge, Vivaldi, Arc).
-function importChromeJson(json, label) {
+// extra: more folders in the same shape, under their own names (Arc's spaces)
+function importChromeJson(json, label, extra = []) {
   const convert = (n) =>
     n.type === 'folder'
       ? { id: newId(), type: 'folder', title: n.name || 'Folder', children: (n.children || []).map(convert).filter(Boolean) }
@@ -157,7 +158,7 @@ function importChromeJson(json, label) {
         ? { id: newId(), type: 'bookmark', title: n.name || n.url, url: n.url, added: Date.now() }
         : null;
   const r = json.roots || {};
-  const children = [];
+  const children = extra.map(convert).filter(Boolean);
   for (const key of ['bookmark_bar', 'other', 'synced']) {
     if (!r[key] || !(r[key].children || []).length) continue;
     const folder = convert(r[key]);
