@@ -5,7 +5,14 @@
   <link href="https://browser.operecs.com/changes.xml" rel="self"/>
   <link href="https://browser.operecs.com/changes"/>
   <id>https://browser.operecs.com/changes</id>
-  <updated>2026-12-22T12:00:00Z</updated>
+  <updated>2026-12-24T12:00:00Z</updated>
+  <entry>
+    <title>Operecs 0.30.0</title>
+    <link href="https://browser.operecs.com/changes#v0.30.0"/>
+    <id>https://browser.operecs.com/changes#v0.30.0</id>
+    <updated>2026-12-24T12:00:00Z</updated>
+    <content type="html">&lt;ul&gt;&lt;li&gt;A new welcome, in a small window over the browser: the web gets quiet under your finger, then you bring your things over, pick a look while the real browser changes behind it, and try three keys. Close it and it’s gone for good; see it again with Help → Welcome to Operecs&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Apps in the side panel&lt;/strong&gt; — Keep WhatsApp, Spotify, ChatGPT or any site beside your page (⌥⌘A). Pick a size, drag the edge, or move the panel to the other side&lt;/li&gt;&lt;li&gt;Volume for each tab, from silent up to three times as loud: click the sound button in the toolbar, or right-click the tab&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Link rules&lt;/strong&gt; — A site always opens in the workspace or account you choose (Settings → Link rules)&lt;/li&gt;&lt;li&gt;Check This Page (⌥⌘X), for people who make websites: accessibility problems with the spot marked on the page, how its link looks when shared, and its console messages&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Coming from Arc&lt;/strong&gt; — Your favorites and each space's pinned tabs come along as bookmark folders&lt;/li&gt;&lt;li&gt;Import finds every profile of Chrome, Arc, Brave, Edge and Vivaldi, not only the first&lt;/li&gt;&lt;li&gt;WhatsApp Web opens instead of asking you to install or update Chrome&lt;/li&gt;&lt;li&gt;Microsoft Teams opens instead of an empty page&lt;/li&gt;&lt;li&gt;Changing a site's permissions and “Clear cookies and site data” in the panel beside the address did nothing&lt;/li&gt;&lt;li&gt;The thin outline around the page got thicker as you used the browser, and left stray lines after moving the tabs to the side&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
   <entry>
     <title>Operecs 0.29.0</title>
     <link href="https://browser.operecs.com/changes#v0.29.0"/>
@@ -208,12 +215,5 @@
     <id>https://browser.operecs.com/changes#v0.17.0</id>
     <updated>2026-10-09T12:00:00Z</updated>
     <content type="html">&lt;ul&gt;&lt;li&gt;Reader mode for articles, with text size, font, width and theme&lt;/li&gt;&lt;li&gt;The shield shows what was blocked on the page&lt;/li&gt;&lt;li&gt;A certificate viewer in the site information popup&lt;/li&gt;&lt;li&gt;Notifications show the site's name and open its tab when clicked&lt;/li&gt;&lt;/ul&gt;</content>
-  </entry>
-  <entry>
-    <title>Operecs 0.16.0</title>
-    <link href="https://browser.operecs.com/changes#v0.16.0"/>
-    <id>https://browser.operecs.com/changes#v0.16.0</id>
-    <updated>2026-10-09T12:00:00Z</updated>
-    <content type="html">&lt;ul&gt;&lt;li&gt;Select several tabs with Cmd-click or Shift-click and act on them together&lt;/li&gt;&lt;li&gt;Sites ask before downloading several files on their own&lt;/li&gt;&lt;li&gt;Settings lists sites with cookies so you can remove their data&lt;/li&gt;&lt;li&gt;Custom search engines with keywords (type &amp;quot;w cats&amp;quot; to search Wikipedia)&lt;/li&gt;&lt;li&gt;Closing a tab with unsaved changes asks first&lt;/li&gt;&lt;li&gt;Share and Handoff on Mac&lt;/li&gt;&lt;/ul&gt;</content>
   </entry>
 </feed>
