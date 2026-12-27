@@ -5,9 +5,9 @@ in the same commit as any change to features, architecture, setup, or plans.
 
 The steps from a change to a release, in order: [`WORKFLOW.md`](WORKFLOW.md).
 
-_Last updated: 2026-12-27 · Current release: v0.30.0 (Apple silicon + Intel Mac, Windows; Linux dropped, stays on v0.23.0)_
+_Last updated: 2026-12-27 · Current release: v0.31.0 (Apple silicon + Intel Mac, Windows; Linux dropped, stays on v0.23.0)_
 
-**v0.31.0 adds:** Step back and the shared motion, and the fixes of a review of the whole code (2026-12-27): fingerprinting protection that really runs, history that is forgotten everywhere and goes on syncing after it's cleared, tabs that land where they're dropped, Reset settings that takes effect.
+**v0.31.0 adds:** Step back and the shared motion, and the fixes of a review of the whole code (2026-12-27): fingerprinting protection that really runs, history that is forgotten everywhere and goes on syncing after it's cleared, tabs that land where they're dropped, Reset settings that takes effect. The sync server's fixes and the website's Changes page need a redeploy on Coolify.
 
 **v0.30.0 added:** the floating welcome window, apps in the side panel, volume for each tab, link rules, Check This Page, Arc's favorites and pinned tabs and every Chromium profile on import, WhatsApp Web and Teams opening, and a page outline that no longer piles up.
 
@@ -247,7 +247,7 @@ tested in CI and released since v0.24.2; Linux isn't built at all). The working 
 it: must have / should have / nice to have / blocked / parked); the old all-platform checklist is
 `research/features-archive.md`. Work top to bottom through "must have for 1.0".
 
-No built-in AI: the owner dropped it 2026-12-21. The UI overhaul, the features the owner picked and Tasks are done and released in v0.28.0. Since 2026-12-27 the UI goes one step further, in the order in `FEATURES.md`: Step back and the shared motion are done (not released yet); next is one search box for the address bar, ⌘K, the new tab and the launcher, then the new tab page, then the browser's own pages.
+No built-in AI: the owner dropped it 2026-12-21. The UI overhaul, the features the owner picked and Tasks are done and released in v0.28.0. Since 2026-12-27 the UI goes one step further, in the order in `FEATURES.md`: Step back and the shared motion are done and released in v0.31.0; next is one search box for the address bar, ⌘K, the new tab and the launcher, then the new tab page, then the browser's own pages.
 
 After 1.0: the "Later" section of `FEATURES.md` (Claude Code/Codex in the browser, Notes, Work canvas, built-in tools, browsing ideas, sync, website), from the browser study in `research/browser-study-2026-10.md`.
 
