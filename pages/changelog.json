@@ -1,6 +1,17 @@
 {
   "_comment": "Shown on browser://whatsnew after an update. Add user-visible changes to \"next\" as they land; `npm run release` renames \"next\" to the version it releases (and refuses to release without notes).",
-  "next": [],
+  "next": [
+    "Step back (⇧⌘\\, or pinch the page smaller): the page shrinks into a room with every tab as a picture, the ones you used last in front. Click one to go in, type to find a tab, a site or a command, flick a page up to close it",
+    "Quiet, in Step back: put away every tab you haven’t looked at for three days with one click, and bring them all back with another",
+    "Panels grow out of the button you clicked and go back into it; the highlight slides from tab to tab, and a closed tab leaves smoothly",
+    "Long rows of tabs stay calmer and lighter while pages load",
+    "Fingerprinting protection now really works: its switch was on, but did nothing",
+    "Clearing history also removes the icons and pictures of those pages, and the closed tabs and windows you could reopen",
+    "“Remove all site data” includes your separate accounts, and sites such as abc.de are listed once, not once per subdomain",
+    "Dragging a tab puts it where you drop it when you use workspaces, and a split view or group is tidied up when its tab moves to another window",
+    "Reset settings takes effect at once, and keeps your installed apps and where your notes are",
+    "History goes on syncing after you clear it: new pages could silently stop reaching your other devices"
+  ],
   "0.30.0": [
     "A new welcome, in a small window over the browser: the web gets quiet under your finger, then you bring your things over, pick a look while the real browser changes behind it, and try three keys. Close it and it’s gone for good; see it again with Help → Welcome to Operecs",
     "Apps in the side panel: keep WhatsApp, Spotify, ChatGPT or any site beside your page (⌥⌘A). Pick a size, drag the edge, or move the panel to the other side",

@@ -57,7 +57,7 @@ function init(options) {
   // Cosmetic filtering: the engine's preload asks which CSS to inject. Its scriptlets are not run
   // from here: the library runs them after this round trip, once the page's own scripts are already
   // running, which is too late. YouTube then notices the blocker and holds videos back for about
-  // 10 seconds (measured 2026-12-16). capture-preload.js runs them first instead (adblock:scripts).
+  // 10 seconds (measured 2026-12-16). capture-preload.js runs them first instead (scriptsAtStart).
   ipcMain.handle('@ghostery/adblocker/inject-cosmetic-filters', (event, url, msg) => {
     if (!engine || !hooks.shouldBlock(event.sender.id)) return undefined;
     const { hostname = '', domain = '' } = parse(url);
@@ -79,14 +79,6 @@ function init(options) {
     if (active !== false && styles.length > 0) event.sender.insertCSS(styles, { cssOrigin: 'user' });
     return undefined;
   });
-  // capture-preload.js, at the very start of every frame: the scriptlets for that frame's page.
-  // Not on YouTube unless the user asks (settings.youtubeAds): YouTube notices the scripts that
-  // remove its video ads and holds videos back 5–20 seconds (measured 2026-12-16).
-  ipcMain.on('adblock:scripts', (event) => {
-    const url = event.senderFrame ? event.senderFrame.url : '';
-    const youtube = /^https:\/\/([a-z0-9-]+\.)*youtube(-nocookie)?\.com\//i.test(url);
-    event.returnValue = engine && /^https?:/.test(url) && hooks.shouldBlock(event.sender.id) && !(youtube && !hooks.youtubeAds()) ? scriptsFor(url) : [];
-  });
   ipcMain.handle('@ghostery/adblocker/is-mutation-observer-enabled', (event) =>
     engine && hooks.shouldBlock(event.sender.id) ? engine.config.enableMutationObserver : false,
   );
@@ -94,7 +86,12 @@ function init(options) {
   return load();
 }
 
-function scriptsFor(url) {
+// The scriptlets for a page that is about to start (frameStart in lib/ipc.js).
+// Not on YouTube unless the user asks (settings.youtubeAds): YouTube notices the scripts that
+// remove its video ads and holds videos back 5–20 seconds (measured 2026-12-16).
+function scriptsAtStart(wcId, url) {
+  if (!engine || !/^https?:/.test(url) || !hooks.shouldBlock(wcId)) return [];
+  if (/^https:\/\/([a-z0-9-]+\.)*youtube(-nocookie)?\.com\//i.test(url) && !hooks.youtubeAds()) return [];
   const { hostname = '', domain = '' } = parse(url);
   const { active, scripts } = engine.getCosmeticsFilters({
     domain: domain || '',
@@ -138,4 +135,4 @@ function attach(ses) {
   });
 }
 
-module.exports = { init, attach, isReady: () => !!engine };
+module.exports = { init, attach, isReady: () => !!engine, scriptsAtStart };

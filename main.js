@@ -68,6 +68,8 @@ const notifications = require('./lib/notifications');
 const memory = require('./lib/memory');
 const hide = require('./lib/hide');
 const tidy = require('./lib/tidy');
+const stepback = require('./lib/stepback');
+const pictures = require('./lib/pictures');
 const peek = require('./lib/peek');
 const welcome = require('./lib/welcome');
 const accounts = require('./lib/accounts');
@@ -93,10 +95,11 @@ const bookmarks = require('./bookmarks');
 const qr = require('./qr');
 const { ElectronChromeExtensions } = require('electron-chrome-extensions');
 const { installChromeWebStore } = require('electron-chrome-web-store');
+const settings = require('./lib/settings');
+const { Store } = require('./lib/store');
 const M = require('./lib/context');
 // <lib-context> names the modules in lib/ use from here, through M (generated)
 Object.defineProperties(M, {
-  ACCENT_COLORS: { get: () => ACCENT_COLORS },
   DISPLAY_NAME: { get: () => DISPLAY_NAME },
   DNS_PROVIDERS: { get: () => DNS_PROVIDERS },
   DOWNLOADS_LIMIT: { get: () => DOWNLOADS_LIMIT },
@@ -111,8 +114,6 @@ Object.defineProperties(M, {
   SEARCH_ENGINES: { get: () => SEARCH_ENGINES },
   SENTRY_DSN: { get: () => SENTRY_DSN },
   SHORTCUT_GROUPS: { get: () => SHORTCUT_GROUPS },
-  TOOLBAR_BUTTON_DEFAULTS: { get: () => TOOLBAR_BUTTON_DEFAULTS },
-  TOOLBAR_BUTTON_LABELS: { get: () => TOOLBAR_BUTTON_LABELS },
   UI_LANGUAGES: { get: () => UI_LANGUAGES },
   openFromOutside: { get: () => openFromOutside },
   siteName: { get: () => siteName },
@@ -125,15 +126,12 @@ Object.defineProperties(M, {
   oneSoundAtATime: { get: () => oneSoundAtATime },
   mediaPages: { get: () => mediaPages },
   fetchFavicon: { get: () => fetchFavicon },
-  switchWorkspace: { get: () => switchWorkspace },
   finishCloseTab: { get: () => finishCloseTab },
-  chromeHeight: { get: () => chromeHeight },
   popupOpeners: { get: () => popupOpeners },
   tabHistory: { get: () => tabHistory },
   toggleNotes: { get: () => toggleNotes },
   toggleBare: { get: () => toggleBare },
   statusDrawn: { get: () => statusDrawn },
-  extensionList: { get: () => extensionList },
   dialog: { get: () => dialog },
   isWeb: { get: () => isWeb },
   microphoneAllowed: { get: () => microphoneAllowed },
@@ -146,12 +144,12 @@ Object.defineProperties(M, {
   showBareButtons: { get: () => showBareButtons },
   cleanUrl: { get: () => cleanUrl },
   addToNote: { get: () => addToNote },
-  siteKey: { get: () => siteKey },
   openPage: { get: () => openPage },
   captureState: { get: () => captureState },
   unsavedTabs: { get: () => unsavedTabs },
   stepWorkspace: { get: () => stepWorkspace },
   workspaceMenuItems: { get: () => workspaceMenuItems },
+  normalizeOrder: { get: () => normalizeOrder },
   tabIcon: { get: () => tabIcon },
   showBrowser: { get: () => showBrowser },
   showWindow: { get: () => showWindow },
@@ -162,16 +160,11 @@ Object.defineProperties(M, {
   allTabs: { get: () => allTabs },
   announceAutofill: { get: () => announceAutofill },
   answerDialog: { get: () => answerDialog },
-  applyDns: { get: () => applyDns },
-  applyProxy: { get: () => applyProxy },
-  applySettingEffects: { get: () => applySettingEffects },
   blockingOnFor: { get: () => blockingOnFor },
   bookmarkAllTabs: { get: () => bookmarkAllTabs },
-  bookmarkEditInfo: { get: () => bookmarkEditInfo },
   bookmarkMenuItems: { get: () => bookmarkMenuItems },
   buildMenu: { get: () => buildMenu },
   canGo: { get: () => canGo },
-  captureTabPreview: { get: () => captureTabPreview },
   checkForUpdatesManually: { get: () => checkForUpdatesManually },
   chooseNewtabImage: { get: () => chooseNewtabImage },
   cleanAddress: { get: () => cleanAddress },
@@ -189,7 +182,6 @@ Object.defineProperties(M, {
   cycleTab: { get: () => cycleTab },
   dangerExceptions: { get: () => dangerExceptions },
   decisionFor: { get: () => decisionFor },
-  defaultSettings: { get: () => defaultSettings },
   downloadDir: { get: () => downloadDir },
   dropPartialDownload: { get: () => dropPartialDownload },
   duplicateTab: { get: () => duplicateTab },
@@ -267,7 +259,6 @@ Object.defineProperties(M, {
   selectTab: { get: () => selectTab },
   sendAll: { get: () => sendAll },
   sendTabs: { get: () => sendTabs },
-  setBookmarksBar: { get: () => setBookmarksBar },
   setExtensionEnabled: { get: () => setExtensionEnabled },
   setPinned: { get: () => setPinned },
   sharePage: { get: () => sharePage },
@@ -279,7 +270,6 @@ Object.defineProperties(M, {
   showStatus: { get: () => showStatus },
   showTabMenu: { get: () => showTabMenu },
   showTabSearch: { get: () => showTabSearch },
-  showWorkspaceMenu: { get: () => showWorkspaceMenu },
   siteDataList: { get: () => siteDataList },
   siteInfo: { get: () => siteInfo },
   starPage: { get: () => starPage },
@@ -304,7 +294,6 @@ Object.defineProperties(M, {
   toggleSplitView: { get: () => toggleSplitView },
   toggleTabGroup: { get: () => toggleTabGroup },
   toggleTranslatePage: { get: () => toggleTranslatePage },
-  toolbarButtonsState: { get: () => toolbarButtonsState },
   topSites: { get: () => topSites },
   translateTexts: { get: () => translateTexts },
   trimLabel: { get: () => trimLabel },
@@ -318,6 +307,9 @@ Object.defineProperties(M, {
   windows: { get: () => windows },
   writeProfiles: { get: () => writeProfiles },
   zoom: { get: () => zoom },
+  blockYoutubeAds: { get: () => blockYoutubeAds },
+  forgetHistory: { get: () => forgetHistory },
+  removeAllSiteData: { get: () => removeAllSiteData },
 });
 // </lib-context>
 
@@ -441,245 +433,9 @@ const PERMISSION_DEFAULT_KEYS = ['camera', 'microphone', 'geolocation', 'notific
 const PROMPTABLE = new Set(['media', ...Object.keys(PERM_LABELS)]);
 
 const isMac = process.platform === 'darwin';
-const ACCENT_COLORS = ['violet', 'blue', 'emerald', 'amber', 'rose', 'cyan'];
 const GROUP_COLORS = { violet: '#9b6cff', blue: '#4f8cff', emerald: '#2fb67c', amber: '#f2994a', rose: '#eb5757', cyan: '#12a4b8' };
-const TOOLBAR_BUTTON_DEFAULTS = {
-  home: false,
-  shield: true,
-  extensions: true,
-  reader: false,
-  media: true,
-  notifications: true,
-  star: true,
-  later: true,
-  notes: true,
-  apps: true,
-  split: false,
-  screenshot: false,
-  device: false,
-  translate: false,
-  readAloud: false,
-  bookmarks: false,
-  history: false,
-  downloads: true,
-  profile: true,
-  settings: true,
-};
-const TOOLBAR_BUTTON_LABELS = {
-  home: 'Home Button',
-  shield: 'Ad & Tracker Shield',
-  extensions: 'Extensions',
-  reader: 'Reader Mode',
-  media: 'Media Controls',
-  notifications: 'Notifications',
-  star: 'Bookmark Star',
-  later: 'Save for Later',
-  notes: 'Notes',
-  apps: 'Apps in the Side Panel',
-  split: 'Split View',
-  screenshot: 'Take Screenshot',
-  device: 'Device Mode',
-  translate: 'Translate Page',
-  readAloud: 'Read Aloud',
-  bookmarks: 'Bookmarks',
-  history: 'History',
-  downloads: 'Downloads',
-  profile: 'Profile Switcher',
-  settings: 'Settings',
-};
 
 // ---------------------------------------------------------------- storage
-
-// What changing a setting does besides storing it (also used for settings synced from another device).
-function applySettingEffects(key, value) {
-  if (key === 'dns' || key === 'dnsCustom') applyDns();
-  if (key === 'theme') nativeTheme.themeSource = value;
-  if (key === 'historyKeepDays') pruneOldHistory();
-  if (key === 'accentColor') allTabs().forEach((t) => !t.pending && internalName(t.wc.getURL()) && t.wc.send('accent', value));
-  if (key === 'agentAccess') agent.setEnabled(!!value);
-  if (key === 'remoteControl') remote.apply();
-  if (key === 'runInBackground' || key === 'startAtLogin') webapps.applyBackground();
-  if (key === 'remotePower' && !value) remote.cancelPower();
-  if (key === 'remotePointer' && !value) pointer.stop();
-  if (['toolbarOrder', 'tintBar', 'compactMode', 'compactToolbar', 'verticalTabs', 'verticalTabsCollapsed', 'verticalTabsExpandOnHover', 'verticalNewTabUnderTabs', 'showBookmarksBar', 'bookmarksBarHover'].includes(key)) {
-    windows.forEach((w) => {
-      layout(w);
-      sendTabs(w);
-    });
-    buildMenu();
-  }
-  if (key === 'shortcuts' || key === 'launcher') buildMenu();
-  if (key === 'hideLocalAddress' || key.startsWith('proxy')) allTabs().forEach((t) => protection.applyWebRtc(t.wc));
-  if (key === 'hiddenElements') allTabs().forEach((t) => !t.pending && !t.wc.isDestroyed() && hide.refreshTab(t));
-  if (key.startsWith('proxy')) {
-    accounts.sessionsOf(null).forEach(applyProxy);
-    windows.filter((w) => w.private).forEach((w) => applyProxy(w.ses));
-  }
-  if (key === 'languages' || key === 'spellcheck') {
-    accounts.sessionsOf(null).forEach(applyLanguages);
-    windows.filter((w) => w.private).forEach((w) => applyLanguages(w.ses));
-  }
-  sendAll();
-}
-
-// Settings a new profile starts with (and what Reset settings restores).
-function defaultSettings() {
-  return {
-    restoreSession: true,
-    blockThirdPartyCookies: true,
-    crashReports: false, // opt-in: send crash reports to Sentry (read at startup)
-    agentAccess: false, // AI agents (Claude Code, Codex…) may control an Agent window over MCP (agent.js)
-    remoteControl: false, // phones added in Settings → Phone remote may control media and tabs (lib/remote.js)
-    runInBackground: false, // Windows: stay (in the tray) when the last window closes
-    startAtLogin: false, // start with the computer, hidden
-    remotePointer: false, // …and move the pointer and type in any app (lib/pointer.js)
-    remotePower: false, // …and turn this computer off (lib/power.js)
-    agentReadTabs: false, // …and read (not change) the user's own open tabs
-    startup: null, // 'continue' | 'newtab' | 'pages' (null: derived from restoreSession)
-    startupPages: [],
-    showHomeButton: false,
-    homePage: '', // '' = the New Tab page
-    permissionDefaults: {}, // type -> 'block' (absent = ask)
-    adblock: true,
-    searchEngine: 'duckduckgo',
-    showBookmarksBar: true,
-    confirmClose: true, // "Close 5 tabs?" / "Quit with 8 tabs open?"
-    gpc: true, // Global Privacy Control: Sec-GPC header + navigator.globalPrivacyControl
-    autoplay: 'block-audible', // 'block-audible' (until the user interacts) | 'allow'
-    httpsOnly: true, // try https:// for http:// sites; warn before using http
-    dangerWarnings: true, // warn before opening known phishing and malware sites (badware.js)
-    forceDarkPages: false, // Chromium's automatic dark mode for light websites (after a restart)
-    memorySaver: true, // put background tabs to sleep
-    memorySaverMinutes: 15,
-    languages: [], // preferred website languages (Accept-Language); empty = the system's
-    spellcheck: true,
-    defaultZoom: 100, // percent, for sites without their own zoom
-    hiddenTiles: [], // sites removed from the new tab page's most-visited tiles
-    dns: 'automatic', // 'automatic' | 'off' | 'cloudflare' | 'quad9' | 'custom'
-    dnsCustom: '',
-    askDownloadLocation: false,
-    notesFolder: null, // null = "Operecs Notes" in the home folder (lib/notes.js)
-    downloadDir: null, // null = the OS Downloads folder
-    searchSuggestions: false, // send what's typed in the address bar to the search engine (opt-in)
-    customEngines: [], // [{ name, keyword, url with %s }]
-    disabledExtensions: [], // [{ id, name, version, description, path }] installed but turned off
-    hiddenActions: [], // extension ids whose toolbar button is hidden
-    proxyMode: 'system', // 'system' | 'direct' | 'manual' | 'pac'
-    proxyServer: '', // e.g. "proxy.example.com:8080" or "socks5://127.0.0.1:1080"
-    proxyBypass: '', // e.g. "<local>;*.example.com"
-    proxyPac: '', // PAC script address
-    uiLanguage: 'auto', // 'auto' (the system's) | 'en' | 'ar'
-    historyKeepDays: 0, // 0 = forever; else visits older than this are deleted
-    clearOnQuit: { history: false, cookies: false, cache: false, downloads: false },
-    newtab: { background: 'none', color: '#2a1f4d', showTiles: true, showBookmarks: true, showToday: true }, // background: none | color | image
-    weatherPlace: null, // { name, lat, lon } for the weather on the new tab; nothing is asked without it
-    pinnedTiles: [], // [{ url, title }] shown first on the new tab page
-    mutedSites: [], // sites muted in every tab ("Mute Site")
-    putAwayDays: 0, // tabs not looked at for this many days go to Tab → Put Away (0: never by itself)
-    awakeSites: [], // sites whose tabs never sleep ("Keep This Site Awake")
-    energySaver: true, // on battery: idle tabs sleep sooner
-    privacyStats: true, // show ads and trackers blocked on the new tab page
-    trimReferrer: false, // Strict protection: other sites see which site you came from, not which page
-    hideLocalAddress: false, // Strict protection: WebRTC can't show sites this computer's addresses
-    hiddenElements: {}, // site -> [{ s: selector, p: path }] hidden by the user (lib/hide.js)
-    tabPreview: true, // pointing at a tab shows a picture of it
-    tabPreviewMemory: true, // …and how much memory it uses
-    youtubeAds: false, // also remove YouTube's in-video ads (YouTube then holds videos back)
-    recordVoice: false, // recordings of a tab include the microphone
-    newtabTyping: 'page', // where typing goes in a new tab: 'page' (the box in the middle) or 'address'
-    launcher: true, // ⌘⇧Space in any app opens the launcher
-    focusSites: [], // kept away while Focus runs
-    siteTime: false, // count the time spent on each site (lib/focus.js, on this computer)
-    applePasswords: null, // offer Apple Passwords in sign-in fields (null: unless a password extension is there; lib/applepass.js)
-    drawOnShots: true, // a screenshot opens to draw on before it's copied or saved
-    oneSound: true, // a tab that starts playing sound pauses the others
-    floatVideo: true, // leaving a tab with a playing video floats it above other windows
-    stripTracking: true, // remove utm_ / fbclid / gclid… from addresses you open
-    theme: 'system', // 'system' | 'light' | 'dark' (browser UI, internal pages, and sites that follow it)
-    rejectCookies: true, // auto-reject common cookie consent banners
-    fingerprintingProtection: true, // canvas/WebGL/audio noise + hardwareConcurrency clamping
-    accentColor: 'violet', // 'violet' | 'blue' | 'emerald' | 'amber' | 'rose' | 'cyan'
-    compactMode: false, // compact toolbar & tab strip
-    tintBar: true, // the window's frame takes a little of the page's own colour
-    compactToolbar: false, // compact toolbar only (slim buttons and address bar)
-    bookmarksBarHover: false, // show bookmarks bar only on hover
-    verticalTabs: false, // show tabs in a left sidebar
-    verticalTabsCollapsed: false, // collapse vertical sidebar to icons only
-    verticalTabsExpandOnHover: true, // expand collapsed vertical sidebar on hover (Brave style)
-    verticalNewTabUnderTabs: true, // place the + New Tab button directly under the latest tab
-    toolbarButtons: { ...TOOLBAR_BUTTON_DEFAULTS }, // customizable toolbar buttons
-    toolbarOrder: [], // toolbar button ids in the order chosen in Settings (the rest keep their place after them)
-    protocolHandlers: {}, // scheme -> { url, host }
-    linkRules: [], // [{ site, space, account }] sites that always open in a space or account (lib/linkrules.js)
-    installedApps: [], // [{ id, title, url, origin, scope, icon, background, launcher, bounds }] (lib/webapps.js)
-    shortcuts: {}, // actionId -> accelerator override
-  };
-}
-
-function toolbarButtonsState() {
-  const saved = store && store.data.settings && store.data.settings.toolbarButtons;
-  const out = { ...TOOLBAR_BUTTON_DEFAULTS, ...(saved && typeof saved === 'object' ? saved : {}) };
-  if (store && store.data.settings && (!saved || !Object.hasOwn(saved, 'home'))) {
-    out.home = !!store.data.settings.showHomeButton;
-  }
-  return out;
-}
-
-class Store {
-  constructor(file) {
-    this.file = file;
-    this.isNew = !fs.existsSync(file); // first launch of this profile
-    this.data = {
-      history: [],
-      permissions: {},
-      downloads: [],
-      session: null,
-      settings: {},
-      adblockAllowlist: [],
-      addresses: [], // [{ id, name, organization, street, street2, city, region, postal, country, email, phone }]
-      zoom: {}, // site -> zoom level (0 = 100%)
-    };
-    this.timer = null;
-    // The previous good version is kept as .bak. If the main file is damaged, it's set aside
-    // (never overwritten) and the backup is used instead of silently starting empty.
-    this.recoveredFrom = null;
-    for (const candidate of [file, `${file}.bak`]) {
-      if (!fs.existsSync(candidate)) continue;
-      try {
-        Object.assign(this.data, JSON.parse(fs.readFileSync(candidate, 'utf8')));
-        if (candidate !== file) this.recoveredFrom = candidate;
-        break;
-      } catch (err) {
-        if (candidate === file) {
-          const aside = `${file}.damaged-${Date.now()}`;
-          fs.renameSync(file, aside);
-          console.error(`Profile data was unreadable (${err.message}); kept it as ${aside}`);
-          this.isNew = false;
-        }
-      }
-    }
-    // 30 minutes was the default until v0.26, saved in every profile
-    if (this.data.settings.memorySaverMinutes === 30 && !this.data.sleepsSooner) this.data.settings.memorySaverMinutes = 15;
-    this.data.sleepsSooner = true;
-    this.data.settings = { ...defaultSettings(), ...this.data.settings };
-  }
-  save() {
-    clearTimeout(this.timer);
-    this.timer = setTimeout(() => this.flush(), 500);
-  }
-  flush() {
-    clearTimeout(this.timer);
-    // Private-window downloads live in memory only.
-    const data = { ...this.data, downloads: this.data.downloads.filter((d) => !d.private) };
-    try {
-      fs.writeFileSync(this.file + '.tmp', JSON.stringify(data));
-      if (fs.existsSync(this.file)) fs.copyFileSync(this.file, `${this.file}.bak`);
-      fs.renameSync(this.file + '.tmp', this.file);
-    } catch (err) {
-      console.error('Failed to save store:', err);
-    }
-  }
-}
 
 let store;
 
@@ -696,7 +452,8 @@ let quitting = false;
 let sessionFrozen = false; // set once the last normal window closed, so the snapshot survives
 
 // Addresses: internal page URLs, how hosts are shown (international domain names), search engines and what typed text means: lib/urls.js
-const { displayUrl, internalName, internalURL, isInternalScheme, isWeb, resolveInput, resolveProtocolUrl, searchEngine, searchUrl, siteOf } = require('./lib/urls');
+const { displayUrl, internalName, internalURL, isInternalScheme, isWeb, resolveInput, resolveProtocolUrl, searchEngine, searchUrl, siteKey, siteOf } = require('./lib/urls');
+const { awake, pageOf } = require('./lib/tabs');
 
 // ---------------------------------------------------------------- reader mode
 
@@ -768,53 +525,6 @@ function readerPrefs() {
   };
 }
 
-// ---------------------------------------------------------------- cookies and site data
-
-// Groups hosts by site: "mail.google.com" -> "google.com", "news.bbc.co.uk" -> "bbc.co.uk".
-// (A short heuristic, not the full public suffix list.)
-function siteKey(host) {
-  const labels = String(host).replace(/^\./, '').replace(/\.$/, '').toLowerCase().split('.');
-  if (labels.length <= 2 || /^[\d.]+$/.test(host)) return labels.join('.');
-  const [sld, tld] = labels.slice(-2);
-  const take = tld.length === 2 && (sld.length <= 3 || ['gov', 'com', 'net', 'org', 'edu', 'ac', 'co'].includes(sld)) ? 3 : 2;
-  return labels.slice(-take).join('.');
-}
-
-// Sites with cookies, which is what Chromium lets us list (other storage can't be enumerated).
-async function siteDataList(w) {
-  const sites = new Map();
-  const cookies = (await Promise.all(accounts.sessionsOf(w).map((ses) => ses.cookies.get({})))).flat();
-  for (const c of cookies) {
-    const host = c.domain.replace(/^\./, '');
-    const key = siteKey(host);
-    const entry = sites.get(key) || { site: key, cookies: 0, hosts: new Set() };
-    entry.cookies++;
-    entry.hosts.add(host);
-    sites.set(key, entry);
-  }
-  return [...sites.values()]
-    .map((e) => ({ site: e.site, cookies: e.cookies, hosts: [...e.hosts].sort() }))
-    .sort((a, b) => a.site.localeCompare(b.site));
-}
-
-async function removeSiteData(w, site) {
-  if (!site) return;
-  for (const ses of accounts.sessionsOf(w)) await removeSiteDataFrom(ses, site);
-}
-
-async function removeSiteDataFrom(ses, site) {
-  const hosts = new Set([site, `www.${site}`]);
-  for (const c of await ses.cookies.get({})) {
-    const host = c.domain.replace(/^\./, '');
-    if (siteKey(host) !== site) continue;
-    hosts.add(host);
-    await ses.cookies.remove(`${c.secure ? 'https' : 'http'}://${host}${c.path || '/'}`, c.name).catch(() => {});
-  }
-  for (const host of hosts) {
-    for (const scheme of ['https', 'http']) await ses.clearStorageData({ origin: `${scheme}://${host}` }).catch(() => {});
-  }
-}
-
 // ---------------------------------------------------------------- interface language
 
 // settings.uiLanguage: 'auto' (follow the system) or a language with a locales/<lang>.json.
@@ -863,8 +573,6 @@ function setupUiLanguage() {
     }
   }
 }
-
-const t = (text) => i18n.translate(uiDict, text);
 
 
 // ---------------------------------------------------------------- windows & tabs
@@ -1001,7 +709,7 @@ function sendTabs(w) {
     downloads: downloadSummary(w),
     update: updater.getState(),
     restoreOffer: !!w.restoreOffer,
-    showHome: !!toolbarButtonsState().home,
+    showHome: !!settings.toolbarButtons().home,
     downloadWarning: (() => {
       const rec = store.data.downloads.find((d) => d.id === w.downloadWarnings[0]);
       return rec ? { id: rec.id, filename: rec.filename } : null;
@@ -1031,16 +739,15 @@ function sendTabs(w) {
       verticalTabsCollapsed: !!store.data.settings.verticalTabsCollapsed,
       verticalTabsExpandOnHover: store.data.settings.verticalTabsExpandOnHover !== false,
       verticalNewTabUnderTabs: store.data.settings.verticalNewTabUnderTabs !== false,
-      toolbarButtons: toolbarButtonsState(),
+      toolbarButtons: settings.toolbarButtons(),
       toolbarOrder: store.data.settings.toolbarOrder || [],
     },
     pageFrames: pageFrames(w),
     tabs: shownTabs.filter((t) => !t.wc.isDestroyed()).map((t) => {
-      const pendingEntry = t.pending && t.pending.entries[t.pending.index];
-      const url = pendingEntry ? pendingEntry.url : t.wc.getURL();
+      const { url, title } = pageOf(t);
       return {
         id: t.id,
-        title: (pendingEntry ? pendingEntry.title : t.wc.getTitle()) || displayUrl(url) || 'New Tab',
+        title: title || displayUrl(url) || 'New Tab',
         url: displayUrl(url),
         loading: t.wc.isLoading(),
         favicon: tabIcon(t),
@@ -1474,6 +1181,7 @@ function createWindow({ private: isPrivate = false, agent: isAgent = false, sess
   const win = new BaseWindow({
     ...(webApp && !saved ? { width: 1120, height: 780 } : restoredBounds(saved)),
     show: !hidden && !TEST_BACKGROUND,
+    acceptFirstMouse: TEST_BACKGROUND, // (a test's window never comes to the front, where a first click would only bring it)
     minWidth: 480,
     minHeight: 320,
     title: webApp ? webApp.title : isAgent ? 'Operecs — Agent' : isPrivate ? 'Operecs — Private' : readProfiles().length > 1 ? `Operecs — ${profileInfo().name}` : 'Operecs',
@@ -1684,8 +1392,7 @@ async function confirmClosing(parent, message, action) {
     checkboxLabel: "Don't ask again",
   });
   if (checkboxChecked && response === 0) {
-    store.data.settings.confirmClose = false;
-    store.save();
+    settings.set({ confirmClose: false });
   }
   return response === 0;
 }
@@ -1969,18 +1676,6 @@ function configureSession(ses) {
   adblock.attach(ses);
 }
 
-async function captureTabPreview(tab) {
-  if (!tab || tab.pending || tab.wc.isDestroyed() || !tab.view.getVisible() || !isWeb(tab.wc.getURL())) return;
-  try {
-    const img = await tab.wc.capturePage();
-    if (!img.isEmpty() && !tab.wc.isDestroyed()) {
-      tab.preview = img.resize({ width: 240, quality: 'good' }).toDataURL();
-    }
-  } catch {
-    // ignore capture error
-  }
-}
-
 // Gives a tab its page: an empty one, wired up to the tab.
 function openPage(tab) {
   const { w } = tab;
@@ -2088,7 +1783,7 @@ function openPage(tab) {
     checkReaderable(tab);
     pdf.check(tab);
     pagecheck.loaded(tab);
-    setTimeout(() => captureTabPreview(tab), 350);
+    setTimeout(() => stepback.keepPicture(tab), 350);
   });
   wc.on('did-start-navigation', (details) => {
     if (details.isMainFrame && !details.isSameDocument) {
@@ -2267,7 +1962,7 @@ function createTab(w, url, { background = false, after = null, history = null, l
     wc: null,
     favicon: '', // data: URL shown in the tab strip
     faviconSrc: '', // the page's icon URL being fetched
-    preview: '', // thumbnail data: URL for tab hover preview
+    preview: '', // the page as it was last on screen (data: URL): pointing at a tab, and Step back
     prompts: [], // pending permission requests
     blockedHosts: new Map(), // host -> requests blocked on this page (shield popup)
     pageDownloads: 0, // downloads started since the user last clicked or typed in the page
@@ -2291,6 +1986,7 @@ function createTab(w, url, { background = false, after = null, history = null, l
   normalizeOrder(w);
   openPage(tab);
   const { wc } = tab;
+  if (history && history.picture) pictures.load(tab, history.picture);
 
   layout(w);
   if (history && history.entries.length && lazy && background) {
@@ -2450,12 +2146,22 @@ async function fetchFavicon(tab, url) {
 const siteIconCache = new Map();
 function tabIcon(tab) {
   if (tab.favicon || tab.w.private || tab.wc.isDestroyed()) return tab.favicon;
-  const entry = tab.pending && tab.pending.entries[tab.pending.index];
-  const url = entry ? entry.url : tab.wc.getURL();
-  const site = isWeb(url) ? siteOf(url) : '';
+  const site = siteOf(pageOf(tab).url);
   if (!site) return '';
   if (!siteIconCache.get(site)) siteIconCache.set(site, historyDb.siteIcon(site));
   return siteIconCache.get(site);
+}
+// Clearing history: only icons of sites still in it (`left`), or that something of yours shows, stay.
+function forgetSiteIcons(left) {
+  const { pinnedTiles, installedApps } = store.data.settings;
+  const shown = [
+    ...bookmarks.all(), ...(pinnedTiles || []), ...(installedApps || []), ...laterList(), ...sideapps.list(),
+    ...allTabs().filter((t) => !t.w.private).map((t) => ({ url: pageOf(t).url })),
+  ];
+  const keep = new Set([...left, ...shown.map((x) => siteOf(x.url))]);
+  historyDb.removeIcons((site) => !keep.has(site));
+  siteIconCache.clear();
+  siteIconsSaved.clear();
 }
 
 // keepSelection: leave the multi-tab selection (Cmd/Ctrl- or Shift-click) as it is.
@@ -2481,7 +2187,7 @@ function selectTab(w, id, keepSelection = false) {
     const previous = activeTab(w);
     if (previous) {
       previous.lastShown = Date.now();
-      captureTabPreview(previous);
+      stepback.keepPicture(previous);
       setImmediate(() => !onScreen(previous) && floatVideo(previous));
     }
     exitFullscreen(previous);
@@ -2555,7 +2261,7 @@ function closeTab(w, id) {
   if (!tab || tab.closing) return;
   if (w.app && liveWindow(w)) return w.win.close(); // which hides it when it keeps running
   const history = tabHistory(tab); // read now; the page's history is gone after it closes
-  const page = !tab.pending && !tab.wc.isDestroyed() && !tab.wc.isCrashed() && canWarn(tab.wc.getURL());
+  const page = awake(tab) && !tab.wc.isCrashed() && canWarn(tab.wc.getURL());
   if (!page) return finishCloseTab(tab, history);
   tab.closing = true;
   tab.closingHistory = history; // openPage's 'destroyed' listener finishes the job
@@ -2570,27 +2276,32 @@ function finishCloseTab(tab, history) {
   const { w } = tab;
   const idx = w.tabs.indexOf(tab);
   if (idx === -1) return;
-  w.multi.delete(tab.id);
-  w.tabs.splice(idx, 1);
-  if (w.splitId === tab.id) {
-    w.splitId = null;
-    w.splitOrder = null;
-  } else if (tab.id === w.activeId && w.splitId) {
-    const promote = w.splitId;
-    w.splitId = null;
-    w.splitOrder = null;
-    w.activeId = promote;
-  }
-  // Drop empty tab groups
-  if (tab.groupId && !w.tabs.some((t) => t.groupId === tab.groupId)) {
-    w.groups = (w.groups || []).filter((g) => g.id !== tab.groupId);
-  }
   rememberClosedTab(w, tab, idx, history);
+  takeOut(tab);
+  if (!tab.wc.isDestroyed()) tab.wc.close();
+  showAfterLeaving(w, idx);
+}
+
+// Takes a tab out of its window: closed, or on its way to another one.
+function takeOut(tab) {
+  const { w } = tab;
+  w.multi.delete(tab.id);
+  w.tabs.splice(w.tabs.indexOf(tab), 1);
+  if (w.splitId && (tab.id === w.splitId || tab.id === w.activeId)) {
+    if (tab.id === w.activeId) w.activeId = w.splitId; // the other half stays, on its own
+    w.splitId = null;
+    w.splitOrder = null;
+  }
+  if (tab.groupId && !w.tabs.some((t) => t.groupId === tab.groupId)) w.groups = (w.groups || []).filter((g) => g.id !== tab.groupId); // that was its last
   dismissPrompts(tab);
   cancelAuth(tab);
   exitFullscreen(tab);
   if (liveWindow(w)) w.win.contentView.removeChildView(tab.view);
-  if (!tab.wc.isDestroyed()) tab.wc.close();
+}
+
+// What the window shows once a tab has left: the tab that was open, else one near the gap in the same
+// workspace, else a new tab. Without any tab the window closes.
+function showAfterLeaving(w, idx) {
   if (w.tabs.length === 0) {
     if (liveWindow(w)) w.win.close();
     return;
@@ -2628,14 +2339,15 @@ function setPinned(tab, pinned) {
   saveSession();
 }
 
-// Drag-and-drop reorder; a tab stays within its group (pinned or not).
-function moveTab(w, id, toIndex) {
+// Drag-and-drop reorder: the tab goes in front of `besideId`, or right behind it. (Not to a number:
+// the strip leaves out other workspaces and collapsed groups.) Pinned tabs stay with the pinned ones.
+function moveTab(w, id, besideId, behind = false) {
   const tab = getTab(w, id);
-  if (!tab || !Number.isInteger(toIndex)) return;
+  const beside = getTab(w, besideId);
+  if (!tab || !beside || tab === beside) return;
   w.tabs.splice(w.tabs.indexOf(tab), 1);
-  const pinnedCount = w.tabs.filter((t) => t.pinned).length;
-  const [min, max] = tab.pinned ? [0, pinnedCount] : [pinnedCount, w.tabs.length];
-  w.tabs.splice(Math.min(max, Math.max(min, toIndex)), 0, tab);
+  w.tabs.splice(w.tabs.indexOf(beside) + (behind ? 1 : 0), 0, tab);
+  normalizeOrder(w);
   sendTabs(w);
   saveSession();
 }
@@ -2672,19 +2384,20 @@ function toggleSiteMute(tab) {
 function detachTab(tab) {
   const { w } = tab;
   const idx = w.tabs.indexOf(tab);
-  w.tabs.splice(idx, 1);
-  w.multi.delete(tab.id);
-  if (w.splitId === tab.id) {
-    w.splitId = null;
-    w.splitOrder = null;
-  }
-  dismissPrompts(tab);
-  cancelAuth(tab);
-  exitFullscreen(tab);
-  w.win.contentView.removeChildView(tab.view);
-  if (w.tabs.length === 0) w.win.close();
-  else if (tab.id === w.activeId) selectTab(w, w.tabs[Math.min(idx, w.tabs.length - 1)].id);
-  else sendTabs(w);
+  takeOut(tab);
+  showAfterLeaving(w, idx);
+}
+
+// …and arrives in this one.
+function attachTab(w, tab, index) {
+  tab.w = w;
+  tab.openerId = null;
+  tab.groupId = null;
+  tab.workspace = w.activeWorkspace || 'Default';
+  w.tabs.splice(index, 0, tab);
+  w.win.contentView.addChildView(tab.view);
+  if (extensions && !w.private && !tab.account) extensions.addTab(tab.wc, w.win);
+  normalizeOrder(w);
 }
 
 function moveTabToNewWindow(tab) {
@@ -2698,15 +2411,8 @@ function moveTabsToNewWindow(tabs) {
   const target = createWindow({ private: from.private, ses: from.private ? from.ses : null, empty: true });
   for (const tab of tabs) {
     detachTab(tab);
-    tab.w = target;
-    tab.openerId = null;
-    tab.groupId = null;
-    tab.workspace = target.activeWorkspace || 'Default';
-    target.tabs.push(tab);
-    target.win.contentView.addChildView(tab.view);
-    if (extensions && !target.private && !tab.account) extensions.addTab(tab.wc, target.win);
+    attachTab(target, tab, target.tabs.length);
   }
-  normalizeOrder(target);
   layout(target);
   selectTab(target, wasActive.id);
 }
@@ -2730,20 +2436,14 @@ function tearOffTab(w, id) {
 
 // A tab dropped onto this window's tab strip from another window (same session only: private
 // windows each have their own).
-function adoptTab(w, id, index) {
+function adoptTab(w, id, besideId, behind = false) {
   const tab = allTabs().find((t) => t.id === id);
   if (!tab || !liveWindow(w) || w.app || tab.w.app) return;
-  if (tab.w === w) return moveTab(w, id, index);
+  if (tab.w === w) return moveTab(w, id, besideId, behind);
   if (tab.w.ses !== w.ses) return;
   detachTab(tab);
-  tab.w = w;
-  tab.openerId = null;
-  tab.groupId = null;
-  tab.workspace = w.activeWorkspace || 'Default';
-  w.tabs.splice(Math.max(0, Math.min(index, w.tabs.length)), 0, tab);
-  w.win.contentView.addChildView(tab.view);
-  if (extensions && !w.private && !tab.account) extensions.addTab(tab.wc, w.win);
-  normalizeOrder(w);
+  const beside = getTab(w, besideId);
+  attachTab(w, tab, beside ? w.tabs.indexOf(beside) + (behind ? 1 : 0) : w.tabs.length);
   layout(w);
   selectTab(w, tab.id);
   w.win.focus();
@@ -2936,7 +2636,6 @@ function workspaceMenuItems(w) {
       : []),
   ];
 }
-const showWorkspaceMenu = (w) => Menu.buildFromTemplate(workspaceMenuItems(w)).popup({ window: w.win });
 
 // Tabs whose page would warn about unsaved changes (capture-preload.js answers for each frame).
 const UNLOAD_CHECK = `(() => { const f = window[Symbol.for('operecs.wouldWarnOnUnload')]; return typeof f === 'function' ? f() === true : false; })()`;
@@ -2944,7 +2643,7 @@ const canWarn = (url) => isWeb(url) || internalName(url) === 'pdf'; // pages tha
 async function unsavedTabs(tabs) {
   const results = await Promise.all(
     tabs
-      .filter((t) => !t.pending && !t.wc.isDestroyed() && canWarn(t.wc.getURL()))
+      .filter((t) => awake(t) && canWarn(t.wc.getURL()))
       .map(async (t) => {
         for (const frame of t.wc.mainFrame.framesInSubtree) {
           try {
@@ -3027,7 +2726,7 @@ function showSelectedTabsMenu(w, tabs) {
         clipboard.writeText(
           w.tabs
             .filter((t) => tabs.includes(t))
-            .map((t) => (t.pending ? t.pending.entries[t.pending.index].url : t.wc.getURL()))
+            .map((t) => pageOf(t).url)
             .filter(isWeb)
             .map(cleanUrl)
             .join('\n'),
@@ -3052,7 +2751,7 @@ function showTabMenu(w, id) {
       accelerator: acc('new-tab-right', 'Alt+CmdOrCtrl+T'),
       click: () => {
         const t = createTab(w, internalURL('newtab'));
-        moveTab(w, t.id, w.tabs.indexOf(tab) + 1);
+        moveTab(w, t.id, tab.id, true);
       },
     },
     { type: 'separator' },
@@ -3276,16 +2975,9 @@ function showBookmarkMenu(w, id) {
       label: 'Show Bookmarks Bar on Hover',
       type: 'checkbox',
       checked: !!store.data.settings.bookmarksBarHover,
-      click: () => {
-        store.data.settings.bookmarksBarHover = !store.data.settings.bookmarksBarHover;
-        store.save();
-        windows.forEach((win) => {
-          layout(win);
-          sendTabs(win);
-        });
-      },
+      click: () => settings.toggle('bookmarksBarHover'),
     },
-    { label: 'Hide Bookmarks Bar', click: () => setBookmarksBar(false) },
+    { label: 'Hide Bookmarks Bar', click: () => settings.set({ showBookmarksBar: false }) },
   ];
   let template;
   if (f && f.node.type === 'bookmark') {
@@ -3314,26 +3006,11 @@ function showBookmarkMenu(w, id) {
 
 // A new folder in the bookmarks bar with every web page open in the window.
 function bookmarkAllTabs(w) {
-  const pages = w.tabs
-    .map((t) => {
-      const entry = t.pending && t.pending.entries[t.pending.index];
-      return { url: entry ? entry.url : t.wc.getURL(), title: entry ? entry.title : t.wc.getTitle() };
-    })
-    .filter((p) => isWeb(p.url));
+  const pages = w.tabs.map(pageOf).filter((p) => isWeb(p.url));
   if (pages.length === 0) return;
   const folder = bookmarks.addFolder(`Tabs ${new Date().toLocaleDateString()}`, 'bar');
   for (const p of pages) bookmarks.add({ url: p.url, title: p.title || p.url, parentId: folder.id });
   w.chromeView.webContents.send('bookmark-edit', bookmarkEditInfo(folder.id, true));
-}
-
-function setBookmarksBar(show) {
-  store.data.settings.showBookmarksBar = show;
-  store.save();
-  windows.forEach((w) => {
-    layout(w);
-    sendTabs(w);
-  });
-  buildMenu();
 }
 
 // Everything worth keeping, as plain files: bookmarks (HTML, importable anywhere) and history,
@@ -3434,12 +3111,6 @@ function exitFullscreen(tab) {
 
 // ---------------------------------------------------------------- history
 
-// Settings → Clear browsing data → "Keep history for": drop older visits.
-function pruneOldHistory() {
-  const days = store.data.settings.historyKeepDays;
-  if (days > 0) historyDb.removeBefore(Date.now() - days * 86400000);
-}
-
 function recordHistory(tab, url) {
   if (tab.w.private || !isWeb(url)) return;
   historyDb.addVisit(url, tab.wc.getTitle() || url);
@@ -3459,7 +3130,7 @@ function updateHistoryTitle(tab) {
 
 // A tab's back/forward history, trimmed for storage. Error pages restore as their original URL.
 function tabHistory(tab) {
-  if (tab.pending) return { entries: tab.pending.entries.map(({ url, title }) => ({ url, title })), index: tab.pending.index, account: tab.account || null, pinned: tab.pinned, seen: tab.lastShown, groupId: tab.groupId || null, workspace: tab.workspace || 'Default' }; // restored but never opened
+  if (tab.pending) return { entries: tab.pending.entries.map(({ url, title }) => ({ url, title })), index: tab.pending.index, account: tab.account || null, picture: tab.pictureId, pinned: tab.pinned, seen: tab.lastShown, groupId: tab.groupId || null, workspace: tab.workspace || 'Default' }; // restored but never opened
   if (tab.wc.isDestroyed()) return null;
   const nav = tab.wc.navigationHistory;
   let entries = nav.getAllEntries().map((e) => {
@@ -3475,7 +3146,7 @@ function tabHistory(tab) {
   if (!keep[index]) return null;
   index -= keep.slice(0, index).filter((k) => !k).length;
   entries = entries.filter((_e, i) => keep[i]);
-  return entries.length ? { entries, index, account: tab.account || null, pinned: tab.pinned, seen: tab.w.activeId === tab.id ? Date.now() : tab.lastShown, groupId: tab.groupId || null, workspace: tab.workspace || 'Default' } : null;
+  return entries.length ? { entries, index, account: tab.account || null, picture: tab.pictureId, pinned: tab.pinned, seen: tab.w.activeId === tab.id ? Date.now() : tab.lastShown, groupId: tab.groupId || null, workspace: tab.workspace || 'Default' } : null;
 }
 
 // A window's tabs (with their back/forward history), size and groups, as session restore and
@@ -3554,7 +3225,7 @@ function rememberClosedTab(w, tab, index, history = tabHistory(tab)) {
 
 // Normal windows closed while Operecs runs (most recent last), for "Reopen Closed Window" and
 // for ⇧⌘T when a window was the last thing closed. Kept in memory only, like closed tabs.
-const closedWindows = [];
+let closedWindows = [];
 function rememberClosedWindow(w) {
   if (w.private || w.agent || w.app || quitting || !liveWindow(w)) return;
   let snap;
@@ -3569,6 +3240,14 @@ function rememberClosedWindow(w) {
   closedWindows.push({ snap, at: Date.now(), title: entry.title || displayUrl(entry.url), count: snap.tabs.length });
   if (closedWindows.length > 10) closedWindows.shift();
   rebuildMenuSoon();
+}
+
+// Clearing history: closed tabs whose page is `gone(url, time it was closed)` can't be reopened. A
+// window goes when one of its pages does.
+function forgetClosed(gone) {
+  const pages = (history) => history.entries.map((e) => e.url);
+  for (const w of windows) w.closedTabs = w.closedTabs.filter((c) => !pages(c.history).some((u) => gone(u, c.at)));
+  closedWindows = closedWindows.filter((c) => !c.snap.tabs.flatMap(pages).some((u) => gone(u, c.at)));
 }
 
 function reopenClosedWindow(position = closedWindows.length - 1) {
@@ -3646,7 +3325,7 @@ const popupOpeners = new WeakMap(); // a pop-up window's page -> the tab that op
 
 // A pop-up has no toolbar for the question, so it's asked in a dialog on the pop-up itself.
 async function askInPopup(wc, w, origin, keys, callback) {
-  const app = sideapps.pageOf(wc);
+  const app = sideapps.appOf(wc);
   if (app) sideapps.show(app); // (so it's clear who is asking)
   const { response } = await dialog.showMessageBox(app ? app.w.win : popupHosts.get(wc) || BrowserWindow.fromWebContents(wc), {
     type: 'question',
@@ -3746,44 +3425,34 @@ function onPermissionCheck(wc, permission, requestingOrigin, details) {
   return keys.length > 0 && keys.every((k) => decisionFor(w, origin, k) === 'allow');
 }
 
+// YouTube's video ads (adblock.js): the page is loaded again with them or without.
+function blockYoutubeAds(tab, on) {
+  settings.set({ youtubeAds: on });
+  if (tab && !tab.wc.isDestroyed()) tab.wc.reload();
+}
+
 // decision: 'allow' | 'block' (both remembered for the site) | 'dismiss' (deny this time only)
 function resolvePrompt(w, promptId, decision) {
   for (const tab of w.tabs) {
     const idx = tab.prompts.findIndex((p) => p.id === promptId);
     if (idx === -1) continue;
     const [p] = tab.prompts.splice(idx, 1);
+    const yes = decision === 'allow';
     if (p.kind === 'save-address') {
-      if (decision === 'allow') saveAddress(p.address);
-      layout(w);
-      sendTabs(w);
-      return;
-    }
-    if (p.kind === 'youtube-ads') {
-      if (decision === 'allow') {
-        store.data.settings.youtubeAds = true;
-        store.save();
-        if (!tab.wc.isDestroyed()) tab.wc.reload();
+      if (yes) saveAddress(p.address);
+    } else if (p.kind === 'youtube-ads') {
+      if (yes) blockYoutubeAds(tab, true);
+    } else if (p.kind === 'protocol-handler') {
+      const handlers = store.data.settings.protocolHandlers;
+      if (yes && !w.private) settings.set({ protocolHandlers: { ...handlers, [p.scheme]: { url: p.handlerUrl, host: new URL(p.origin).host } } });
+    } else {
+      if (yes || decision === 'block') {
+        const site = (permissionStore(w)[p.origin] ||= {});
+        for (const k of p.keys) site[k] = decision;
+        if (!w.private) store.save();
       }
-      layout(w);
-      sendTabs(w);
-      return;
+      for (const cb of p.callbacks) cb(yes);
     }
-    if (p.kind === 'protocol-handler') {
-      if (decision === 'allow' && !w.private) {
-        (store.data.settings.protocolHandlers ||= {})[p.scheme] = { url: p.handlerUrl, host: new URL(p.origin).host };
-        store.save();
-      }
-      layout(w);
-      sendTabs(w);
-      return;
-    }
-    if (decision === 'allow' || decision === 'block') {
-      const perms = permissionStore(w);
-      const site = (perms[p.origin] ||= {});
-      for (const k of p.keys) site[k] = decision;
-      if (!w.private) store.save();
-    }
-    for (const cb of p.callbacks) cb(decision === 'allow');
     layout(w);
     sendTabs(w);
     return;
@@ -3821,7 +3490,7 @@ async function onDisplayMediaRequest(request, callback) {
   if (!liveWindow(w)) return callback(null);
   if (w.screenPick) resolveScreenPick(w, w.screenPick.id, null); // one request at a time
   const tabSources = allTabs()
-    .filter((t) => !t.pending && !t.wc.isDestroyed() && isWeb(t.wc.getURL()))
+    .filter((t) => awake(t) && isWeb(t.wc.getURL()))
     .map((t) => ({
       id: `tab:${t.id}`,
       name: t.wc.getTitle() || displayUrl(t.wc.getURL()) || 'Tab',
@@ -3932,7 +3601,8 @@ function taskList() {
   for (const p of sideapps.pages()) add(p.wc.getOSProcessId(), `Side panel: ${p.app.name}`, false);
   for (const t of allTabs()) {
     if (t.wc.isDestroyed()) continue;
-    const title = t.pending ? `${t.pending.entries[t.pending.index].title || 'Tab'} (sleeping)` : t.wc.getTitle() || displayUrl(t.wc.getURL()) || 'New Tab';
+    const { url, title: name } = pageOf(t);
+    const title = t.pending ? `${name || 'Tab'} (sleeping)` : name || displayUrl(url) || 'New Tab';
     add(t.wc.getOSProcessId(), `Tab: ${title}`, true);
   }
   for (const wc of webContents.getAllWebContents()) {
@@ -4166,7 +3836,7 @@ function rememberPostType(details) {
 
 // Every Reload (toolbar, menu, keyboard, context menu) goes through here.
 async function reloadTab(tab, { ignoreCache = false } = {}) {
-  if (!tab || tab.pending || tab.wc.isDestroyed()) return;
+  if (!awake(tab)) return;
   const post = tab.lastPost;
   if (!post || tab.wc.getURL() !== post.url) {
     return ignoreCache ? tab.wc.reloadIgnoringCache() : tab.wc.reload();
@@ -4545,7 +4215,7 @@ async function captureFullPage(tab) {
 
 async function takeScreenshot(w, mode = 'visible') {
   const tab = activeTab(w);
-  if (!tab || tab.pending || tab.wc.isDestroyed()) return;
+  if (!awake(tab)) return;
   if (mode === 'ask' || mode === 'menu') {
     Menu.buildFromTemplate([
       { label: 'Capture Current Screen', click: () => takeScreenshot(w, 'visible') },
@@ -4576,7 +4246,7 @@ async function takeScreenshot(w, mode = 'visible') {
 
 function toggleReadAloud(w) {
   const tab = activeTab(w);
-  if (!tab || tab.pending || tab.wc.isDestroyed()) return;
+  if (!awake(tab)) return;
   const url = tab.wc.getURL();
   if (internalName(url) === 'reader') {
     tab.wc.executeJavaScript('window.__toggleReaderSpeech && window.__toggleReaderSpeech()', true).catch(() => {});
@@ -4587,7 +4257,7 @@ function toggleReadAloud(w) {
 
 async function toggleTranslatePage(w) {
   const tab = activeTab(w);
-  if (!tab || tab.pending || tab.wc.isDestroyed() || !isWeb(tab.wc.getURL())) return;
+  if (!awake(tab) || !isWeb(tab.wc.getURL())) return;
   // Translation sends the page's text to Google Translate: never from private windows, and only
   // after the user has agreed once.
   if (w.private) {
@@ -4681,7 +4351,40 @@ function findStep(w, forward) {
 const downloadsMod = require('./lib/downloads');
 const { downloadDir, downloadSummary, dropPartialDownload, keepPartialDownloads, liveDownloads, notifyDownloads, onWillDownload, openInternalPage, openSettingsSection, resolveDangerousDownload, retryDownload, uniqueDownloadPath, userDownload, visibleDownloads } = downloadsMod;
 
-// ---------------------------------------------------------------- clear browsing data
+// ---------------------------------------------------------------- forgetting: history, cookies and site data, downloads
+
+// Removes pages from the history, and with them everything else that remembers them. Every way to
+// clear history comes through here, so nothing is left behind.
+//   { op: 'all' } | { op: 'since', time } | { op: 'site', site } | { op: 'url', url }
+// everywhere: the synced devices forget them too.
+function forgetHistory({ op, time, site, url }, { everywhere = true } = {}) {
+  const gone = {
+    all: () => true,
+    since: (_url, at) => at >= time,
+    site: (page) => siteOf(page) === site,
+    url: (page) => page === url,
+  }[op];
+  if (!gone) return;
+  if (op === 'all') historyDb.clear();
+  else if (op === 'since') historyDb.removeSince(time);
+  else if (op === 'site') historyDb.removeWhere(gone);
+  else historyDb.removeUrl(url);
+  forgetClosed(gone);
+  if (op === 'all' || op === 'since') pictures.forget(op === 'all' ? 0 : time).catch(() => {});
+  // what is kept per site (its icon, the time spent on it) goes with the site's last page
+  const left = historyDb.sites(siteOf);
+  if (op === 'all') focus.forget();
+  else focus.forget((s) => !left.has(s));
+  forgetSiteIcons(left);
+  if (everywhere) sync.historyDeleted({ op, time, site, url });
+  rebuildMenuSoon();
+}
+
+// Settings → Clear browsing data → "Keep history for": drop older visits.
+function pruneOldHistory() {
+  const days = store.data.settings.historyKeepDays;
+  if (days > 0) historyDb.removeBefore(Date.now() - days * 86400000);
+}
 
 const CLEAR_RANGES = { hour: 3600e3, day: 86400e3, week: 7 * 86400e3, month: 28 * 86400e3, all: Infinity };
 
@@ -4691,29 +4394,67 @@ async function clearBrowsingData(w, { range = 'hour', history, downloads, cookie
   const span = CLEAR_RANGES[range];
   if (!span) return;
   const since = span === Infinity ? 0 : Date.now() - span;
-  const jars = accounts.sessionsOf(w);
-  if (history) {
-    if (since === 0) historyDb.clear();
-    else historyDb.removeSince(since);
-    sync.historyDeleted(since === 0 ? { op: 'all' } : { op: 'since', time: since });
-    for (const win of windows) win.closedTabs = [];
-    if (since === 0) focus.forget();
-    rebuildMenuSoon();
-  }
+  if (history) forgetHistory(since === 0 ? { op: 'all' } : { op: 'since', time: since });
   if (downloads) {
     store.data.downloads = store.data.downloads.filter(
       (d) => d.state === 'progressing' || d.state === 'dangerous' || d.time < since,
     );
   }
-  if (cookies) {
-    for (const ses of jars) {
-      await ses.clearStorageData();
-      await ses.clearAuthCache();
-    }
-  }
-  if (cache) for (const ses of jars) await ses.clearCache();
+  if (cookies) await removeAllSiteData(w);
+  if (cache) for (const ses of accounts.sessionsOf(w)) await ses.clearCache();
   store.save();
   sendAll();
+}
+
+// Settings → "Clear when Operecs quits". Only on this computer: the synced devices keep their history.
+async function clearOnQuit({ history, downloads, cookies, cache }) {
+  if (history) forgetHistory({ op: 'all' }, { everywhere: false });
+  if (downloads) store.data.downloads = store.data.downloads.filter((d) => d.state === 'progressing');
+  if (cookies) await removeAllSiteData(null);
+  if (cache) for (const ses of accounts.sessionsOf(null)) await ses.clearCache();
+}
+
+// Sites with cookies, which is what Chromium lets us list (other storage can't be enumerated).
+async function siteDataList(w) {
+  const sites = new Map();
+  const cookies = (await Promise.all(accounts.sessionsOf(w).map((ses) => ses.cookies.get({})))).flat();
+  for (const c of cookies) {
+    const host = c.domain.replace(/^\./, '');
+    const key = siteKey(host);
+    const entry = sites.get(key) || { site: key, cookies: 0, hosts: new Set() };
+    entry.cookies++;
+    entry.hosts.add(host);
+    sites.set(key, entry);
+  }
+  return [...sites.values()]
+    .map((e) => ({ site: e.site, cookies: e.cookies, hosts: [...e.hosts].sort() }))
+    .sort((a, b) => a.site.localeCompare(b.site));
+}
+
+async function removeSiteData(w, site) {
+  if (!site) return;
+  for (const ses of accounts.sessionsOf(w)) await removeSiteDataFrom(ses, site);
+}
+
+async function removeSiteDataFrom(ses, site) {
+  const hosts = new Set([site, `www.${site}`]);
+  for (const c of await ses.cookies.get({})) {
+    const host = c.domain.replace(/^\./, '');
+    if (siteKey(host) !== site) continue;
+    hosts.add(host);
+    await ses.cookies.remove(`${c.secure ? 'https' : 'http'}://${host}${c.path || '/'}`, c.name).catch(() => {});
+  }
+  for (const host of hosts) {
+    for (const scheme of ['https', 'http']) await ses.clearStorageData({ origin: `${scheme}://${host}` }).catch(() => {});
+  }
+}
+
+// Cookies, site data and remembered sign-ins of every site, in every account.
+async function removeAllSiteData(w) {
+  for (const ses of accounts.sessionsOf(w)) {
+    await ses.clearStorageData();
+    await ses.clearAuthCache();
+  }
 }
 
 // What people call a site: "GitHub", not "GitHub · Change is constant…" or "en.wikipedia.org".
@@ -4985,7 +4726,8 @@ function readProfiles() {
 }
 function writeProfiles(list) {
   fs.mkdirSync(MAIN_USER_DATA, { recursive: true });
-  fs.writeFileSync(PROFILES_FILE, JSON.stringify(list, null, 2));
+  fs.writeFileSync(`${PROFILES_FILE}.tmp`, JSON.stringify(list, null, 2)); // never half-written: every profile reads it
+  fs.renameSync(`${PROFILES_FILE}.tmp`, PROFILES_FILE);
 }
 const profileDir = (id) => (id === 'main' ? MAIN_USER_DATA : path.join(MAIN_USER_DATA, 'Profiles', id));
 
@@ -5149,12 +4891,8 @@ function startWidevine() {
   if (!components || typeof components.whenReady !== 'function') return;
   components
     .whenReady()
-    .then(() => {
-      widevineReady = true;
-    })
     .catch((err) => console.error('Widevine unavailable:', err && err.message ? err.message : err));
 }
-let widevineReady = false;
 
 app.whenReady().then(() => {
   if (!isPrimaryInstance) return;
@@ -5209,6 +4947,7 @@ app.whenReady().then(() => {
   memory.init();
   hide.init();
   tidy.init();
+  pictures.init();
   peek.init();
   sideapps.init();
   volume.init();
@@ -5228,7 +4967,7 @@ app.whenReady().then(() => {
       windows
         .filter((x) => !x.private && !x.agent)
         .flatMap((x) => x.tabs)
-        .filter((t) => !t.pending && !t.wc.isDestroyed() && isWeb(t.wc.getURL()))
+        .filter((t) => awake(t) && isWeb(t.wc.getURL()))
         .map((t) => ({ id: t.id, title: t.wc.getTitle(), url: t.wc.getURL(), wc: t.wc })),
   });
   buildMenu();
@@ -5326,6 +5065,30 @@ function onUpdateState() {
     .catch(() => {});
 }
 
+// ---------------------------------------------------------------- what changing a setting does
+
+const PROXY_SETTINGS = ['proxyMode', 'proxyServer', 'proxyBypass', 'proxyPac'];
+const everySession = (fn) => [...accounts.sessionsOf(null), ...windows.filter((w) => w.private).map((w) => w.ses)].forEach((ses) => fn(ses));
+
+settings.on(['dns', 'dnsCustom'], () => applyDns());
+settings.on(PROXY_SETTINGS, () => everySession(applyProxy));
+settings.on(['hideLocalAddress', ...PROXY_SETTINGS], () => allTabs().forEach((t) => protection.applyWebRtc(t.wc)));
+settings.on(['languages', 'spellcheck'], () => everySession(applyLanguages));
+settings.on('theme', (s) => (nativeTheme.themeSource = s.theme));
+settings.on('accentColor', (s) => allTabs().forEach((t) => !t.pending && internalName(t.wc.getURL()) && t.wc.send('accent', s.accentColor)));
+settings.on(['toolbarOrder', 'tintBar', 'compactMode', 'compactToolbar', 'verticalTabs', 'verticalTabsCollapsed', 'verticalTabsExpandOnHover', 'verticalNewTabUnderTabs', 'showBookmarksBar', 'bookmarksBarHover'], () => {
+  windows.forEach((w) => layout(w));
+  buildMenu(); // (its checkmarks)
+});
+settings.on(['shortcuts', 'launcher'], () => buildMenu());
+settings.on('historyKeepDays', () => pruneOldHistory());
+settings.on('hiddenElements', () => allTabs().forEach((t) => awake(t) && hide.refreshTab(t)));
+settings.on(['runInBackground', 'startAtLogin'], () => webapps.applyBackground());
+settings.on('agentAccess', (s) => agent.setEnabled(!!s.agentAccess));
+settings.on('remoteControl', () => remote.apply());
+settings.on('remotePower', (s) => !s.remotePower && remote.cancelPower());
+settings.on('remotePointer', (s) => !s.remotePointer && pointer.stop());
+
 // ---------------------------------------------------------------- extensions
 
 // Chrome extensions (electron-chrome-extensions, GPL-3.0) in normal windows; private windows
@@ -5405,11 +5168,11 @@ function setupSync() {
   sync.init({
     store,
     historyDb,
-    siteOf,
-    settingKeys: () => Object.keys(defaultSettings()),
+    forgetHistory: (what) => forgetHistory(what, { everywhere: false }),
+    settingKeys: () => Object.keys(settings.defaults()),
     applySetting: (key, value) => {
       if (key === 'toolbarButtons') store.data.settings.showHomeButton = !!(value && value.home);
-      applySettingEffects(key, value);
+      settings.apply(key);
     },
     openTabs: () => ({
       windows: windows
@@ -5417,9 +5180,7 @@ function setupSync() {
         .map((w) => ({
           tabs: w.tabs
             .map((t) => {
-              const entry = t.pending && t.pending.entries[t.pending.index];
-              const url = entry ? entry.url : t.wc.isDestroyed() ? '' : t.wc.getURL();
-              const title = entry ? entry.title : t.wc.isDestroyed() ? '' : t.wc.getTitle();
+              const { url, title } = pageOf(t);
               return { url, title: trimLabel(title || displayUrl(url) || url, 120) };
             })
             .filter((t) => isWeb(t.url))
@@ -5621,12 +5382,7 @@ app.on('before-quit', (e) => {
     clearedOnQuit = true;
     (async () => {
       try {
-        if (onQuit.history) historyDb.clear();
-        if (onQuit.downloads) store.data.downloads = store.data.downloads.filter((d) => d.state === 'progressing');
-        for (const ses of accounts.sessionsOf(null)) {
-          if (onQuit.cookies) await ses.clearStorageData({ storages: ['cookies', 'localstorage', 'indexdb', 'serviceworkers', 'cachestorage', 'filesystem', 'websql'] });
-          if (onQuit.cache) await ses.clearCache();
-        }
+        await clearOnQuit(onQuit);
       } catch (err) {
         console.warn('Clear on quit:', err.message);
       }

@@ -9,22 +9,21 @@
 
 const { contextBridge, ipcRenderer, webFrame } = require('electron');
 
+// What this page needs to know before any of its own scripts run (frameStart in lib/ipc.js). The page
+// waits for the answer, so everything is asked at once.
+const web = /^https?:$/.test(location.protocol);
+const start = (web && ipcRenderer.sendSync('frame:start')) || {};
+
 // ---- Ad blocker scriptlets (adblock.js), before any of the page's own scripts run
-if (/^https?:$/.test(location.protocol)) {
-  let scripts = [];
-  try {
-    scripts = ipcRenderer.sendSync('adblock:scripts') || [];
-  } catch {
-    scripts = [];
-  }
+if (web) {
   // Each in its own block: several declare the same helpers (class JSONPath…) at the top, and in one
   // shared scope every one after the first failed with "already declared"
-  for (const code of scripts) webFrame.executeJavaScript(`{\n${code}\n}`).catch(() => {});
+  for (const code of start.scripts || []) webFrame.executeJavaScript(`{\n${code}\n}`).catch(() => {});
 }
 
 // ---- Windows: thinner scrollbars on websites (Chromium's overlay scrollbar flags do nothing
 // there in Electron). A user-level style, so a site's own scrollbar style always wins.
-if (process.platform === 'win32' && /^https?:$/.test(location.protocol)) {
+if (process.platform === 'win32' && web) {
   webFrame.insertCSS(
     `::-webkit-scrollbar { width: 10px; height: 10px; }
      ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
@@ -39,7 +38,7 @@ if (process.platform === 'win32' && /^https?:$/.test(location.protocol)) {
 // lacks, and they flag functions whose source shows they were replaced. So: fill in those
 // objects, and have every function Operecs adds to pages report itself as built-in code.
 // Runs first, so the later wrappers in this file can register through it.
-if (/^https?:$/.test(location.protocol)) {
+if (web) {
   try {
     contextBridge.executeInMainWorld({
       func: () => {
@@ -128,13 +127,12 @@ if (/^https?:$/.test(location.protocol)) {
   }
 }
 
-if (/^https?:$/.test(location.protocol)) {
+if (web) {
   let stopAll = null;
   try {
     stopAll = contextBridge.executeInMainWorld({
       func: (report) => {
-        const devices = navigator.mediaDevices;
-        if (!devices) return () => {};
+        if (!navigator.mediaDevices) return () => {};
         const live = new Set();
         const send = () => {
           const state = { camera: false, microphone: false, screen: false };
@@ -160,10 +158,14 @@ if (/^https?:$/.test(location.protocol)) {
           send();
           return stream;
         };
-        for (const [name, screen] of [['getUserMedia', false], ['getDisplayMedia', true]]) {
-          const original = devices[name] && devices[name].bind(devices);
-          if (original) devices[name] = (...args) => original(...args).then((stream) => watch(stream, screen));
-        }
+        const { getUserMedia, getDisplayMedia } = MediaDevices.prototype;
+        Object.assign(MediaDevices.prototype, {
+          getUserMedia() { return getUserMedia.apply(this, arguments).then((stream) => watch(stream, false)); },
+          getDisplayMedia() { return getDisplayMedia.apply(this, arguments).then((stream) => watch(stream, true)); },
+        });
+        const native = window[Symbol.for('operecs.native')] || ((f) => f);
+        native(MediaDevices.prototype.getUserMedia);
+        native(MediaDevices.prototype.getDisplayMedia);
         return () => {
           for (const t of live) t.stop();
           send();
@@ -179,14 +181,8 @@ if (/^https?:$/.test(location.protocol)) {
 
 // ---- Global Privacy Control: navigator.globalPrivacyControl matches the Sec-GPC header
 
-if (/^https?:$/.test(location.protocol)) {
-  let gpc = false;
-  try {
-    gpc = ipcRenderer.sendSync('gpc:enabled') === true;
-  } catch {
-    gpc = false;
-  }
-  if (gpc) {
+if (web) {
+  if (start.gpc) {
     try {
       contextBridge.executeInMainWorld({
         func: () => Object.defineProperty(Navigator.prototype, 'globalPrivacyControl', { get: () => true, configurable: true }),
@@ -204,16 +200,11 @@ if (/^https?:$/.test(location.protocol)) {
 // Until the user has decided for the site, Chromium reports "denied" (Electron's permission
 // check is yes/no); pages then hide their "turn on notifications" button. Report "default" /
 // "prompt" instead while the site hasn't been asked.
-if (/^https?:$/.test(location.protocol) && typeof window.Notification === 'function') {
-  let undecided = false;
-  try {
-    undecided = ipcRenderer.sendSync('notification:undecided') === true;
-  } catch {
-    undecided = false;
-  }
+if (web && typeof window.Notification === 'function') {
   try {
     contextBridge.executeInMainWorld({
       func: (report, shown, badge, host, undecided) => {
+        const native = window[Symbol.for('operecs.native')] || ((f) => f);
         const tell = (title, o) => shown({ title: String(title), body: String((o && o.body) || ''), tag: String((o && o.tag) || '') });
         const Native = window.Notification;
         class Notification extends Native {
@@ -237,9 +228,9 @@ if (/^https?:$/.test(location.protocol) && typeof window.Notification === 'funct
           }
         }
         window.Notification = Notification;
-        (window[Symbol.for('operecs.native')] || ((f) => f))(Notification);
-        (window[Symbol.for('operecs.native')] || ((f) => f))(Object.getOwnPropertyDescriptor(Notification, 'permission').get);
-        (window[Symbol.for('operecs.native')] || ((f) => f))(Notification.requestPermission);
+        native(Notification);
+        native(Object.getOwnPropertyDescriptor(Notification, 'permission').get);
+        native(Notification.requestPermission);
         // shown by the page through its service worker's registration (ones the worker sends by itself can't be seen here)
         if (window.ServiceWorkerRegistration && ServiceWorkerRegistration.prototype.showNotification) {
           const show = ServiceWorkerRegistration.prototype.showNotification;
@@ -249,32 +240,23 @@ if (/^https?:$/.test(location.protocol) && typeof window.Notification === 'funct
               return r;
             });
           };
-          (window[Symbol.for('operecs.native')] || ((f) => f))(ServiceWorkerRegistration.prototype.showNotification, 'showNotification');
+          native(ServiceWorkerRegistration.prototype.showNotification, 'showNotification');
         }
         // the unread count an installed app sets on its icon
         if (window.Navigator && Navigator.prototype.setAppBadge) {
-          const native = window[Symbol.for('operecs.native')] || ((f) => f);
           const p = Navigator.prototype;
           p.setAppBadge = { setAppBadge(count) { badge(count === undefined ? 1 : Number(count)); return Promise.resolve(); } }.setAppBadge;
           p.clearAppBadge = { clearAppBadge() { badge(0); return Promise.resolve(); } }.clearAppBadge;
           native(p.setAppBadge, 'setAppBadge');
           native(p.clearAppBadge, 'clearAppBadge');
         }
-        const query = Permissions.prototype.query;
-        Permissions.prototype.query = function (desc) {
-          return query.call(this, desc).then((status) => {
-            if (!undecided || !desc || (desc.name !== 'notifications' && desc.name !== 'push') || status.state !== 'denied') return status;
-            return Object.create(status, { state: { get: () => 'prompt' } });
-          });
-        };
-        (window[Symbol.for('operecs.native')] || ((f) => f))(Permissions.prototype.query, 'query');
       },
       args: [
         () => ipcRenderer.send('notification:click'),
         (data) => ipcRenderer.send('notification:shown', data),
         (count) => ipcRenderer.send('app:badge', count),
         location.hostname.replace(/^www\./, ''),
-        undecided,
+        !!start.askNotifications,
       ],
     });
   } catch {
@@ -282,12 +264,13 @@ if (/^https?:$/.test(location.protocol) && typeof window.Notification === 'funct
   }
 }
 
-// ---- Camera, microphone, location…: "denied" is what Chromium reports until the user decides;
+// ---- Camera, microphone, location, notifications…: "denied" is what Chromium reports until the user decides;
 // tell the page "prompt", so it asks.
-if (/^https?:$/.test(location.protocol)) {
+if (web) {
   try {
     contextBridge.executeInMainWorld({
       func: (undecided) => {
+        const native = window[Symbol.for('operecs.native')] || ((f) => f);
         const query = Permissions.prototype.query;
         Permissions.prototype.query = { query(desc) {
           return query.call(this, desc).then(async (status) => {
@@ -298,7 +281,7 @@ if (/^https?:$/.test(location.protocol)) {
             });
           });
         } }.query;
-        (window[Symbol.for('operecs.native')] || ((f) => f))(Permissions.prototype.query, 'query');
+        native(Permissions.prototype.query, 'query');
       },
       args: [(name) => ipcRenderer.invoke('permission:undecided', name)],
     });
@@ -311,10 +294,11 @@ if (/^https?:$/.test(location.protocol)) {
 // on quit / window close the browser asks this instead: would the page's beforeunload handlers
 // warn? (Same idea as Chrome's check; only after the user has interacted with the page.)
 
-if (/^https?:$/.test(location.protocol)) {
+if (web) {
   try {
     contextBridge.executeInMainWorld({
       func: () => {
+        const native = window[Symbol.for('operecs.native')] || ((f) => f);
         const handlers = new Set();
         const add = EventTarget.prototype.addEventListener;
         const remove = EventTarget.prototype.removeEventListener;
@@ -322,12 +306,12 @@ if (/^https?:$/.test(location.protocol)) {
           if (this === window && type === 'beforeunload' && fn) handlers.add(fn);
           return add.call(this, type, fn, options);
         };
-        (window[Symbol.for('operecs.native')] || ((f) => f))(EventTarget.prototype.addEventListener, 'addEventListener');
+        native(EventTarget.prototype.addEventListener, 'addEventListener');
         EventTarget.prototype.removeEventListener = function (type, fn, options) {
           if (this === window && type === 'beforeunload') handlers.delete(fn);
           return remove.call(this, type, fn, options);
         };
-        (window[Symbol.for('operecs.native')] || ((f) => f))(EventTarget.prototype.removeEventListener, 'removeEventListener');
+        native(EventTarget.prototype.removeEventListener, 'removeEventListener');
         Object.defineProperty(window, Symbol.for('operecs.wouldWarnOnUnload'), {
           value: () => {
             if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return false;
@@ -379,7 +363,7 @@ if (/^https?:$/.test(location.protocol)) {
 // list under the field (drawn by the browser, outside the page); picking one fills the visible
 // address fields of that form. Submitting a form with an address offers to save it.
 
-if (/^https?:$/.test(location.protocol) && window === window.top) {
+if (web && window === window.top) {
   const AUTOCOMPLETE = {
     name: 'name', 'given-name': 'given-name', 'family-name': 'family-name', organization: 'organization',
     'street-address': 'address-line1', 'address-line1': 'address-line1', 'address-line2': 'address-line2',
@@ -458,19 +442,10 @@ if (/^https?:$/.test(location.protocol) && window === window.top) {
   }
 
   let current = null;
-  let available = false;
-  try {
-    available = ipcRenderer.sendSync('autofill:available') === true;
-  } catch {
-    available = false;
-  }
+  let available = !!start.addresses;
   ipcRenderer.on('autofill:available', (_e, value) => (available = value === true));
 
   // Sign-in fields, for "Fill from Apple Passwords": a password that isn't a new one, or the name beside it.
-  let passwords = false;
-  try {
-    passwords = ipcRenderer.sendSync('passwords:available') === true;
-  } catch {}
   const isPassword = (el) => el instanceof HTMLInputElement && el.type === 'password' && !/new-password|cc-/.test(el.autocomplete);
   function signInField(el) {
     if (!(el instanceof HTMLInputElement) || el.disabled || el.readOnly) return false;
@@ -487,7 +462,7 @@ if (/^https?:$/.test(location.protocol) && window === window.top) {
     ipcRenderer.send('autofill:show', { type, rect: { x: r.left, y: r.top, width: r.width, height: r.height } });
   };
   document.addEventListener('focusin', (e) => {
-    const type = passwords && signInField(e.target) ? 'sign-in' : available && fieldType(e.target);
+    const type = start.passwords && signInField(e.target) ? 'sign-in' : available && fieldType(e.target);
     if (!type) return;
     current = e.target;
     if (!e.target.value) show(e.target, type);
@@ -512,7 +487,7 @@ if (/^https?:$/.test(location.protocol) && window === window.top) {
     if (!(e.target instanceof HTMLFormElement)) return;
     const a = {};
     for (const [el, type] of fieldsIn(e.target)) {
-      const v = (el instanceof HTMLSelectElement ? el.selectedOptions[0]?.text : el.value || '').trim();
+      const v = ((el instanceof HTMLSelectElement ? el.selectedOptions[0]?.text : el.value) || '').trim();
       if (!v) continue;
       const key = { 'address-line1': 'street', 'address-line2': 'street2', tel: 'phone' }[type] || type;
       if (key === 'given-name') a.name = `${v} ${a.name || ''}`.trim();
@@ -527,84 +502,84 @@ if (/^https?:$/.test(location.protocol) && window === window.top) {
 // auto-reject, registerProtocolHandler, two-finger swipe back/forward, selection screenshot,
 // and read aloud.
 
-let operecsHideCss = ''; // CSS for what the user hid on this site (applied further down)
-if (/^https?:$/.test(location.protocol)) {
-  let siteFeatures = null;
-  try {
-    siteFeatures = ipcRenderer.sendSync('site:features');
-    operecsHideCss = (siteFeatures && siteFeatures.hideCss) || '';
-  } catch {
-    siteFeatures = null;
-  }
-
+if (web) {
   // 1. Fingerprinting protection (canvas, WebGL, AudioContext, hardware concurrency) +
   //    per-site autoplay blocking + navigator.registerProtocolHandler
-  if (siteFeatures) {
+  if (start.site) {
     try {
       contextBridge.executeInMainWorld({
-        func: (fpOn, seed, blockAutoplay, reportProtocol) => {
-          if (fpOn) {
-            // Deterministic per-session, per-origin byte tweak on canvas readbacks
-            let h = seed ^ 0x811c9dc5;
-            for (let i = 0; i < location.origin.length; i++) {
-              h ^= location.origin.charCodeAt(i);
-              h = Math.imul(h, 0x01000193);
-            }
-            const getImageData = CanvasRenderingContext2D.prototype.getImageData;
-            CanvasRenderingContext2D.prototype.getImageData = function (sx, sy, sw, sh, ...rest) {
-              const img = getImageData.call(this, sx, sy, sw, sh, ...rest);
-              if (img && img.data && img.data.length >= 16) {
-                const idx = ((Math.abs(h) % 4) * 4) + 2;
-                img.data[idx] = img.data[idx] ^ 1;
+        func: (seed, blockAutoplay, reportProtocol) => {
+          const native = window[Symbol.for('operecs.native')] || ((f) => f);
+          if (seed !== null) {
+            // What a site reads back differs a little from what was drawn or played, in the same way for
+            // as long as Operecs runs and differently on each site: too little to see or hear, enough
+            // that two sites can't tell it's the same computer. Small reads (a colour picker) stay exact.
+            const nudge = (pixels) => {
+              for (let i = 0; i < 16; i++) {
+                if (!((seed >>> i) & 1)) continue;
+                if (pixels[i * 4 + 3]) pixels[i * 4 + 2] ^= 1; // a shade of blue
+                else pixels[i * 4 + 3] = 1; // an empty pixel has no colour
               }
-              return img;
             };
-            (window[Symbol.for('operecs.native')] || ((f) => f))(CanvasRenderingContext2D.prototype.getImageData);
-            const toDataURL = HTMLCanvasElement.prototype.toDataURL;
-            HTMLCanvasElement.prototype.toDataURL = function (...args) {
-              try {
-                const ctx = this.getContext('2d');
-                if (ctx && this.width > 1 && this.height > 1) {
-                  const p = getImageData.call(ctx, 0, 0, 1, 1);
-                  p.data[2] ^= 1;
-                  ctx.putImageData(p, 0, 0);
-                  const res = toDataURL.apply(this, args);
-                  p.data[2] ^= 1;
-                  ctx.putImageData(p, 0, 0);
-                  return res;
+            const canvas2d = CanvasRenderingContext2D.prototype;
+            const { getImageData } = canvas2d;
+            canvas2d.getImageData = { getImageData(sx, sy, sw, sh) {
+              const image = getImageData.apply(this, arguments);
+              if (image.data instanceof Uint8ClampedArray && image.data.length >= 1024) nudge(image.data);
+              return image;
+            } }.getImageData;
+            native(canvas2d.getImageData);
+            const { toDataURL } = HTMLCanvasElement.prototype;
+            HTMLCanvasElement.prototype.toDataURL = { toDataURL() {
+              if (this.width >= 16 && this.width * this.height >= 256) {
+                try {
+                  const copy = document.createElement('canvas'); // the page's own stays as it drew it
+                  copy.width = this.width;
+                  copy.height = this.height;
+                  const ctx = copy.getContext('2d');
+                  ctx.drawImage(this, 0, 0);
+                  const corner = getImageData.call(ctx, 0, 0, 16, 1);
+                  nudge(corner.data);
+                  ctx.putImageData(corner, 0, 0);
+                  return toDataURL.apply(copy, arguments);
+                } catch {
+                  // it may not be read (a picture from another site): the page gets the error it expects
                 }
-              } catch {}
-              return toDataURL.apply(this, args);
-            };
-            (window[Symbol.for('operecs.native')] || ((f) => f))(HTMLCanvasElement.prototype.toDataURL, 'toDataURL');
-            for (const Proto of [ window.WebGLRenderingContext?.prototype, window.WebGL2RenderingContext?.prototype ]) {
-              if (!Proto || !Proto.getParameter) continue;
-              const orig = Proto.getParameter;
-              Proto.getParameter = function (param) {
-                if (param === 0x9245) return 'Apple Inc.';
-                if (param === 0x9246) return 'Apple GPU';
-                return orig.call(this, param);
-              };
-            }
-            if (window.AudioBuffer?.prototype?.getChannelData) {
-              const origChannel = AudioBuffer.prototype.getChannelData;
-              AudioBuffer.prototype.getChannelData = function (ch) {
-                const data = origChannel.call(this, ch);
-                if (data && data.length > 0 && !data.__operecsNoised) {
-                  Object.defineProperty(data, '__operecsNoised', { value: true });
-                  const step = Math.max(1, Math.floor(data.length / 16));
-                  for (let i = 0; i < data.length; i += step) data[i] += ((h & 1) ? 1e-7 : -1e-7);
-                }
-                return data;
-              };
-              (window[Symbol.for('operecs.native')] || ((f) => f))(AudioBuffer.prototype.getChannelData, 'getChannelData');
-            }
-            try {
-              Object.defineProperty(Navigator.prototype, 'hardwareConcurrency', { get: () => 8, configurable: true });
-              if ('deviceMemory' in Navigator.prototype) {
-                Object.defineProperty(Navigator.prototype, 'deviceMemory', { get: () => 8, configurable: true });
               }
-            } catch {}
+              return toDataURL.apply(this, arguments);
+            } }.toDataURL;
+            native(HTMLCanvasElement.prototype.toDataURL);
+            // the graphics chip, as Chrome names it, without saying which
+            const CHIP = { 0x9245: 'Google Inc. (Apple)', 0x9246: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)' };
+            for (const gl of [window.WebGLRenderingContext?.prototype, window.WebGL2RenderingContext?.prototype]) {
+              if (!gl) continue;
+              const { getParameter } = gl;
+              gl.getParameter = { getParameter(name) {
+                const value = getParameter.apply(this, arguments);
+                return (value && CHIP[name]) || value;
+              } }.getParameter;
+              native(gl.getParameter);
+            }
+            if (window.AudioBuffer) {
+              const { getChannelData } = AudioBuffer.prototype;
+              const changed = new WeakSet();
+              AudioBuffer.prototype.getChannelData = { getChannelData() {
+                const samples = getChannelData.apply(this, arguments);
+                if (!changed.has(samples)) {
+                  changed.add(samples);
+                  const by = ((seed & 0xff) + 1) * 1e-9;
+                  for (let i = 0, step = Math.max(1, samples.length >> 4); i < samples.length; i += step) if (samples[i]) samples[i] += by;
+                }
+                return samples;
+              } }.getChannelData;
+              native(AudioBuffer.prototype.getChannelData);
+            }
+            for (const [name, value] of [['hardwareConcurrency', 8], ['deviceMemory', 8]]) {
+              const own = Object.getOwnPropertyDescriptor(Navigator.prototype, name);
+              if (!own) continue;
+              const get = Object.getOwnPropertyDescriptor({ get [name]() { return value; } }, name).get;
+              Object.defineProperty(Navigator.prototype, name, { ...own, get: native(get) });
+            }
           }
 
           if (blockAutoplay) {
@@ -616,10 +591,10 @@ if (/^https?:$/.test(location.protocol)) {
               }
               return origPlay.apply(this, args);
             };
-            (window[Symbol.for('operecs.native')] || ((f) => f))(HTMLMediaElement.prototype.play, 'play');
+            native(HTMLMediaElement.prototype.play, 'play');
           }
 
-          const SAFE_SCHEMES = new Set(['bitcoin', 'geo', 'im', 'irc', 'ircs', 'magnet', 'mailto', 'Matrix', 'mms', 'news', 'nntp', 'openpgp4fpr', 'sftp', 'sip', 'sms', 'smsto', 'ssh', 'tel', 'urn', 'webcal', 'wtai', 'xmpp']);
+          const SAFE_SCHEMES = new Set(['bitcoin', 'geo', 'im', 'irc', 'ircs', 'magnet', 'mailto', 'matrix', 'mms', 'news', 'nntp', 'openpgp4fpr', 'sftp', 'sip', 'sms', 'smsto', 'ssh', 'tel', 'urn', 'webcal', 'wtai', 'xmpp']);
           Navigator.prototype.registerProtocolHandler = function (scheme, url) {
             const s = String(scheme || '').trim().toLowerCase();
             if (!SAFE_SCHEMES.has(s) && !/^web\+[a-z]+$/.test(s)) {
@@ -631,12 +606,11 @@ if (/^https?:$/.test(location.protocol)) {
             }
             reportProtocol(s, resolved.href);
           };
-          (window[Symbol.for('operecs.native')] || ((f) => f))(Navigator.prototype.registerProtocolHandler, 'registerProtocolHandler');
+          native(Navigator.prototype.registerProtocolHandler, 'registerProtocolHandler');
         },
         args: [
-          !!siteFeatures.fingerprintingProtection,
-          siteFeatures.seed || 12345,
-          !!siteFeatures.blockAutoplay,
+          start.site.fingerprintSeed,
+          start.site.blockAutoplay,
           (scheme, url) => ipcRenderer.send('protocol:register', { scheme, url }),
         ],
       });
@@ -646,7 +620,7 @@ if (/^https?:$/.test(location.protocol)) {
   }
 
   // 2. Cookie banner auto-reject (top frame)
-  if (siteFeatures && siteFeatures.rejectCookies && window === window.top) {
+  if (start.site && start.site.rejectCookies && window === window.top) {
     const REJECT_SELECTORS = [
       '#onetrust-reject-all-handler',
       '#CybotCookiebotDialogBodyButtonDecline',
@@ -699,7 +673,7 @@ if (/^https?:$/.test(location.protocol)) {
 }
 
 // ---- Two-finger horizontal swipe back/forward with an arrow indicator (top frame)
-if ((/^https?:$/.test(location.protocol) || /^browser:$/.test(location.protocol)) && window === window.top && location.href !== 'browser://ui/') {
+if ((web || /^browser:$/.test(location.protocol)) && window === window.top && location.href !== 'browser://ui/') {
   let swipeX = 0;
   let swipeTimer = null;
   let arrowHost = null;
@@ -986,7 +960,7 @@ if (window === window.top && location.href !== 'browser://ui/') {
 }
 
 // ---- Memory saver: is something typed here and not sent yet? (lib/memory.js keeps such tabs awake)
-if (/^https?:$/.test(location.protocol)) {
+if (web) {
   const typed = new Set();
   document.addEventListener('input', (e) => {
     const el = e.composedPath()[0];
@@ -1002,13 +976,13 @@ if (/^https?:$/.test(location.protocol)) {
 }
 
 // ---- Hide any element for good: what's hidden on this site, and the picker (lib/hide.js)
-if (/^https?:$/.test(location.protocol) && window === window.top) {
+if (web && window === window.top) {
   let cssKey = null;
   const setCss = (css) => {
     if (cssKey) webFrame.removeInsertedCSS(cssKey);
     cssKey = css ? webFrame.insertCSS(css, { cssOrigin: 'user' }) : null;
   };
-  setCss(operecsHideCss);
+  setCss((start.site && start.site.hideCss) || '');
   ipcRenderer.on('hide:css', (_e, css) => setCss(String(css || '')));
 
   // A selector for the element that should still fit after a reload: its id, else its classes and
@@ -1164,10 +1138,23 @@ if (window === window.top) {
 
 // ---- Link rules (lib/linkrules.js): which link the user clicked. Only a link to another site, only
 // in the page itself, and only a real click: what a page does by itself is never sent elsewhere.
-if (window === window.top && /^https?:$/.test(location.protocol)) {
+if (window === window.top && web) {
   window.addEventListener('click', (e) => {
     if (!e.isTrusted || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const link = e.composedPath().find((n) => n instanceof HTMLAnchorElement && n.href);
     if (link && /^https?:/.test(link.protocol) && link.host !== location.host) ipcRenderer.send('link:clicked', link.href);
   }, true);
+}
+
+// ---- Step back (lib/stepback.js): two fingers pinching together on the trackpad, which arrives as a
+// wheel with Ctrl that nobody holds. Pages that zoom by themselves (maps, drawing apps) keep it.
+if (location.href !== 'browser://ui/') {
+  let held = false;
+  window.addEventListener('keydown', (e) => (held = held || e.key === 'Control'), true);
+  window.addEventListener('keyup', (e) => (held = held && e.key !== 'Control'), true);
+  window.addEventListener('blur', () => (held = false));
+  window.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey || held || !e.isTrusted || !e.deltaY) return;
+    setTimeout(() => e.defaultPrevented || ipcRenderer.send('page:pinch', e.deltaY)); // once the page has had its say
+  }, { passive: true });
 }

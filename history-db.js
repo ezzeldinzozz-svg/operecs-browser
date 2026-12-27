@@ -6,6 +6,8 @@
 //
 //   visits      one row per visit (url, title, time in Unix ms)
 //   pages       one row per URL: latest title, visit count, last visit (suggestions, tiles)
+//   last_visit  the highest visit id there has been. SQLite would give the ids of deleted visits out
+//               again, and sync, which goes by them, would take the new visits for ones already sent
 //   visits_fts  FTS5 full-text index over visit titles and URLs (History page search)
 
 const { DatabaseSync } = require('node:sqlite');
@@ -40,6 +42,7 @@ function open(file) {
       icon TEXT NOT NULL,
       updated INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS last_visit (only INTEGER PRIMARY KEY CHECK (only = 1), id INTEGER NOT NULL);
     CREATE VIRTUAL TABLE IF NOT EXISTS visits_fts USING fts5(
       title, url, content = 'visits', content_rowid = 'id', tokenize = 'unicode61 remove_diacritics 2'
     );
@@ -54,9 +57,12 @@ function open(file) {
       INSERT INTO visits_fts (rowid, title, url) VALUES (new.id, new.title, new.url);
     END;
   `);
+  const lastId = 'MAX(COALESCE((SELECT MAX(id) FROM visits), 0), COALESCE((SELECT id FROM last_visit), 0))';
   q = {
+    lastId: db.prepare(`SELECT ${lastId} AS id`),
+    keepLastId: db.prepare(`INSERT INTO last_visit (only, id) VALUES (1, ${lastId}) ON CONFLICT (only) DO UPDATE SET id = excluded.id`),
     latest: db.prepare('SELECT id, url FROM visits ORDER BY time DESC, id DESC LIMIT 1'),
-    insert: db.prepare('INSERT INTO visits (url, title, time) VALUES (?, ?, ?)'),
+    insert: db.prepare(`INSERT INTO visits (id, url, title, time) VALUES (1 + ${lastId}, ?, ?, ?)`),
     touch: db.prepare('UPDATE visits SET time = ? WHERE id = ?'),
     upsertPage: db.prepare(`
       INSERT INTO pages (url, title, visits, last) VALUES (?, ?, 1, ?)
@@ -80,6 +86,7 @@ function open(file) {
     all: db.prepare('SELECT url, title, time FROM visits ORDER BY time DESC'),
     setIcon: db.prepare('INSERT INTO icons (site, icon, updated) VALUES (?, ?, ?) ON CONFLICT (site) DO UPDATE SET icon = excluded.icon, updated = excluded.updated'),
     getIcon: db.prepare('SELECT icon FROM icons WHERE site = ?'),
+    removeIcon: db.prepare('DELETE FROM icons WHERE site = ?'),
   };
   if (q.count.get().n > MAX_VISITS * 1.1) prune();
 }
@@ -95,6 +102,12 @@ const transaction = (fn) => {
     throw err;
   }
 };
+
+// Everything that deletes visits goes through here.
+const deletion = (fn) => transaction(() => {
+  q.keepLastId.run();
+  return fn();
+});
 
 // A page visit. Visiting the same URL again right away (reloads, redirects to itself) only
 // refreshes the time of that visit.
@@ -142,7 +155,7 @@ function recentPages(limit = 10) {
 }
 
 function removeUrl(url) {
-  transaction(() => {
+  deletion(() => {
     db.prepare('DELETE FROM visits WHERE url = ?').run(url);
     db.prepare('DELETE FROM pages WHERE url = ?').run(url);
   });
@@ -151,7 +164,7 @@ function removeUrl(url) {
 // Every visit whose site (host without "www.") is `site`, as siteOf() in main.js decides.
 function removeWhere(test) {
   const urls = db.prepare('SELECT url FROM pages').all().map((r) => r.url).filter(test);
-  transaction(() => {
+  deletion(() => {
     const visits = db.prepare('DELETE FROM visits WHERE url = ?');
     const pages = db.prepare('DELETE FROM pages WHERE url = ?');
     for (const url of urls) {
@@ -163,21 +176,21 @@ function removeWhere(test) {
 }
 
 function removeBefore(time) {
-  transaction(() => {
+  deletion(() => {
     db.prepare('DELETE FROM visits WHERE time < ?').run(time);
     rebuildPages();
   });
 }
 
 function removeSince(time) {
-  transaction(() => {
+  deletion(() => {
     db.prepare('DELETE FROM visits WHERE time >= ?').run(time);
     rebuildPages();
   });
 }
 
 function clear() {
-  transaction(() => {
+  deletion(() => {
     db.exec('DELETE FROM visits; DELETE FROM pages;');
   });
   db.exec("INSERT INTO visits_fts (visits_fts) VALUES ('rebuild')");
@@ -208,23 +221,28 @@ function importVisits(rows) {
 }
 
 function prune() {
-  transaction(() => {
+  deletion(() => {
     db.prepare('DELETE FROM visits WHERE id IN (SELECT id FROM visits ORDER BY time DESC LIMIT -1 OFFSET ?)').run(MAX_VISITS);
     rebuildPages();
   });
 }
 
 // Site icons (small data: URLs) for new tab tiles.
+// Every site with a page in the history, as `siteOf` names them.
+const sites = (siteOf) => new Set(db.prepare('SELECT url FROM pages').all().map((r) => siteOf(r.url)));
+const removeIcons = (test) => transaction(() => {
+  for (const { site } of db.prepare('SELECT site FROM icons').all()) if (test(site)) q.removeIcon.run(site);
+});
 const setSiteIcon = (site, icon) => q.setIcon.run(site, icon, Date.now());
 const siteIcon = (site) => (q.getIcon.get(site) || {}).icon || '';
 
-// Sync: visits added after a row id (oldest first), and the newest row id.
+// Sync: visits added after a row id (oldest first), and the last id given out.
 const visitsAfter = (id, limit = 1000) => db.prepare('SELECT id, url, title, time FROM visits WHERE id > ? ORDER BY id LIMIT ?').all(id, limit);
 const countVisitsAfter = (id) => db.prepare('SELECT COUNT(*) AS n FROM visits WHERE id > ?').get(id).n;
-const maxVisitId = () => (db.prepare('SELECT MAX(id) AS id FROM visits').get().id || 0);
+const lastVisitId = () => q.lastId.get().id;
 
 const all = () => q.all.all();
 const count = () => q.count.get().n;
 const close = () => db && db.close();
 
-module.exports = { setSiteIcon, siteIcon, open, addVisit, updateTitle, list, pagesMatching, topPages, recentPages, removeUrl, removeWhere, removeBefore, removeSince, clear, importVisits, visitsAfter, countVisitsAfter, maxVisitId, all, count, close };
+module.exports = { sites, removeIcons, setSiteIcon, siteIcon, open, addVisit, updateTitle, list, pagesMatching, topPages, recentPages, removeUrl, removeWhere, removeBefore, removeSince, clear, importVisits, visitsAfter, countVisitsAfter, lastVisitId, all, count, close };

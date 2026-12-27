@@ -4,8 +4,10 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src data: crx:">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="room.css">
 </head>
 <body>
+  <div id="room-floor" hidden></div>
   <div id="page-frames" aria-hidden="true"></div>
   <div id="devicebars"></div>
   <div id="side" role="complementary" aria-label="Side panel" hidden>
@@ -19,6 +21,7 @@
   <div id="tabstrip">
     <div id="tablist" role="tablist" aria-label="Tabs"></div>
     <button id="newtab" title="New tab" aria-label="New tab"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg><span class="newtab-label">New tab</span></button>
+    <button id="stepback" title="Step back: every tab at a glance (⇧⌘\)" aria-label="Step back"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.25" y="7" width="11.5" height="6.75" rx="1.6"/><path d="M4 4.6h8M5.75 2.25h4.5"/></svg></button>
   </div>
   <div id="toolbar">
     <button id="sidebar-toggle" title="Collapse vertical tabs" aria-label="Toggle vertical tabs width"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M6 3v10"/></svg></button>
@@ -164,6 +167,19 @@
       <div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>↵</kbd> open</span><span><kbd>esc</kbd> close</span></div>
     </div>
   </div>
+  <div id="room" role="dialog" aria-label="Step back: every tab at a glance" hidden>
+    <div id="room-light"></div>
+    <div id="room-grab"></div>
+    <div id="room-cards" role="listbox" aria-label="Open tabs"></div>
+    <div id="room-acts"></div>
+    <div id="room-foot">
+      <div id="room-count" aria-live="polite"><span id="room-n"></span>&nbsp;open<i id="room-dot"></i></div>
+      <button id="room-quiet" tabindex="-1" hidden></button>
+      <div id="room-tips"><span><b>Type</b> to find</span><span><b>Click</b> to go in</span><span><b>Flick up</b> to close</span><span><b>Esc</b> to go back</span></div>
+    </div>
+    <div id="room-box"><input id="room-q" type="text" spellcheck="false" autocomplete="off" aria-label="Find a tab, a site or a command" role="combobox" aria-expanded="true" aria-controls="room-cards"></div>
+    <canvas id="room-fx" aria-hidden="true" hidden></canvas>
+  </div>
   <div id="dialog" hidden>
     <div class="dlg-box" role="alertdialog" aria-modal="true" aria-labelledby="dlg-message" aria-describedby="dlg-detail">
       <div class="dlg-badge" id="dlg-badge" aria-hidden="true"></div>
@@ -185,5 +201,6 @@
   <script src="record.js"></script>
   <script src="volume.js"></script>
   <script src="side.js"></script>
+  <script src="room.js"></script>
 </body>
 </html>

@@ -34,6 +34,8 @@ jobs:
         run: node scripts/smoke-test.js dist/win-unpacked/Operecs.exe
       - name: Feature tests (the same end-to-end checks as on the Mac)
         run: node scripts/feature-test.js
+      - name: Sync server tests
+        run: node scripts/server-test.js
       - name: Sync tests (local sync server, two browsers)
         run: node scripts/sync-test.js
       - name: Agent control tests (MCP)

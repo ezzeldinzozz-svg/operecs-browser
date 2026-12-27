@@ -337,50 +337,129 @@ if (api.onPageFrames) api.onPageFrames(renderPageFrames);
 // ---- motion: a new tab grows in, and the others glide to their new places. The strip is built anew
 // on every change, so each animation starts from where things were on the screen.
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const GLIDE = { duration: 180, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
+const SPRING = 'linear(0, 0.04, 0.135, 0.257, 0.385, 0.509, 0.621, 0.717, 0.796, 0.86, 0.909, 0.945, 0.972, 0.99, 1.002, 1.009, 1.013, 1.014, 1.014, 1.013, 1.011, 1.009, 1.007, 1.006, 1)'; // as in style.css
+const GLIDE = { duration: 360, easing: SPRING, id: 'glide' };
+const GO = { duration: 110, easing: 'ease-out' };
+let movingTimer = null;
 let seenTabs = null; // id → when it first showed up (0: was there from the start)
 
+const tabEls = () => [...tablist.querySelectorAll('.tab:not(.ghost)')];
+
 function tabPlaces() {
-  if (calm.matches || document.hidden) return null;
+  if (calm.matches || document.hidden || !tablist.offsetParent) return null;
   const places = new Map();
-  for (const el of tablist.querySelectorAll('.tab')) {
+  for (const el of tabEls()) {
     const r = el.getBoundingClientRect();
-    places.set(el.dataset.id, { x: r.left, y: r.top });
+    places.set(el.dataset.id, { x: r.left, y: r.top, w: r.width, h: r.height, el });
   }
-  return { places, width: innerWidth, vertical: document.body.classList.contains('vertical'), scroll: tablist.scrollLeft + tablist.scrollTop };
+  const active = tablist.querySelector('.tab.active:not(.ghost)');
+  const lit = active && active.querySelector('.lit').getBoundingClientRect(); // (where it is now, also midway)
+  const after = [...$('tabstrip').children].filter((el) => el !== tablist && el.offsetParent).map((el) => [el, el.getBoundingClientRect()]); // the buttons behind the tabs
+  return { places, after, from: active && { id: active.dataset.id, x: lit.left, y: lit.top, w: lit.width, h: lit.height, tab: active.offsetWidth }, vertical: document.body.classList.contains('vertical'), scroll: tablist.scrollLeft + tablist.scrollTop };
 }
 
+// New tabs come in, the others glide to where they belong, the highlight slides to the active one,
+// and a closed tab fades where it was. (The tabs keep their elements, so a glide can be caught midway.)
 function moveTabs(before) {
   const now = performance.now();
   const first = !seenTabs;
   const seen = new Map();
-  const els = [...tablist.querySelectorAll('.tab')];
+  const els = tabEls();
   for (const el of els) seen.set(el.dataset.id, first ? 0 : (seenTabs.get(el.dataset.id) ?? now));
   seenTabs = seen;
   if (first || !before || !before.places.size || tablist.scrollLeft + tablist.scrollTop !== before.scroll) return;
   const vertical = document.body.classList.contains('vertical');
   if (before.vertical !== vertical) return;
   if (els.filter((el) => before.places.has(el.dataset.id)).length < Math.min(els.length, before.places.size) / 2) return; // another space
+  for (const el of [...els, ...before.after.map(([e]) => e)]) for (const a of el.getAnimations()) if (a.id === 'glide') a.cancel();
+  const from = before.from;
+  for (const [el, was] of before.after) {
+    const r = el.getBoundingClientRect();
+    const [dx, dy] = [Math.round(was.left - r.left), Math.round(was.top - r.top)];
+    if (r.width && (dx || dy)) el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], GLIDE);
+  }
+  // a tab on its way may reach past the end of the strip: not cut off there (unless the strip scrolls)
+  tablist.classList.toggle('moving', tablist.scrollWidth <= tablist.clientWidth && tablist.scrollHeight <= tablist.clientHeight);
+  clearTimeout(movingTimer);
+  movingTimer = setTimeout(() => tablist.classList.remove('moving'), GLIDE.duration);
   for (const el of els) {
     const age = now - seen.get(el.dataset.id);
     const was = before.places.get(el.dataset.id);
+    const r = el.getBoundingClientRect();
     if (seen.get(el.dataset.id) && age < GLIDE.duration) {
-      const a = el.animate([{ opacity: 0, transform: vertical ? 'translateY(-8px)' : 'scale(0.92)' }, { opacity: 1, transform: 'none' }], GLIDE);
+      if (el.getAnimations().some((a) => a.id === 'come')) continue; // still coming in
+      const a = el.animate([{ opacity: 0, transform: vertical ? 'translateY(-10px) scale(0.96)' : 'scale(0.86)' }, { opacity: 1, transform: 'none' }], { ...GLIDE, id: 'come' });
       a.currentTime = age;
     } else if (was) {
-      const r = el.getBoundingClientRect();
       const dx = Math.round(was.x - r.left);
       const dy = Math.round(was.y - r.top);
       if (dx || dy) el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], GLIDE);
     }
+    if (el.classList.contains('active') && from && was && (from.id !== el.dataset.id || from.tab !== el.offsetWidth)) {
+      const [left, top] = [from.x - was.x, from.y - was.y]; // (the tab itself starts from where it was)
+      const lit = el.querySelector('.lit');
+      for (const a of lit.getAnimations()) a.cancel();
+      lit.animate([{ inset: `${top}px ${r.width - left - from.w}px ${r.height - top - from.h}px ${left}px` }, { inset: '0px' }], { duration: 360, easing: SPRING });
+    }
+  }
+  const box = tablist.getBoundingClientRect();
+  for (const [id, p] of before.places) {
+    if (seen.has(id) || p.w < 1) continue;
+    const ghost = p.el;
+    ghost.classList.add('ghost');
+    ghost.classList.remove('active');
+    ghost.removeAttribute('data-id');
+    ghost.setAttribute('aria-hidden', 'true');
+    Object.assign(ghost.style, { left: `${p.x - box.left + tablist.scrollLeft}px`, top: `${p.y - box.top + tablist.scrollTop}px`, width: `${p.w}px`, height: `${p.h}px` });
+    tablist.append(ghost);
+    ghost.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.88)' }], { ...GO, fill: 'forwards' }).finished.catch(() => {}).then(() => ghost.remove());
   }
 }
 
-function renderTab(t, isActive, groupColor) {
+// Only what changed is made again: a page that loads tells about itself several times a second, and a
+// full strip has hundreds of elements.
+const LOOK = ['id', 'title', 'loading', 'favicon', 'pinned', 'account', 'groupId', 'split', 'multi', 'sleeping', 'capture', 'audible', 'muted'];
+function renderTabs(state) {
+  const have = new Map([...tablist.children].filter((e) => !e.classList.contains('ghost')).map((e) => [e.dataset.id ? `t${e.dataset.id}` : `g${e.dataset.groupId}`, e]));
+  const want = [];
+  const use = (key, look, make) => {
+    const old = have.get(key);
+    if (old && old.look === look) return void want.push(old);
+    const e = make();
+    e.look = look;
+    const lit = old && old.querySelector('.lit');
+    if (lit) e.querySelector('.lit').replaceWith(lit); // it may be sliding: a tab that starts loading doesn't stop it
+    want.push(e);
+  };
+  const groups = new Map((state.groups || []).map((g) => [g.id, g]));
+  const seen = new Set();
+  for (const t of state.tabs) {
+    const g = t.groupId ? groups.get(t.groupId) : null;
+    if (g && !seen.has(g.id)) {
+      seen.add(g.id);
+      use(`g${g.id}`, JSON.stringify([g, renamingGroupId === g.id]), () => renderGroupHeader(g));
+    }
+    const active = t.id === state.activeId;
+    if (g && g.collapsed && !active && t.id !== state.splitId) continue;
+    use(`t${t.id}`, JSON.stringify([LOOK.map((k) => t[k]), g ? g.color : null]), () => renderTab(t, g ? g.color : null));
+    const e = want[want.length - 1];
+    e.classList.toggle('active', active);
+    e.setAttribute('aria-selected', String(active || !!t.multi));
+    e.tabIndex = active ? 0 : -1;
+  }
+  const keep = new Set(want);
+  for (const e of have.values()) if (!keep.has(e)) e.remove();
+  let at = tablist.firstElementChild;
+  for (const e of want) {
+    if (e === at) at = at.nextElementSibling;
+    else tablist.insertBefore(e, at);
+  }
+}
+
+function renderTab(t, groupColor) {
   const el = document.createElement('div');
   el.className =
     'tab' +
-    (isActive ? ' active' : '') +
     (t.pinned ? ' pinned' : '') +
     (t.sleeping ? ' sleeping' : '') +
     (t.multi ? ' multi' : '') +
@@ -392,10 +471,11 @@ function renderTab(t, isActive, groupColor) {
     el.style.setProperty('--account-color', t.account.color);
   }
   el.setAttribute('role', 'tab');
-  el.setAttribute('aria-selected', String(isActive || !!t.multi));
-  el.tabIndex = isActive ? 0 : -1;
   el.setAttribute('aria-label', t.title + (t.account ? `, ${t.account.name}` : '') + (t.audible ? ', playing audio' : '') + (t.muted ? ', muted' : ''));
   el.draggable = true;
+  const lit = document.createElement('i');
+  lit.className = 'lit';
+  el.append(lit);
 
   const makeLetter = () => {
     const dot = document.createElement('span');
@@ -519,25 +599,18 @@ function renderTab(t, isActive, groupColor) {
   el.addEventListener('dragleave', () => el.classList.remove('drop-before', 'drop-after'));
   el.addEventListener('drop', (e) => {
     e.preventDefault();
-    const tabEls = [...tablist.querySelectorAll('.tab')];
+    const behind = el.classList.contains('drop-after');
     if (dragId === null && [...e.dataTransfer.types].includes(TAB_DRAG_TYPE)) {
-      const index = tabEls.indexOf(el) + (el.classList.contains('drop-after') ? 1 : 0);
       el.classList.remove('drop-before', 'drop-after');
-      api.adoptTab(e.dataTransfer.getData(TAB_DRAG_TYPE), index);
-      return;
-    }
-    if (dragId === null || dragId === t.id) return;
-    const ids = tabEls.map((x) => Number(x.dataset.id));
-    const from = ids.indexOf(dragId);
-    let to = ids.indexOf(t.id) + (el.classList.contains('drop-after') ? 1 : 0);
-    if (from < to) to -= 1; // the dragged tab leaves its old slot first
-    api.moveTab(dragId, to);
+      api.adoptTab(e.dataTransfer.getData(TAB_DRAG_TYPE), t.id, behind);
+    } else if (dragId !== null && dragId !== t.id) api.moveTab(dragId, t.id, behind);
   });
   el.dataset.id = String(t.id);
   return el;
 }
 
 function render(state) {
+  if (typeof room !== 'undefined') room.update(state);
   const active = state.tabs.find((t) => t.id === state.activeId);
   document.body.classList.toggle('private', state.private);
   // an installed web app: one page, a slim bar with its title (and the site, when it left its own)
@@ -598,18 +671,7 @@ function render(state) {
 
   const focusedTab = tablist.contains(document.activeElement) ? document.activeElement.dataset.id : null;
   const before = tabPlaces();
-  tablist.textContent = '';
-  const groupsById = new Map((state.groups || []).map((g) => [g.id, g]));
-  const renderedGroups = new Set();
-  for (const t of state.tabs) {
-    const g = t.groupId ? groupsById.get(t.groupId) : null;
-    if (g && !renderedGroups.has(g.id)) {
-      renderedGroups.add(g.id);
-      tablist.append(renderGroupHeader(g));
-    }
-    if (g && g.collapsed && t.id !== state.activeId && t.id !== state.splitId) continue;
-    tablist.append(renderTab(t, t.id === state.activeId, g ? g.color : null));
-  }
+  renderTabs(state);
   if (focusedTab) tablist.querySelector(`.tab[data-id="${focusedTab}"]`)?.focus(); // keep keyboard focus across re-renders
   const activeEl = tablist.querySelector('.tab.active');
   if (activeEl) activeEl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -884,16 +946,31 @@ $('toolbar').addEventListener('contextmenu', (e) => {
 // ---- overlay: the toolbar view stretches over the page while a dropdown or popup is open
 
 let overlayOpen = false;
-function setOverlay() {
+let overlayTimer = null;
+const LEAVING = 130; // how long a panel takes to go (style.css): until then the page stays underneath
+function setOverlay(now = false) {
   const open =
     document.body.classList.contains('sidebar-hover') ||
     document.body.classList.contains('bmbar-hovered') ||
     document.body.classList.contains('bare-peek') ||
+    (typeof room !== 'undefined' && room.up) || // Step back (room.js)
     ['suggest', 'sitepopup', 'screenpicker', 'devicepicker', 'dialog', 'palette', 'dlpanel', 'bmpopup', 'laterpopup', 'tabpreview', 'sidesize', 'side-drop'].some((id) => !$(id).hidden);
-  if (open !== overlayOpen) {
+  // a field in a panel that is on its way out no longer gets what is typed
+  const typing = document.activeElement;
+  if (typing && typing !== document.body && typing.closest('[hidden]')) typing.blur();
+  if (open === overlayOpen) {
+    clearTimeout(overlayTimer);
+    overlayTimer = null;
+    return;
+  }
+  const set = () => {
+    clearTimeout(overlayTimer);
+    overlayTimer = null;
     overlayOpen = open;
     api.setOverlay(open);
-  }
+  };
+  if (open || now === true || calm.matches) set();
+  else overlayTimer ??= setTimeout(set, LEAVING); // (asked again meanwhile: the wait doesn't start over)
 }
 
 // ---- "hide everything": the bars slide in over the page when the pointer touches the window's edge,
@@ -1369,11 +1446,15 @@ function anchorPopup(pop, button) {
   if (!r || !r.width) return;
   pop.style.top = `${Math.round(r.bottom + 6)}px`;
   if (r.left + r.width / 2 > innerWidth / 2) {
-    pop.style.right = `${Math.max(8, Math.round(innerWidth - r.right))}px`;
+    const right = Math.max(8, Math.round(innerWidth - r.right));
+    pop.style.right = `${right}px`;
     pop.style.left = 'auto';
+    pop.style.setProperty('--from', `calc(100% - ${Math.round(innerWidth - right - r.left - r.width / 2)}px) -10px`);
   } else {
-    pop.style.left = `${Math.max(8, Math.round(r.left))}px`;
+    const left = Math.max(8, Math.round(r.left));
+    pop.style.left = `${left}px`;
     pop.style.right = 'auto';
+    pop.style.setProperty('--from', `${Math.round(r.left + r.width / 2 - left)}px -10px`);
   }
 }
 
@@ -2077,9 +2158,9 @@ function palAccKeys(acc, mac) {
   });
 }
 
-function palRank() {
-  const q = $('pal-input').value.trim().toLowerCase();
-  const { items } = pal;
+// (also for what's typed in Step back, room.js)
+function palRank(text = $('pal-input').value.trim(), items = pal.items, history = pal.history) {
+  const q = text.toLowerCase();
   const scored = (list, extra = () => 0) =>
     list
       .map((it) => {
@@ -2105,8 +2186,8 @@ function palRank() {
       tab: scored(items.tabs),
       later: scored(items.later),
       bookmark: scored(items.bookmarks),
-      history: (pal.history || []).filter((h) => !items.bookmarks.some((b) => b.id === h.id)),
-      search: [{ kind: 'search', id: q, title: looksLikeAddress($('pal-input').value.trim()) ? `Go to ${$('pal-input').value.trim()}` : `Search for “${$('pal-input').value.trim()}”`, sub: 'Address bar' }],
+      history: (history || []).filter((h) => !items.bookmarks.some((b) => b.id === h.id)),
+      search: [{ kind: 'search', id: q, title: looksLikeAddress(text) ? `Go to ${text}` : `Search for “${text}”`, sub: 'Address bar' }],
     };
   }
   const results = [];
@@ -2361,7 +2442,7 @@ api.onLaterShow(() => openLater());
 // ---- keyboard: arrows move between tabs, Enter/Space selects, Delete closes
 
 tablist.addEventListener('keydown', (e) => {
-  const tabs = [...tablist.querySelectorAll('.tab')];
+  const tabs = tabEls();
   const i = tabs.indexOf(document.activeElement);
   if (i === -1) return;
   const id = Number(tabs[i].dataset.id);
@@ -2433,7 +2514,7 @@ $('tabstrip').addEventListener('drop', (e) => {
   if (dragId !== null || hasFiles(e)) return; // files: the document's handler below
   if ([...e.dataTransfer.types].includes(TAB_DRAG_TYPE)) {
     e.preventDefault();
-    if (!e.target.closest('.tab')) api.adoptTab(e.dataTransfer.getData(TAB_DRAG_TYPE), tablist.querySelectorAll('.tab').length);
+    if (!e.target.closest('.tab')) api.adoptTab(e.dataTransfer.getData(TAB_DRAG_TYPE)); // at the end
     return;
   }
   const text = (e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain') || '').split('\n')[0].trim();

@@ -133,6 +133,31 @@ function launch(name, inspectPort) {
     const aVisit = await a.main(`return H.list({ query: 'Visited page' }).length`);
     check('a history deletion on B reaches A', aVisit === 0, `visits left: ${aVisit}`);
 
+    // a page deleted while an upload is under way still reaches the other device
+    await a.main("H.addVisit('https://sync-test.example/late', 'Deleted late', Date.now() - 50000); return await S.round()");
+    await b.main('return await S.round()');
+    const arrived = await b.main("return H.list({ query: 'Deleted late' }).length");
+    const meanwhile = await a.main(`
+      H.importVisits(Array.from({ length: 3000 }, (_, i) => ({ url: 'https://bulk.example/' + i, title: 'Bulk', time: Date.now() - i * 1000 })));
+      const round = S.round();
+      for (let i = 0; i < 400 && !((S.status().progress || {}).done > 0); i++) await new Promise((r) => setTimeout(r, 5));
+      const during = S.status().syncing;
+      H.removeUrl('https://sync-test.example/late');
+      S.historyDeleted({ op: 'url', url: 'https://sync-test.example/late' });
+      await round; await S.round();
+      return during;`);
+    await b.main('return await S.round()');
+    check('a deletion made during an upload isn’t lost', arrived === 1 && meanwhile && (await b.main("return H.list({ query: 'Deleted late' }).length")) === 0, JSON.stringify({ arrived, meanwhile }));
+
+    // clearing the history: what you visit next is synced like before
+    await a.main("H.clear(); S.historyDeleted({ op: 'all' }); await S.round(); H.addVisit('https://sync-test.example/after', 'After clearing', Date.now()); return await S.round()");
+    await b.main('return await S.round()');
+    check('history goes on syncing after it was cleared', (await b.main("return H.list({ query: 'After clearing' }).length")) === 1 && (await b.main("return H.list({ query: 'Bulk' }).length")) === 0);
+    // …also where it had stopped (v0.30 and earlier gave the ids of deleted visits out again)
+    await a.main("S._test.store().data.sync.historyPushedId = 1e6; H.addVisit('https://sync-test.example/healed', 'Healed', Date.now()); return await S.round()");
+    await b.main('return await S.round()');
+    check('…and starts again where that had stopped it', (await b.main("return H.list({ query: 'Healed' }).length")) === 1);
+
     // a bookmark deleted on A disappears on B
     await a.main(`const bm = B.all().find((x) => x.title === 'In a folder'); B.remove(bm.id); return await S.round();`);
     await b.main('return await S.round()');

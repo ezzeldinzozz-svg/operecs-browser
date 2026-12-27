@@ -622,6 +622,7 @@ function onRequest(req, res) {
   if (req.method === 'DELETE') return send(200, {});
   if (req.method !== 'POST') return send(405, { error: 'method not allowed' }, { allow: 'POST' });
   let body = '';
+  req.setEncoding('utf8'); // a letter can arrive in two halves
   req.on('data', (c) => {
     body += c;
     if (body.length > 1024 * 1024) req.destroy();

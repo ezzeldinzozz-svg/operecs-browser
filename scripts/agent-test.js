@@ -83,6 +83,20 @@ function rpc(port, token, body, headers = {}) {
     const names = list.body.result.tools.map((t) => t.name);
     check('tools/list', ['open', 'snapshot', 'click', 'type', 'read', 'find'].every((n) => names.includes(n)), names.join(','));
 
+    // a message can arrive in pieces, cut in the middle of a letter
+    const split = await new Promise((resolve, reject) => {
+      const data = Buffer.from(JSON.stringify({ jsonrpc: '2.0', id: id++, method: 'قراءة' }));
+      const cut = data.indexOf(Buffer.from('ق')) + 1;
+      const req = http.request({ host: '127.0.0.1', port, path: '/mcp', method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` } }, (res) => {
+        let out = '';
+        res.setEncoding('utf8').on('data', (c) => (out += c)).on('end', () => resolve(JSON.parse(out).error.message));
+      });
+      req.on('error', reject);
+      req.write(data.subarray(0, cut));
+      setTimeout(() => req.end(data.subarray(cut)), 150);
+    });
+    check('letters survive a message that comes in pieces', split === 'Unknown method قراءة', split);
+
     console.log('Tools');
     const opened = await call('open', { url: 'http://localhost:8799/' });
     check('open a page in the Agent window', !opened.error && opened.text.includes('Agent test'), opened.text);

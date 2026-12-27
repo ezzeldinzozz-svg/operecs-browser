@@ -120,6 +120,8 @@ function harness({ file, parts, ports, site, fresh = [], data = {}, settings = {
     const app = spawn(require('electron'), [`--inspect=${MAIN}`, '.', `--remote-debugging-port=${PAGES}`, ...(process.platform === 'darwin' ? ['--use-mock-keychain'] : [])], { cwd: ROOT, env: { ...process.env, OPERECS_TEST_BACKGROUND: '1', BROWSER_PROFILE_DIR: profile }, stdio: process.env.VERBOSE ? 'inherit' : 'ignore' });
     try {
       const began = Date.now();
+      // (nothing of the app's own is asked for before it has started: that would load its files out of order)
+      await until(() => evaluate(MAIN, "!!process.mainModule && process.mainModule.require('electron').app.isReady()"), 30000);
       const up = await until(() => main('return !!w && !w.chromeView.webContents.isLoading()'), 30000);
       if (!up) throw new Error(`no window after ${Math.round((Date.now() - began) / 1000)} s: ${await main("return JSON.stringify({ ready: E.app.isReady(), windows: M.windows.length, all: E.BaseWindow.getAllWindows().length, loading: w && w.chromeView.webContents.isLoading() })").catch((err) => err.message)}`);
       // the window has to be painting for drags and pictures, but needn't be seen

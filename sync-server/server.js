@@ -21,7 +21,7 @@
 // Anything outside /v1 is the Operecs website, served from WEBSITE (a folder of static files; the
 // Docker image copies the repository's website/ there). Without WEBSITE those paths are 404.
 //
-// Every chain request carries "Authorization: Bearer <token>". The first request for a new chain
+// Every chain request carries "Authorization: Bearer <token>". The first upload to a new chain
 // registers the token's SHA-256; later requests must match it.
 //
 // Run: node server.js   (env: PORT=8787, HOST=127.0.0.1, DATA=./data). Put HTTPS in front of it
@@ -137,28 +137,40 @@ function readBody(req) {
   });
 }
 
-// The chain for this request, registering it on first use. Returns null after answering.
+// Whether this request may use the chain; answers it if not. A chain is registered by its first upload,
+// so asking for one that doesn't exist (a mistyped code) takes no room.
 function authorize(req, res, chain) {
   const m = /^Bearer ([0-9a-f]{64})$/.exec(req.headers.authorization || '');
-  if (!m) return send(res, 401, { error: 'token required' }), null;
+  if (!m) return send(res, 401, { error: 'token required' }), false;
   const hash = sha256(m[1]);
   // a chain deleted by one of its devices stays deleted: the others are told to stop
-  if (q.wasDeleted.get(chain)) return send(res, 410, { error: 'deleted' }), null;
-  let row = q.chain.get(chain);
-  if (!row) {
-    if (q.chainCount.get().n >= MAX_CHAINS) return send(res, 503, { error: 'server full' }), null;
-    const now = Date.now();
+  if (q.wasDeleted.get(chain)) return send(res, 410, { error: 'deleted' }), false;
+  const row = q.chain.get(chain);
+  if (row && !sameHash(row.token_hash, hash)) return send(res, 403, { error: 'wrong token' }), false;
+  if (rateLimited(chain)) return send(res, 429, { error: 'slow down' }), false;
+  const now = Date.now();
+  if (row) q.touch.run(now, chain);
+  else if (req.method === 'PUT') {
+    if (q.chainCount.get().n >= MAX_CHAINS) return send(res, 503, { error: 'server full' }), false;
     q.addChain.run(chain, hash, now, now);
-    row = q.chain.get(chain);
-  } else if (!sameHash(row.token_hash, hash)) {
-    return send(res, 403, { error: 'wrong token' }), null;
   }
-  if (rateLimited(chain)) return send(res, 429, { error: 'slow down' }), null;
-  q.touch.run(Date.now(), chain);
-  return row;
+  return true;
 }
 
-async function putRecords(req, res, chain, row) {
+// Several changes as one: all of them happen, or none.
+function transaction(fn) {
+  db.exec('BEGIN');
+  try {
+    const result = fn();
+    db.exec('COMMIT');
+    return result;
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+}
+
+async function putRecords(req, res, chain) {
   let body;
   try {
     body = JSON.parse(await readBody(req));
@@ -172,32 +184,22 @@ async function putRecords(req, res, chain, row) {
       return send(res, 400, { error: 'bad record' });
     }
   }
+  const row = q.chain.get(chain); // as it is now: other uploads, or a deletion, may have come in between
+  if (!row) return send(res, 410, { error: 'deleted' });
+  const latest = [...new Map(records.map((r) => [r.id, r])).values()]; // the last one wins, and counts once
   let bytes = 0;
   let added = 0;
-  db.exec('BEGIN');
-  try {
-    for (const r of records) {
-      const old = q.existing.get(chain, r.id);
-      bytes += r.blob.length - (old ? old.size : 0);
-      if (!old) added++;
-    }
-    if (row.records + added > MAX_RECORDS_PER_CHAIN || row.bytes + bytes > MAX_BYTES_PER_CHAIN) {
-      db.exec('ROLLBACK');
-      return send(res, 507, { error: 'chain storage full' });
-    }
-    let seq = 0;
-    for (const r of records) {
-      seq = q.nextSeq.get(chain).seq;
-      q.upsert.run(chain, r.id, r.blob, seq);
-    }
-    q.stats.run(bytes, added, chain);
-    db.exec('COMMIT');
-    send(res, 200, { seq: seq || (q.seq.get(chain) || { seq: 0 }).seq });
-  } catch (err) {
-    db.exec('ROLLBACK');
-    console.error(err);
-    send(res, 500, { error: 'storage error' });
+  for (const r of latest) {
+    const old = q.existing.get(chain, r.id);
+    bytes += r.blob.length - (old ? old.size : 0);
+    if (!old) added++;
   }
+  if (row.records + added > MAX_RECORDS_PER_CHAIN || row.bytes + bytes > MAX_BYTES_PER_CHAIN) return send(res, 507, { error: 'chain storage full' });
+  transaction(() => {
+    for (const r of latest) q.upsert.run(chain, r.id, r.blob, q.nextSeq.get(chain).seq);
+    q.stats.run(bytes, added, chain);
+  });
+  send(res, 200, { seq: (q.seq.get(chain) || { seq: 0 }).seq });
 }
 
 function getRecords(res, chain, url) {
@@ -211,12 +213,14 @@ function getRecords(res, chain, url) {
 }
 
 function deleteChain(res, chain) {
-  db.exec('BEGIN');
-  q.dropRecords.run(chain);
-  q.dropCounter.run(chain);
-  q.dropChain.run(chain);
-  q.markDeleted.run(chain, Date.now());
-  db.exec('COMMIT');
+  if (q.chain.get(chain)) {
+    transaction(() => {
+      q.dropRecords.run(chain);
+      q.dropCounter.run(chain);
+      q.dropChain.run(chain);
+      q.markDeleted.run(chain, Date.now());
+    });
+  }
   res.writeHead(204).end();
 }
 
@@ -267,7 +271,8 @@ function serveWebsite(req, res, url) {
       ...NOINDEX,
     });
     if (req.method === 'HEAD') return res.end();
-    return html ? res.end(html) : fs.createReadStream(file).pipe(res);
+    if (html) return res.end(html);
+    return fs.createReadStream(file).on('error', () => res.destroy()).pipe(res); // the headers have gone: only the connection can say it failed
   }
   const notFound = path.join(WEBSITE, '404.html');
   if (fs.existsSync(notFound)) {
@@ -356,9 +361,8 @@ const server = http.createServer(async (req, res) => {
     if (!(records && (req.method === 'GET' || req.method === 'PUT')) && !(!records && req.method === 'DELETE')) {
       return send(res, 405, { error: 'method not allowed' });
     }
-    const row = authorize(req, res, chain);
-    if (!row) return;
-    if (req.method === 'PUT') return putRecords(req, res, chain, row);
+    if (!authorize(req, res, chain)) return;
+    if (req.method === 'PUT') return await putRecords(req, res, chain);
     if (req.method === 'GET') return getRecords(res, chain, url);
     return deleteChain(res, chain);
   } catch (err) {

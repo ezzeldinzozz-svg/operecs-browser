@@ -112,6 +112,8 @@ body {
   --gap: 8px; --pad: 10px; --side: 216px; --rail: 48px;
   --chrome: calc(var(--tabbar) + var(--bar)); /* where the page (and the popups) start */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* one way of moving, everywhere: things arrive on this spring (0.36 s) and leave quickly (also SPRING in ui.js) */
+  --spring: linear(0, 0.04, 0.135, 0.257, 0.385, 0.509, 0.621, 0.717, 0.796, 0.86, 0.909, 0.945, 0.972, 0.99, 1.002, 1.009, 1.013, 1.014, 1.014, 1.013, 1.011, 1.009, 1.007, 1.006, 1);
 }
 body.compact, body.compact-toolbar { --bar: 34px; --btn: 24px; --field: 26px; --ico: 15px; --r: 7px; --gap: 6px; --pad: 8px; }
 body.compact { --tabbar: 34px; --tab: 26px; --side: 200px; --rail: 44px; }
@@ -187,6 +189,8 @@ body:not(.vertical) #tabstrip::after { content: ''; flex: none; width: 72px; hei
 #sidebar-head { display: contents; }
 .newtab-label { display: none; }
 #tablist {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex: 0 1 auto;
   align-items: center;
@@ -196,6 +200,7 @@ body:not(.vertical) #tabstrip::after { content: ''; flex: none; width: 72px; hei
   scrollbar-width: none;
 }
 #tablist::-webkit-scrollbar { display: none; }
+#tablist.moving, body.vertical #tablist.moving { overflow: visible; }
 
 .tab {
   position: relative;
@@ -213,7 +218,11 @@ body:not(.vertical) #tabstrip::after { content: ''; flex: none; width: 72px; hei
   transition: background-color 0.12s, color 0.12s;
 }
 .tab:hover { background: var(--surface-hover); color: var(--fg); }
-.tab.active { background: var(--capsule); color: var(--fg); box-shadow: inset 0 0 0 1px var(--capsule-line), var(--sheen); }
+.tab.active { background: none; color: var(--fg); }
+/* what marks the active tab: a layer of its own under all the tabs, so it can slide from one to the next (ui.js) */
+.tab .lit { position: absolute; inset: 0; z-index: -1; display: none; border-radius: inherit; background: var(--capsule); box-shadow: inset 0 0 0 1px var(--capsule-line), var(--sheen); }
+.tab.active .lit { display: block; }
+.tab.ghost { position: absolute; margin: 0; pointer-events: none; } /* one that was just closed, on its way out */
 .tab.multi:not(.active) { background: var(--surface-hover); color: var(--fg); box-shadow: inset 0 0 0 1px var(--capsule-line); }
 .tab img, .tab .spinner { width: 16px; height: 16px; flex: none; border-radius: 3px; }
 .tab .title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -519,9 +528,27 @@ body.bmbar-hover-mode #bmbar-overflow { width: 30px; height: 30px; border-radius
   border-radius: var(--r-pop);
   background: var(--panel);
   box-shadow: var(--sheen), var(--shadow);
-  animation: rise 0.14s ease-out;
 }
-@keyframes rise { from { opacity: 0; transform: translateY(-4px); } }
+/* A panel grows out of the button it belongs to (--from, set by anchorPopup in ui.js) and goes back into
+   it. Leaving is a transition too (display waits for it), and setOverlay keeps the page underneath
+   until it's over. */
+#sitepopup, #dlpanel, #bmpopup, #laterpopup, #sidesize, #suggest, #tabpreview, #palette, .pal-box, #dialog, .dlg-box, #screenpicker, #devicepicker, .sp-box {
+  transition: opacity 0.14s ease-out, transform 0.36s var(--spring), display 0.36s allow-discrete;
+}
+#sitepopup, #dlpanel, #bmpopup, #laterpopup, #sidesize { transform-origin: var(--from, 50% -10px); }
+#suggest, #tabpreview { transform-origin: 50% 0; }
+:is(#sitepopup, #dlpanel, #bmpopup, #laterpopup, #sidesize, #suggest, #tabpreview, #palette, #dialog, #screenpicker, #devicepicker)[hidden] {
+  opacity: 0; pointer-events: none; transition-duration: 0.12s; transition-timing-function: ease-in;
+}
+:is(#sitepopup, #dlpanel, #bmpopup, #laterpopup, #sidesize)[hidden] { transform: scale(0.94); }
+:is(#suggest, #tabpreview)[hidden] { transform: translateY(-4px); }
+:is(#palette, #dialog, #screenpicker, #devicepicker)[hidden] > * { transform: scale(0.97); transition: transform 0.12s ease-in; }
+@starting-style {
+  :is(#sitepopup, #dlpanel, #bmpopup, #laterpopup, #sidesize):not([hidden]) { opacity: 0; transform: scale(0.86); }
+  :is(#suggest, #tabpreview):not([hidden]) { opacity: 0; transform: translateY(-6px) scale(0.985); }
+  :is(#palette, #dialog, #screenpicker, #devicepicker):not([hidden]) { opacity: 0; }
+  :is(#palette, #dialog, #screenpicker, #devicepicker):not([hidden]) > * { transform: translateY(10px) scale(0.93); }
+}
 
 .section-label, #sitepopup .sec-title {
   font-family: var(--mono); font-size: 10px; font-weight: 400; letter-spacing: 0.22em; text-transform: uppercase;
@@ -650,13 +677,13 @@ body.bmbar-hover-mode #bmbar-overflow { width: 30px; height: 30px; border-radius
 .dp-status { margin-top: 10px; color: var(--quiet); font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
 
 /* command palette (⌘K) */
-#palette { position: fixed; inset: 0; z-index: 35; display: flex; justify-content: center; align-items: flex-start; padding-top: 14vh; background: rgba(5, 2, 11, 0.45); backdrop-filter: blur(4px); animation: dlg-fade 0.1s ease-out; }
+#palette { position: fixed; inset: 0; z-index: 35; display: flex; justify-content: center; align-items: flex-start; padding-top: 14vh; background: rgba(5, 2, 11, 0.45); backdrop-filter: blur(4px); }
 #palette[hidden] { display: none; }
 .pal-box {
   width: min(640px, 92vw); max-height: 70vh; display: flex; flex-direction: column; overflow: hidden;
   border: 1px solid var(--capsule-line); border-radius: 16px;
   background: var(--panel);
-  box-shadow: var(--sheen), var(--shadow); animation: dlg-rise 0.14s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  box-shadow: var(--sheen), var(--shadow);
 }
 .pal-search { display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 1px solid var(--line); }
 .pal-search .ico { width: 18px; height: 18px; color: var(--quiet); flex: none; }
@@ -714,15 +741,13 @@ body.bmbar-hover-mode #bmbar-overflow { width: 30px; height: 30px; border-radius
 #later-clear:hover { color: var(--fg); }
 
 /* in-window dialogs (replace the system's message boxes: "Close 5 tabs?", "Leave site?", …) */
-#dialog { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: rgba(5, 2, 11, 0.55); backdrop-filter: blur(6px); animation: dlg-fade 0.12s ease-out; }
+#dialog { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: rgba(5, 2, 11, 0.55); backdrop-filter: blur(6px); }
 #dialog[hidden] { display: none; }
-@keyframes dlg-fade { from { opacity: 0; } }
 .dlg-box {
   width: min(420px, 90vw); padding: 24px 24px 20px; border: 1px solid var(--capsule-line); border-radius: 16px;
   background: var(--panel);
-  box-shadow: var(--sheen), var(--shadow); animation: dlg-rise 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  box-shadow: var(--sheen), var(--shadow);
 }
-@keyframes dlg-rise { from { opacity: 0; transform: translateY(8px) scale(0.97); } }
 .dlg-badge { width: 34px; height: 34px; margin-bottom: 14px; border: 1px solid var(--capsule-line); border-radius: 999px; background: var(--capsule); box-shadow: var(--sheen); display: grid; place-items: center; color: var(--violet-text); }
 .dlg-badge svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .dlg-badge.warning, .dlg-badge.error { color: #e0a030; }
@@ -996,7 +1021,7 @@ body.vertical.collapsed #spacepill { left: 8px; bottom: auto; top: 5px; transfor
   position: fixed; z-index: 25; width: 224px;
   border: 1px solid var(--capsule-line); border-radius: 16px;
   background: var(--panel); box-shadow: var(--sheen), var(--shadow);
-  overflow: hidden; pointer-events: none; animation: rise 0.12s ease-out;
+  overflow: hidden; pointer-events: none;
 }
 #tabpreview[hidden] { display: none; }
 #tp-img { width: 100%; height: 126px; object-fit: cover; object-position: top; display: block; background: var(--surface); border-bottom: 1px solid var(--line); }

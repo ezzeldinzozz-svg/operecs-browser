@@ -285,17 +285,17 @@ setTimeout(() => {
     check('blocked by the user: the site is told so', (await state()) === 'denied', await state());
     await main("M.createTab(w, 'browser://newtab/'); return 1");
     await sleep(1000);
-    await main("M.store.data.settings.accentColor = 'emerald'; M.applySettingEffects('accentColor', 'emerald'); return 1");
+    await main("M.store.data.settings.accentColor = 'emerald'; req('./lib/settings').apply('accentColor'); return 1");
     await sleep(300);
     check('open pages follow the accent color', (await inPage('browser://newtab', 'return document.documentElement.dataset.accent')) === 'emerald');
     await main("M.createTab(w, 'browser://history/'); return 1");
     await sleep(1000);
     check('and new ones start with it', (await inPage('browser://history', 'return document.documentElement.dataset.accent')) === 'emerald');
 
-    await main("M.store.data.settings.toolbarOrder = ['settings', 'downloads']; M.applySettingEffects('toolbarOrder'); return 1");
+    await main("M.store.data.settings.toolbarOrder = ['settings', 'downloads']; req('./lib/settings').apply('toolbarOrder'); return 1");
     await sleep(400);
     check('the toolbar follows the order chosen in Settings', (await inPage('browser://ui/', "const c = [...document.querySelectorAll('#toolcluster > button:not([hidden])')].sort((a, b) => getComputedStyle(a).order - getComputedStyle(b).order); return c[0].id + ' ' + c[1].id")) === 'settings-btn downloads');
-    check('a made-up button can’t be saved in the order', (await main("return req('./lib/ipc').validSetting('toolbarOrder', ['settings', 'nope'])")) === false);
+    check('a made-up button can’t be saved in the order', (await main("return req('./lib/settings').valid('toolbarOrder', ['settings', 'nope'])")) === false);
 
     console.log('Site settings and tab previews');
     const preview = await inPage('browser://ui/', `return JSON.stringify(await browserAPI.tabPreview(Number((document.querySelector('.tab:not(.active)') || document.querySelector('.tab')).dataset.id)))`);

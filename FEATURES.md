@@ -89,6 +89,18 @@ Edit freely: move lines between sections, delete what you don't want, add your o
 - [ ] Real icons for Operecs' own pages, instead of a grey letter ("S" for Settings, "W" for both Welcome and What's new). Its own icon for each: Settings, What's new, Welcome, History, Bookmarks, Downloads, Extensions, Notes, Tasks, Focus, Shortcuts, Import, Privacy, Licenses, Reader, PDF, Screenshot, the error page. Drawn in the app's own icon style, readable at 16 px, light and dark. Show them everywhere a tab's icon shows: top tabs, sidebar and collapsed sidebar, address bar suggestions, launcher, tab previews, history. The letter is drawn in ui/ui.js (`dot.className = 'letter'`)
 - [ ] About page (`browser://about`): logo, version, Chromium version, check for updates with its result, and links to What's new, Licenses, Privacy, the website and GitHub. Opened from the app menu's "About Operecs" and from Settings; gets its own icon like the others
 
+**UI and UX, one step further (owner, 2026-12-27: "jaw-dropping, both"), in this order**
+- [x] Step back (⇧⌘\, a pinch, or the button behind the tabs): every tab as a picture in one room; click, type, flick to close, Quiet the old ones and put them back (2026-12-27)
+- [x] One way of moving everywhere: panels grow out of their button and go back into it, tabs glide, the highlight slides (2026-12-27)
+- [ ] One search box: the address bar, ⌘K, the new tab's box and the launcher become the same thing
+- [ ] A new tab page with life in it (the blocks and the dot)
+- [ ] The browser's own pages: What's new as a showpiece, real icons, no blank flash when they open, slimmer scroll bars
+
+**Code review (owner, 2026-12-27)**
+- [x] Read all of it, fix what was wrong (list in What's new, v0.31.0), settings and the profile file in modules of their own, checks for all of it
+- [ ] Split `main.js` further (about 5,300 lines): context menu, permissions, bookmarks, extensions, profiles each in a file of its own
+- [ ] Automatic code checks (lint) on GitHub, and the panel, welcome, Step back and core suites there too
+
 **Picked by the owner, 2026-12-25**
 - [x] Apps in the side panel: WhatsApp, Spotify, ChatGPT or any site beside the page (⌥⌘A); size presets, a draggable edge, left or right
 - [x] Onboarding that shows what Operecs is about: a small floating window, "loud, then quiet", built around 27 live 3D blocks. Closing it skips it for good; Help → Welcome to Operecs brings it back

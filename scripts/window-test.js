@@ -128,14 +128,14 @@ setTimeout(() => {
       'vertical, icons': { verticalTabs: true, verticalTabsCollapsed: true }, 'vertical, icons, compact': { verticalTabs: true, verticalTabsCollapsed: true, compactMode: true, compactToolbar: true },
     })) {
       const all = { compactMode: false, compactToolbar: false, verticalTabs: false, verticalTabsCollapsed: false, showBookmarksBar: false, ...set };
-      const page = JSON.parse(await main(`Object.assign(M.store.data.settings, ${JSON.stringify(all)}); M.applySettingEffects('verticalTabs'); const b = tab.view.getBounds(); return JSON.stringify([b.x, b.y])`));
+      const page = JSON.parse(await main(`Object.assign(M.store.data.settings, ${JSON.stringify(all)}); req('./lib/settings').apply('verticalTabs'); const b = tab.view.getBounds(); return JSON.stringify([b.x, b.y])`));
       const fit = async () => JSON.parse(await inPage('browser://ui/', "const t = document.getElementById('toolbar').getBoundingClientRect(); const s = document.getElementById('tabstrip').getBoundingClientRect(); return JSON.stringify([document.body.classList.contains('vertical') ? s.right + 8 : 8, t.bottom])"));
       await until(async () => String(await fit()) === String(page), 1500);
       check(`the page meets the bars: ${name}`, String(await fit()) === String(page), `bars ${await fit()} page ${page}`);
     }
     const room = await inPage('browser://ui/', "const o = document.getElementById('omnibox').getBoundingClientRect(); const all = [...document.querySelectorAll('#toolbar button, #omnibox')].filter((x) => x.offsetWidth).map((x) => x.getBoundingClientRect()); const before = Math.max(...all.filter((r) => r.right <= o.left).map((r) => r.right)); return o.left - before");
     check('vertical tabs leave room to drag the window by', room >= 24, room);
-    await main("Object.assign(M.store.data.settings, { compactMode: false, compactToolbar: false, verticalTabs: false, verticalTabsCollapsed: false }); M.applySettingEffects('verticalTabs'); return 1");
+    await main("Object.assign(M.store.data.settings, { compactMode: false, compactToolbar: false, verticalTabs: false, verticalTabsCollapsed: false }); req('./lib/settings').apply('verticalTabs'); return 1");
     const top = await main('return tab.view.getBounds().y');
     await main("M.toggleBare(w); return 1");
     await sleep(400);
@@ -159,10 +159,10 @@ setTimeout(() => {
     await main("tab.themeColor = '#777777'; M.sendTabs(w); return 1");
     await sleep(200);
     check('but not a grey', (await frame()) === plain);
-    await main("tab.themeColor = '#ff0000'; M.store.data.settings.tintBar = false; M.applySettingEffects('tintBar'); return 1");
+    await main("tab.themeColor = '#ff0000'; M.store.data.settings.tintBar = false; req('./lib/settings').apply('tintBar'); return 1");
     await sleep(200);
     check('and not when it’s turned off', (await frame()) === plain);
-    await main("tab.themeColor = ''; M.store.data.settings.tintBar = true; M.store.data.settings.showBookmarksBar = true; M.applySettingEffects('tintBar'); return 1");
+    await main("tab.themeColor = ''; M.store.data.settings.tintBar = true; M.store.data.settings.showBookmarksBar = true; req('./lib/settings').apply('tintBar'); return 1");
 
     console.log('Peek, tidy tabs, snooze');
     const base = await open(at('peek'));
@@ -240,7 +240,7 @@ setTimeout(() => {
     check('private windows have none', priv === 'null', priv);
 
     console.log('Bookmarks bar, only when pointed at');
-    await main("req('./bookmarks').add({ url: 'https://bm.example/', title: 'A bookmark', parentId: 'bar' }); M.store.data.settings.showBookmarksBar = true; M.store.data.settings.bookmarksBarHover = true; M.applySettingEffects('bookmarksBarHover'); return 1");
+    await main("req('./bookmarks').add({ url: 'https://bm.example/', title: 'A bookmark', parentId: 'bar' }); M.store.data.settings.showBookmarksBar = true; M.store.data.settings.bookmarksBarHover = true; req('./lib/settings').apply('bookmarksBarHover'); return 1");
     const ui = (body) => inPage('browser://ui/', body);
     const point = (where, ms) => ui(`const r = ${where === 'page' ? 'null' : `document.getElementById('${where}').getBoundingClientRect()`}; bmPointer(r ? r.left + r.width / 2 : 300, r ? r.top + r.height / 2 : 700); await new Promise((r) => setTimeout(r, ${ms})); return document.body.classList.contains('bmbar-hovered')`);
     await until(() => ui("return !document.getElementById('bmbar').hidden && !!document.querySelector('#bmbar .bm')"));
@@ -258,7 +258,7 @@ setTimeout(() => {
     await ui("document.querySelector('#bmbar .bm').dispatchEvent(new MouseEvent('click', { shiftKey: false, metaKey: true })); return 1");
     check('opening one behind keeps it, for the next', (await point('bmbar', 300)) === true);
     await point('page', 300);
-    await main("M.store.data.settings.bookmarksBarHover = false; M.applySettingEffects('bookmarksBarHover'); M.store.data.settings.showBookmarksBar = false; M.applySettingEffects('showBookmarksBar'); return 1");
+    await main("M.store.data.settings.bookmarksBarHover = false; req('./lib/settings').apply('bookmarksBarHover'); M.store.data.settings.showBookmarksBar = false; req('./lib/settings').apply('showBookmarksBar'); return 1");
 
     console.log('Typing in a new tab');
     await main(`req('./history-db').addVisit('https://lisbon.example/guide', 'Lisbon guide', Date.now()); M.createTab(w, 'browser://newtab/'); return 1`);

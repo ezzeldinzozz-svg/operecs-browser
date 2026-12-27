@@ -308,22 +308,19 @@ function applyRecords(list) {
     changed = true;
   }
   if (visits.length) {
-    const before = ctx.historyDb.maxVisitId();
+    const before = ctx.historyDb.lastVisitId();
     const unpushedLocal = before > s.historyPushedId;
     if (ctx.historyDb.importVisits(visits.filter((v) => v && typeof v.url === 'string' && v.time > 0)) > 0) changed = true;
     // remote visits shouldn't be sent back; local ones made meanwhile still go out next round
-    if (!unpushedLocal) s.historyPushedId = ctx.historyDb.maxVisitId();
+    if (!unpushedLocal) s.historyPushedId = ctx.historyDb.lastVisitId();
   }
   return { changed: changed || settingsChanged, settingsChanged, received };
 }
 
 function applyHistoryDeletion(v) {
   if (!v || typeof v !== 'object') return;
-  const h = ctx.historyDb;
-  if (v.op === 'url' && typeof v.url === 'string') h.removeUrl(v.url);
-  else if (v.op === 'site' && typeof v.site === 'string') h.removeWhere((url) => ctx.siteOf(url) === v.site);
-  else if (v.op === 'since' && v.time > 0) h.removeSince(v.time);
-  else if (v.op === 'all') h.clear();
+  const whole = { url: typeof v.url === 'string', site: typeof v.site === 'string', since: v.time > 0, all: true };
+  if (whole[v.op] === true) ctx.forgetHistory(v);
 }
 
 // Rebuild the bookmark tree from local nodes plus the newer remote ones.
@@ -463,7 +460,8 @@ async function push() {
     sent.push([key, [r.m, 'deleted']]);
   }
   // history deletions waiting to go out
-  for (const v of s.pendingHistoryDeletes || []) {
+  const deletes = s.pendingHistoryDeletes || [];
+  for (const v of deletes) {
     const k = guid();
     out.push({ id: recordId('hx', k), blob: seal(recordId('hx', k), { t: 'hx', k, m: now, v }) });
   }
@@ -472,12 +470,16 @@ async function push() {
   for (const { k, v } of sends) out.push({ id: recordId('st', k), blob: seal(recordId('st', k), { t: 'st', k, m: now, v }) });
   const acks = s.pendingSendAcks || [];
   for (const k of acks) out.push({ id: recordId('st', k), blob: seal(recordId('st', k), { t: 'st', k, m: now, d: true }) });
+  // Until v0.31 ids were given out again after history was cleared, and the visits since then weren't
+  // sent: send what there is (the server keeps a visit it already has once).
+  if (s.historyPushedId > ctx.historyDb.lastVisitId()) s.historyPushedId = 0;
   const waiting = types.has('hv') ? ctx.historyDb.countVisitsAfter(s.historyPushedId) : 0;
   progress = { phase: 'sending', done: 0, total: out.length + waiting };
   const step = (n) => progress && (progress.done += n);
   if (out.length) await putAll(out, step);
   for (const [key, val] of sent) s.known[key] = val;
-  s.pendingHistoryDeletes = [];
+  // only what was sent: more may have come in meanwhile
+  s.pendingHistoryDeletes = (s.pendingHistoryDeletes || []).filter((v) => !deletes.includes(v));
   s.pendingSends = (s.pendingSends || []).filter((x) => !sends.includes(x));
   s.pendingSendAcks = (s.pendingSendAcks || []).filter((k) => !acks.includes(k));
   ctx.store.save();
