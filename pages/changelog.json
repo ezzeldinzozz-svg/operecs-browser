@@ -1,6 +1,7 @@
 {
   "_comment": "Shown on browser://whatsnew after an update. Add user-visible changes to \"next\" as they land; `npm run release` renames \"next\" to the version it releases (and refuses to release without notes).",
-  "next": [
+  "next": [],
+  "0.31.0": [
     "Step back (⇧⌘\\, or pinch the page smaller): the page shrinks into a room with every tab as a picture, the ones you used last in front. Click one to go in, type to find a tab, a site or a command, flick a page up to close it",
     "Quiet, in Step back: put away every tab you haven’t looked at for three days with one click, and bring them all back with another",
     "Panels grow out of the button you clicked and go back into it; the highlight slides from tab to tab, and a closed tab leaves smoothly",
