@@ -5,13 +5,14 @@
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Operecs: a quiet, private browser for Mac and Windows</title>
-<meta name="description" content="Operecs is a fast, private web browser for Mac and Windows. Ad and tracker blocking, vertical tabs, a launcher for your whole computer, notes and tasks, focus mode, a screen recorder, encrypted sync and Chrome extensions. No account, no telemetry. Free and open source.">
+<meta name="description" content="Operecs is a fast, private web browser for Mac and Windows. Ad and tracker blocking, a time machine for your tabs, spaces to share, live pieces of any page, a launcher for your whole computer, notes and tasks, encrypted sync and Chrome extensions. No account, no telemetry. Free and open source.">
 <meta name="theme-color" content="#050407">
 <meta property="og:title" content="Operecs: a quiet, private browser for Mac and Windows">
 <meta property="og:description" content="Blocks trackers before they load, keeps your history on your computer, and needs no account. Free and open source.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="scenes.css">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body class="home">
@@ -56,7 +57,7 @@
         <svg class="ico-copy" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
       </button>
     </div>
-    <p class="meta"><span data-version>v0.29.0</span> · <span data-platform>macOS on Apple silicon</span> · Free and open source</p>
+    <p class="meta"><span data-version>v0.32.0</span> · <span data-platform>macOS on Apple silicon</span> · Free and open source</p>
     <p class="meta alts">All computers: <a data-dl="arm" href="https://github.com/ezzeldinzozz-svg/operecs-browser/releases/latest">Mac, Apple silicon</a> · <a data-dl="intel" href="https://github.com/ezzeldinzozz-svg/operecs-browser/releases/latest">Mac, Intel</a> · <a data-dl="win" href="https://github.com/ezzeldinzozz-svg/operecs-browser/releases/latest">Windows</a></p>
     </div>
     <p class="loud-count" id="loudCount" aria-hidden="true"></p>
@@ -69,14 +70,14 @@
 <section class="arrive violet" id="look">
   <div class="wrap"><h2 class="reveal">Hear that?<br>Exactly.</h2><p class="section-lede reveal">This is Operecs. The page gets the room, and everything else waits until you need it. Go ahead, click around in it.</p></div>
   <div class="stage" id="stage">
-    <div class="window" id="window" data-view="newtab" role="group" aria-label="A drawing of the Operecs window you can click: a new tab, an article, tasks beside a page, and split view.">
+    <div class="window" id="window" data-view="newtab" role="group" aria-label="A drawing of the Operecs window you can click: a new tab, an article, tasks beside a page, and four pages side by side.">
       <div class="titlebar">
         <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
         <div class="tabs">
           <button class="tab active" data-view="newtab"><span class="fav fav-o"></span><span>New Tab</span></button>
           <button class="tab" data-view="article"><span class="fav fav-a"></span><span>The slow web, revisited</span></button>
           <button class="tab" data-view="tasks"><span class="fav fav-t"></span><span>Trip to Lisbon</span></button>
-          <button class="tab" data-view="split"><span class="fav fav-s"></span><span>Split view</span></button>
+          <button class="tab" data-view="split"><span class="fav fav-s"></span><span>Four at once</span></button>
           <span class="tab-add" aria-hidden="true">+</span>
         </div>
       </div>
@@ -141,14 +142,14 @@
         </div>
         <!-- Split -->
         <div class="view" data-view="split">
-          <div class="split">
-            <div class="pane"><p class="read-kicker">docs.operecs</p><p class="ghost-line w80"></p><p class="ghost-line w95"></p><p class="ghost-line w60"></p><div class="code"><span>const</span> tab = <em>split</em>(left, right);</div><p class="ghost-line w90"></p></div>
-            <div class="pane"><p class="read-kicker">localhost:3000</p><div class="mini-app"><i></i><i></i><i></i><i></i></div><p class="ghost-line w70"></p><p class="ghost-line w85"></p></div>
+          <div class="quad" id="quad" data-shape="grid">
+            <div class="qp" data-pic="lisbon"></div><div class="qp" data-pic="map"></div><div class="qp" data-pic="flights"></div><div class="qp" data-pic="chat"></div>
+            <div class="qp-set" role="group" aria-label="Arrange the pages"><button type="button" data-shape="grid" aria-pressed="true" aria-label="Two by two"><i></i><i></i><i></i><i></i></button><button type="button" data-shape="lead" aria-pressed="false" aria-label="One large, three beside it"><i></i><i></i><i></i><i></i></button><button type="button" data-shape="rows" aria-pressed="false" aria-label="One wide, three below"><i></i><i></i><i></i><i></i></button><button type="button" data-shape="cols" aria-pressed="false" aria-label="Four columns"><i></i><i></i><i></i><i></i></button></div>
           </div>
         </div>
       </div>
     </div>
-    <p class="stage-note mono">Click the tabs, then the link in the article.</p>
+    <p class="stage-note mono">Click the tabs, open the link in the article, and rearrange the four pages.</p>
   </div>
 </section>
 
@@ -162,7 +163,7 @@
   <div class="wrap">
     <h2 class="reveal">Three keys.<br><span class="dim">Find anything.</span></h2>
     <button class="caps reveal" id="caps" type="button" aria-label="Try the launcher"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>Space</kbd></button>
-    <p class="section-lede reveal">Press them in any app. Find a tab, a note or a page from last week, or write down a task and get back to what you were doing.</p>
+    <p class="section-lede reveal">Press them in any app. Find a tab, a note or a page from last week, or write down a task and get back to what you were doing. The same box is in your address bar and every new tab.</p>
     <div class="lx reveal" id="lx" role="group" aria-label="A small working copy of the launcher, with made-up tabs and notes">
       <div class="lx-in"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.25"/><path d="m13 13-2.9-2.9"/></svg><input id="lxq" type="text" aria-label="Try the launcher" placeholder="Search tabs, history and notes, or write a task" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="lxl"><kbd>esc</kbd></div>
       <div class="lx-list" id="lxl" role="listbox" aria-label="Results"></div>
@@ -175,6 +176,39 @@
   </div>
 </section>
 
+<!-- Step back, then Time machine: the page shrinks into a room of pages, which then turn over to what was open earlier (scenes.js) -->
+<section class="back" id="back">
+  <div class="back-pin">
+    <div class="room" id="room" aria-hidden="true"><div class="room-world" id="roomWorld"></div></div>
+    <div class="back-shade" aria-hidden="true"></div>
+    <div class="wrap back-foot">
+      <div class="back-big">
+        <h2 id="backTitle">Step back.</h2>
+        <p class="back-when" aria-hidden="true"><span id="backClock">Right now</span></p>
+      </div>
+      <div class="back-text">
+        <p data-say>Every tab is a picture, and they're all in one room. The ones you used last are in front, and the ones you forgot about can go in one click. <span class="press"><kbd>⇧</kbd><kbd>⌘</kbd><kbd>\</kbd> or a pinch</span></p>
+        <p data-say>Then go back in time. The time machine remembers what you had open for thirty days, only on your computer. Bring back one page, or all of them. <span class="press"><kbd>⌥</kbd><kbd>⌘</kbd><kbd>\</kbd></span></p>
+      </div>
+    </div>
+    <div class="room-hints" id="roomHints" aria-hidden="true"><p class="wrap"><span><b>21</b> open</span><span><b>Type</b> to find</span><span><b>Click</b> to go in</span><span><b>Flick up</b> to close</span></p></div>
+    <div class="wrap tape-wrap"><div class="tape" id="tape" aria-hidden="true"><div class="tape-bars" id="tapeBars"></div><div class="tape-days" id="tapeDays"></div><i class="needle" id="needle"></i></div></div>
+  </div>
+</section>
+
+<!-- A shared space: what you do in the left window happens in the right one -->
+<section class="together lilac" id="together">
+  <div class="wrap">
+    <h2 class="reveal">Same tabs.<br>Two computers.</h2>
+    <p class="section-lede reveal">Share a space with one link. A tab you open is there on their side, theirs is on yours, and you see who's on which page. Point at something, and they see you pointing.</p>
+  </div>
+  <div class="pair wrap" id="pair" role="group" aria-label="A drawing of two computers sharing a space. The tabs in the first one work.">
+    <div class="tw" data-side="you"><p class="tw-name">Your Mac</p><div class="tw-win"><div class="tw-bar"><i></i><i></i><i></i><div class="tw-tabs"></div></div><p class="tw-url"></p><div class="tw-body"></div></div></div>
+    <div class="tw" data-side="mia" aria-hidden="true"><p class="tw-name">Mia's Mac</p><div class="tw-win"><div class="tw-bar"><i></i><i></i><i></i><div class="tw-tabs"></div></div><p class="tw-url"></p><div class="tw-body"></div></div></div>
+  </div>
+  <div class="wrap between reveal"><p class="mono" id="wire" aria-hidden="true">8f2c 41 a90be7 c3 5d17f0 9a e42b 06 d8</p><p>This is all our server sees. The key is in the link, and only people with the link can read the space.</p></div>
+</section>
+
 <!-- What else is new: a shelf that scrolls sideways -->
 <section class="shelf paper slab" id="more">
  <div class="shelf-pin" id="shelfPin">
@@ -182,7 +216,7 @@
     <h2 class="reveal">Small things<br> that save your day.</h2>
     <div class="shelf-nav">
       <div class="groups" role="group" aria-label="Jump to">
-        <button type="button" data-to="day" aria-pressed="true">Every day</button><button type="button" data-to="tabs" aria-pressed="false">Tabs and sites</button><button type="button" data-to="share" aria-pressed="false">Capture and share</button>
+        <button type="button" data-to="day" aria-pressed="true">Every day</button><button type="button" data-to="page" aria-pressed="false">On any page</button><button type="button" data-to="tabs" aria-pressed="false">Tabs and spaces</button><button type="button" data-to="share" aria-pressed="false">Calls, files, chores</button>
       </div>
       <div class="arrows"><button type="button" id="shelfPrev" aria-label="Back"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H3M7 4 3 8l4 4"/></svg></button><button type="button" id="shelfNext" aria-label="More"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button></div>
     </div>
@@ -198,12 +232,31 @@
         <p>Write "call Anna tomorrow at 3" and it knows when to remind you. The words are read on your computer, not by an AI.</p>
       </article></li>
       <li data-g="day"><article class="b">
+        <div class="b-demo d-paper" aria-hidden="true"><div class="np under"></div><div class="np">
+          <p class="np-top"><span>Morning edition</span><span id="paperDay">Monday</span></p><p class="np-name">The Paper</p>
+          <div class="np-cols"><div><b>The slow web, revisited</b><i></i><i></i><i></i><i></i><i></i></div><div class="np-mid"><span class="np-pic"></span><i></i><i></i><i></i></div><div><b>Water less.</b><i></i><i></i><i></i><i></i></div></div>
+        </div></div>
+        <h3>Your morning paper.</h3>
+        <p>The pages you saved for later, laid out like a newspaper. It reads just as well without a connection.</p>
+      </article></li>
+      <li data-g="day"><article class="b">
         <div class="b-demo d-today" aria-hidden="true">
           <p class="d-weather"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.75"/><path d="M8 1.75v1.5M8 12.75v1.5M1.75 8h1.5M12.75 8h1.5M3.6 3.6l1 1M11.4 11.4l1 1M3.6 12.4l1-1M11.4 4.6l1-1"/></svg><b>18°</b> Clear in Lisbon</p>
           <div><section><p class="side-sec">Today</p><p class="todo late"><i></i><span>Send the invoice</span><small>9:00</small></p><p class="todo"><i></i><span>Call Anna</span><small>15:00</small></p><p class="todo"><i></i><span>Buy milk</span></p></section><section><p class="side-sec">Notes</p><p class="todo"><span>Trip to Lisbon</span><small>Today</small></p><p class="todo"><span>Meeting with Sara</span><small>Mon</small></p></section></div>
         </div>
         <h3>Today, in every new tab.</h3>
         <p>What's due, your last notes, and the weather once you pick a town. Tick things off right there.</p>
+      </article></li>
+      <li data-g="day"><article class="b">
+        <div class="b-demo d-routine" aria-hidden="true">
+          <p class="ro-when"><b>9:00</b><span>Weekdays</span></p>
+          <p class="ro-row" style="--n:0"><small>Open</small><span>Mail</span><span>Calendar</span><span>Board</span></p>
+          <p class="ro-row shut" style="--n:1"><small>Close</small><span>Social</span><span>Videos</span></p>
+          <p class="ro-row" style="--n:2"><small>Until</small><span>5:00 PM</span></p>
+          <p class="ro-day"><i></i></p>
+        </div>
+        <h3>Mornings that run themselves.</h3>
+        <p>At nine, your pages open and social media closes until five. Then everything goes back to how it was.</p>
       </article></li>
       <li data-g="day"><article class="b">
         <div class="b-demo d-slash" aria-hidden="true">
@@ -229,6 +282,70 @@
         <h3>Your iCloud passwords.</h3>
         <p>On a Mac, sign in with Apple Passwords and Touch ID. Operecs never sees your list.</p>
       </article></li>
+      <li data-g="page"><article class="b">
+        <div class="b-demo d-restyle" id="restyle" data-look="paper">
+          <div class="rs-page" aria-hidden="true"><p class="rs-h">Ten quiet cafés</p><p class="rs-t">Small rooms, good bread and nobody in a hurry. Start by the river and walk up.</p><span class="rs-b">Read on</span></div>
+          <div class="rs-set" role="group" aria-label="Restyle this drawing"><button type="button" data-look="plain" aria-pressed="false">As it came</button><button type="button" data-look="paper" aria-pressed="true">Paper</button><button type="button" data-look="night" aria-pressed="false">Night</button><button type="button" data-look="loud" aria-pressed="false">Bold</button></div>
+        </div>
+        <h3>Restyle any site.</h3>
+        <p>Its colors, its type, its spacing, the way you like to read. Every site remembers its own.</p>
+      </article></li>
+      <li data-g="page"><article class="b">
+        <div class="b-demo d-marks" aria-hidden="true">
+          <p>The best maps leave things out. <mark style="--n:0">What you don't draw is a decision, too.</mark> A city on paper is smaller, quieter and <mark class="m2" style="--n:1">easier to love.</mark></p>
+          <span class="mk-note">Use this in the talk</span>
+        </div>
+        <h3>Mark what matters.</h3>
+        <p>A highlighter for every page. Add a note, and find all your marks together in Notes.</p>
+      </article></li>
+      <li data-g="page"><article class="b">
+        <div class="b-demo d-peek" aria-hidden="true">
+          <p class="ghost-line w90"></p><p class="d-line"><span class="ghost-line"></span><u>a link</u><span class="ghost-line"></span></p><p class="ghost-line w70"></p><p class="ghost-line w85"></p>
+          <div class="d-over"><p><b></b><span></span></p><p class="ghost-line w80"></p><p class="ghost-line w60"></p></div>
+          <kbd>⇧ click</kbd>
+        </div>
+        <h3>Peek at a link.</h3>
+        <p>Shift-click opens it over the page. Close it, or keep it as a tab.</p>
+      </article></li>
+      <li data-g="page"><article class="b">
+        <div class="b-demo d-video" aria-hidden="true">
+          <div class="vd-film" data-pic="stars"></div>
+          <div class="vd-strip"><span class="vd-loop"></span><i class="vd-pin" style="left:22%"></i><i class="vd-pin" style="left:71%"></i><i class="vd-head"></i></div>
+          <p class="vd-tools"><span>1.5×</span><span>Loop 0:42 to 1:10</span></p>
+        </div>
+        <h3>Video, on your terms.</h3>
+        <p>Loop a part, change the speed, save a frame, and keep a moment with a note to come back to.</p>
+      </article></li>
+      <li data-g="page"><article class="b">
+        <div class="b-demo d-shot" aria-hidden="true">
+          <div class="d-page"><p class="ghost-line w60"></p><p class="ghost-line w90"></p><p class="d-secret">4929 1183 0042</p><p class="ghost-line w80"></p></div>
+          <svg viewBox="0 0 280 170" preserveAspectRatio="none"><rect class="s1" x="18" y="18" width="150" height="44" rx="6"/><path class="s2" d="M232 138 C 214 112, 196 96, 172 62"/><path class="s3" d="m172 62 3 17m-3-17 15 8"/></svg>
+        </div>
+        <h3>Draw on screenshots.</h3>
+        <p>Arrows, boxes, text, and a blur that can't be undone. Then copy or save.</p>
+      </article></li>
+      <li data-g="page"><article class="b">
+        <div class="b-demo d-rec" aria-hidden="true">
+          <div class="d-film"><span class="d-crop"></span></div>
+          <p class="d-time"><i></i><span id="recTime">0:07</span></p>
+          <p class="d-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></p>
+        </div>
+        <h3>Record a tab.</h3>
+        <p>The whole tab or just a part, with its sound and your voice if you like.</p>
+      </article></li>
+      <li data-g="page"><article class="b">
+        <button class="b-demo d-hide" type="button" id="hideDemo" aria-pressed="false" aria-label="Hide or show the bars in this drawing"><span class="d-frame"><span class="d-bars"><i></i><i></i><i></i></span><span class="d-sheet"><span class="ghost-line w60"></span><span class="ghost-line w90"></span><span class="ghost-line w80"></span></span></span></button>
+        <h3>Hide everything.</h3>
+        <p><kbd>⌘</kbd><kbd>⇧</kbd><kbd>F</kbd> leaves only the page. Touch the edge and the bars slide back.</p>
+      </article></li>
+      <li data-g="tabs"><article class="b">
+        <div class="b-demo d-looks" id="looks" data-look="work">
+          <div class="lk-win" aria-hidden="true"><span class="lk-paint"></span><span class="lk-tabs"><i></i><i></i><i></i></span><span class="lk-page"></span></div>
+          <div class="lk-set" role="group" aria-label="Spaces in this drawing"><button type="button" data-look="work" aria-pressed="true">Work</button><button type="button" data-look="home" aria-pressed="false">Home</button><button type="button" data-look="trip" aria-pressed="false">Lisbon</button></div>
+        </div>
+        <h3>Every space, its own look.</h3>
+        <p>A color, a texture or a picture of yours, over the whole window. Work never looks like home.</p>
+      </article></li>
       <li data-g="tabs"><article class="b">
         <div class="b-demo d-acc" aria-hidden="true">
           <div class="d-win" style="--a:#4f8cff"><p class="d-tab"><i></i>Mail</p><div><b>E</b><span>you@work<small>12 unread</small></span></div><p class="ghost-line w90"></p><p class="ghost-line w70"></p></div>
@@ -238,13 +355,22 @@
         <p>Open work and personal mail side by side, each tab with its own sign-in and its own color. No switching, no second profile.</p>
       </article></li>
       <li data-g="tabs"><article class="b">
-        <div class="b-demo d-peek" aria-hidden="true">
-          <p class="ghost-line w90"></p><p class="d-line"><span class="ghost-line"></span><u>a link</u><span class="ghost-line"></span></p><p class="ghost-line w70"></p><p class="ghost-line w85"></p>
-          <div class="d-over"><p><b></b><span></span></p><p class="ghost-line w80"></p><p class="ghost-line w60"></p></div>
-          <kbd>⇧ click</kbd>
+        <div class="b-demo d-side" id="sideDemo" data-app="chat">
+          <div class="sd-page" aria-hidden="true"><b>Getting started</b><i></i><i></i><i></i><span></span><i></i><i></i></div>
+          <div class="sd-panel" aria-hidden="true"><div class="sd-chat"><p>Lunch at one?</p><p class="me">The usual place</p><p>See you there</p></div><div class="sd-music"><span></span><b>Night Bus</b><small>Low Tide Radio</small></div></div>
+          <div class="sd-rail" role="group" aria-label="Apps in this drawing"><button type="button" data-app="chat" aria-pressed="true" aria-label="Chat"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5a1.5 1.5 0 0 1 1.5-1.5h8a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5H7l-3 2.5V11a1.5 1.5 0 0 1-1.5-1.5z"/></svg></button><button type="button" data-app="music" aria-pressed="false" aria-label="Music"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 12V4l7-1.5v8"/><circle cx="4.25" cy="12" r="1.75"/><circle cx="11.25" cy="10.5" r="1.75"/></svg></button></div>
         </div>
-        <h3>Peek at a link.</h3>
-        <p>Shift-click opens it over the page. Close it, or keep it as a tab.</p>
+        <h3>Apps beside the page.</h3>
+        <p>Keep WhatsApp, Spotify or any other site in the side panel, awake and one key away.</p>
+      </article></li>
+      <li data-g="tabs"><article class="b">
+        <div class="b-demo d-volume">
+          <p class="vo-n" aria-hidden="true"><span id="volN">100</span>%</p>
+          <div class="vo-bars" id="volBars" aria-hidden="true"></div>
+          <input type="range" id="vol" min="0" max="300" value="100" aria-label="Volume in this drawing">
+        </div>
+        <h3>Too quiet? Try 300%.</h3>
+        <p>Every tab has a volume of its own, from silent to three times as loud. Drag it.</p>
       </article></li>
       <li data-g="tabs"><article class="b">
         <div class="b-demo d-snooze" aria-hidden="true">
@@ -255,26 +381,40 @@
         <p>It leaves, and comes back when you need it. Close duplicates in one click, too.</p>
       </article></li>
       <li data-g="tabs"><article class="b">
-        <button class="b-demo d-hide" type="button" id="hideDemo" aria-pressed="false" aria-label="Hide or show the bars in this drawing"><span class="d-frame"><span class="d-bars"><i></i><i></i><i></i></span><span class="d-sheet"><span class="ghost-line w60"></span><span class="ghost-line w90"></span><span class="ghost-line w80"></span></span></span></button>
-        <h3>Hide everything.</h3>
-        <p><kbd>⌘</kbd><kbd>⇧</kbd><kbd>F</kbd> leaves only the page. Touch the edge and the bars slide back.</p>
+        <div class="b-demo d-trails" aria-hidden="true">
+          <svg viewBox="0 0 400 300" preserveAspectRatio="none"><path pathLength="1" d="M70 76C130 76 110 150 178 150"/><path pathLength="1" style="--n:1" d="M178 150C240 150 220 70 300 70"/><path pathLength="1" style="--n:1" d="M178 150C240 150 216 232 320 232"/></svg>
+          <span data-pic="weather" style="left:5%;top:14%;--n:0"></span><span data-pic="lisbon" style="left:32%;top:38%;--n:1"></span><span data-pic="flights" style="left:66%;top:10%;--n:2"></span><span class="here" data-pic="arch" style="left:69%;top:63%;--n:2"></span>
+        </div>
+        <h3>How did I get here?</h3>
+        <p>Trails draws the path from page to page, so you can find the one that led you to the one you remember.</p>
       </article></li>
       <li data-g="share"><article class="b">
-        <div class="b-demo d-shot" aria-hidden="true">
-          <div class="d-page"><p class="ghost-line w60"></p><p class="ghost-line w90"></p><p class="d-secret">4929 1183 0042</p><p class="ghost-line w80"></p></div>
-          <svg viewBox="0 0 280 170" preserveAspectRatio="none"><rect class="s1" x="18" y="18" width="150" height="44" rx="6"/><path class="s2" d="M232 138 C 214 112, 196 96, 172 62"/><path class="s3" d="m172 62 3 17m-3-17 15 8"/></svg>
+        <div class="b-demo d-call" aria-hidden="true">
+          <div class="cl-face" style="--a:#ff7a50"><b>M</b><span>Mia</span></div>
+          <div class="cl-face me" style="--a:#9b6cff"><b>Y</b><span>You</span><p class="d-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></p><em>Muted</em></div>
+          <p class="cl-key"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>M</kbd></p>
         </div>
-        <h3>Draw on screenshots.</h3>
-        <p>Arrows, boxes, text, and a blur that can't be undone. Then copy or save.</p>
+        <h3>Calls, under control.</h3>
+        <p>One key mutes you from any app, and the call floats along when you change tabs. Share your screen, and your other tabs turn blank.</p>
       </article></li>
       <li data-g="share"><article class="b">
-        <div class="b-demo d-rec" aria-hidden="true">
-          <div class="d-film"><span class="d-crop"></span></div>
-          <p class="d-time"><i></i><span id="recTime">0:07</span></p>
-          <p class="d-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></p>
+        <div class="b-demo d-replay" aria-hidden="true">
+          <p class="rp-key"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>1</kbd></p>
+          <div class="rp-form"><p><span class="t1">Hours, week 52</span></p><p><span class="t2">Studio</span></p><b>Send</b></div>
+          <span class="rp-stop">Yours to press</span>
+          <svg class="rp-cur" viewBox="0 0 20 22"><path d="M2 2l5.6 17 3.4-6.9 7.2-2.9z"/></svg>
         </div>
-        <h3>Record a tab.</h3>
-        <p>The whole tab or just a part, with its sound and your voice if you like.</p>
+        <h3>Do it once.</h3>
+        <p>Record a chore on a site, and one key does it again. It stops before anything is sent, and never writes down a password.</p>
+      </article></li>
+      <li data-g="share"><article class="b">
+        <div class="b-demo d-pocket" aria-hidden="true">
+          <div class="pk-page"><p class="ghost-line w70"></p><p class="ghost-line w90"></p><p class="ghost-line w60"></p></div>
+          <div class="pk-shelf"></div>
+          <span class="pk-it pk-pic" style="--n:0" data-pic="lisbon"></span><span class="pk-it pk-link" style="--n:1">stay.example</span><span class="pk-it pk-text" style="--n:2">“Ask for the room with the balcony.”</span>
+        </div>
+        <h3>A pocket for anything.</h3>
+        <p>Drag pictures, links, text or files to the edge of the window. Drag them out again later, into any app.</p>
       </article></li>
       <li data-g="share"><article class="b">
         <div class="b-demo d-phone" aria-hidden="true">
@@ -285,6 +425,30 @@
       </article></li>
   </ul>
  </div>
+</section>
+
+<!-- Live pieces: a page to cut from, and a new tab where the pieces go on living -->
+<section class="pieces violet slab" id="pieces">
+  <div class="wrap">
+    <h2 class="reveal">Cut it out.<br>It stays alive.</h2>
+    <p class="section-lede reveal">Take a score, a chart or a delivery out of any page and keep only that. It goes on living in your new tab, or floats over your other apps. Click one and see.</p>
+  </div>
+  <div class="wrap cuts" id="cuts">
+    <div class="board" role="group" aria-label="A made-up page. Click a part to cut it out.">
+      <p class="board-top"><b>Sunday</b><span>today.example</span></p>
+      <div class="board-grid">
+        <button class="piece" type="button" data-piece="match" aria-pressed="false" aria-label="Cut out the match"><span class="pc pc-match"><span class="pc-top">Second half<em data-live="clock">73:41</em></span><span class="pc-score"><span><i style="--c:#ffd23f"></i>Harbour</span><b><u data-live="goals">2</u>–<u>1</u></b><span><i style="--c:#ff5a36"></i>Hilltown</span></span></span></button>
+        <button class="piece" type="button" data-piece="price" aria-pressed="false" aria-label="Cut out the chart"><span class="pc pc-price"><span class="pc-top">Tidewater<em data-live="price">148.20</em></span><svg viewBox="0 0 200 80" preserveAspectRatio="none" aria-hidden="true"><path data-area fill="currentColor" opacity=".16"/><path data-line fill="none" stroke="currentColor" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg></span></button>
+        <button class="piece" type="button" data-piece="train" aria-pressed="false" aria-label="Cut out the next train"><span class="pc pc-train"><span class="pc-top">Platform 4<em>S7</em></span><span class="pc-min" data-live="train">4 min</span><span class="pc-to">to the coast</span></span></button>
+        <button class="piece" type="button" data-piece="parcel" aria-pressed="false" aria-label="Cut out the delivery"><span class="pc pc-parcel"><span class="pc-top">Your parcel</span><span class="pc-stops" data-live="stops">6 stops away</span><span class="pc-road"><i data-van></i></span></span></button>
+      </div>
+      <p class="ghost-line w95"></p><p class="ghost-line w80"></p>
+    </div>
+    <div class="newtab" role="group" aria-label="Your new tab, with the pieces you cut">
+      <p class="newtab-top"><img src="wordmark.svg" alt="" width="98" height="12"><button type="button" id="cutAgain" hidden>Put them back</button></p>
+      <div class="slots"><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div></div>
+    </div>
+  </div>
 </section>
 
 <!-- Features, numbered like principles -->
@@ -307,11 +471,11 @@
         <article class="p-panel show" role="tabpanel" id="p-tabs" aria-labelledby="t-tabs">
           <div class="p-text">
             <h3>Tabs, your way.</h3>
-            <p>Across the top or down the side. Group them, name them, color them, or open two side by side. Tabs you haven't looked at in a while go to sleep and give their memory back, then wake the moment you click them.</p>
+            <p>Across the top or down the side. Group them, name them, color them, or put up to four side by side and keep the layout. Tabs you haven't looked at in a while go to sleep and give their memory back, then wake the moment you click them.</p>
             <dl class="spec">
               <div><dt>Layouts</dt><dd>Horizontal, vertical, or just icons</dd></div>
               <div><dt>Groups</dt><dd>Named, colored, saved</dd></div>
-              <div><dt>Split view</dt><dd>Two tabs in one window</dd></div>
+              <div><dt>Side by side</dt><dd>Up to four pages, any arrangement</dd></div>
               <div><dt>Sleeping tabs</dt><dd>After 15 min, or 10 on battery</dd></div>
             </dl>
           </div>
@@ -329,9 +493,10 @@
 
         <article class="p-panel" role="tabpanel" id="p-bar" aria-labelledby="t-bar" hidden>
           <div class="p-text">
-            <h3>An address bar that answers.</h3>
-            <p>Sums and unit conversions appear as you type, before you press Return. Type a command like "clear history" or "settings" and it runs. When you're not typing, the bar highlights the site you're on, so a lookalike address has nowhere to hide.</p>
+            <h3>One box that answers.</h3>
+            <p>The address bar, ⌘K, a new tab and the launcher are the same box. It finds tabs, pages, notes and commands, shows you what you're about to open, and works out sums before you press Return. When you're not typing, the bar highlights the site you're on, so a lookalike address has nowhere to hide.</p>
             <dl class="spec">
+              <div><dt>Finds</dt><dd>Tabs, pages, notes, bookmarks, settings</dd></div>
               <div><dt>Answers</dt><dd>Sums and unit conversions</dd></div>
               <div><dt>Commands</dt><dd>"settings", "clear history" and more</dd></div>
               <div><dt>Search</dt><dd>DuckDuckGo, or your choice</dd></div>
@@ -402,7 +567,7 @@
         <article class="p-panel" role="tabpanel" id="p-agents" aria-labelledby="t-agents" hidden>
           <div class="p-text">
             <h3>Let your AI tools browse, with your permission.</h3>
-            <p>Turn it on, and Claude Code, Codex or any MCP tool on your computer can open pages in their own Agent window. They read pages as compact outlines, which costs far fewer tokens than screenshots. Your own tabs stay out of reach unless you allow it.</p>
+            <p>Turn it on, and Claude Code, Codex or any MCP tool on your computer can open pages in their own Agent window. They read pages as compact outlines, which costs far fewer tokens than screenshots. Your own tabs stay out of reach unless you allow it. Building a site? Point at what's wrong on the page, and Claude Code fixes it in your code.</p>
             <dl class="spec">
               <div><dt>Default</dt><dd>Off</dd></div>
               <div><dt>Connection</dt><dd>127.0.0.1 with an access key</dd></div>
@@ -420,6 +585,18 @@
         </article>
       </div>
     </div>
+  </div>
+</section>
+
+<!-- The burner tab: the page burns away as you scroll (scenes.js), and this is what was behind it -->
+<section class="burn" id="burner">
+  <div class="burn-pin">
+    <div class="burn-after">
+      <h2><span class="sr">Burner tab. </span>What presents?</h2>
+      <p class="section-lede">A burner tab has cookies and sign-ins of its own, in memory only. Nothing goes into your history. Close it, and all of it goes up in flames.</p>
+      <p class="press"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>T</kbd></p>
+    </div>
+    <canvas class="fire" id="fire" aria-hidden="true"></canvas>
   </div>
 </section>
 
@@ -463,7 +640,7 @@
             <tr><th>Site icons</th><td>The site itself</td><td class="mono">no cookies</td></tr>
           </tbody>
         </table>
-        <p class="small">Weather, translation, sync, the phone remote, AI agents and crash reports only run if you turn them on. <a href="https://github.com/ezzeldinzozz-svg/operecs-browser/blob/main/PRIVACY.md">Read the privacy policy</a></p>
+        <p class="small">Weather, translation, sync, shared spaces, Satchel, live pieces, sponsor skipping, the phone remote, AI agents and crash reports only run if you turn them on. <a href="https://github.com/ezzeldinzozz-svg/operecs-browser/blob/main/PRIVACY.md">Read the privacy policy</a></p>
       </div>
     </div>
   </div>
@@ -474,11 +651,12 @@
   <div class="wrap keys-grid">
     <div>
       <h2 class="reveal">Keys first.<br><span class="dim">Mouse optional.</span></h2>
-      <p class="section-lede reveal">More than seventy-five commands, and you can put any of them on the keys you like. Operecs warns you when a shortcut is already taken. Point at one to see it on the keyboard.</p>
+      <p class="section-lede reveal">More than ninety commands, and you can put any of them on the keys you like. Operecs warns you when a shortcut is already taken. Point at one to see it on the keyboard.</p>
       <ul class="shortcuts reveal" id="shortcuts">
-        <li data-keys="cmd t"><span>New tab</span><kbd>⌘</kbd><kbd>T</kbd></li>
         <li data-keys="cmd shift t"><span>Reopen closed tab</span><kbd>⌘</kbd><kbd>⇧</kbd><kbd>T</kbd></li>
-        <li data-keys="cmd l"><span>Go to the address bar</span><kbd>⌘</kbd><kbd>L</kbd></li>
+        <li data-keys="cmd k"><span>Search everything</span><kbd>⌘</kbd><kbd>K</kbd></li>
+        <li data-keys="shift cmd \"><span>Step back</span><kbd>⇧</kbd><kbd>⌘</kbd><kbd>\</kbd></li>
+        <li data-keys="ctrl opt t"><span>New burner tab</span><kbd>⌃</kbd><kbd>⌥</kbd><kbd>T</kbd></li>
         <li data-keys="cmd shift f"><span>Hide everything but the page</span><kbd>⌘</kbd><kbd>⇧</kbd><kbd>F</kbd></li>
         <li data-keys="opt cmd k"><span>New task</span><kbd>⌥</kbd><kbd>⌘</kbd><kbd>K</kbd></li>
         <li data-keys="cmd shift s"><span>Take a screenshot</span><kbd>⌘</kbd><kbd>⇧</kbd><kbd>S</kbd></li>
@@ -509,8 +687,9 @@
       <details><summary>Is it really free?<i aria-hidden="true"></i></summary><p>Yes. Operecs is open source under the GPL-3.0 license. There's no paid version, no account and no ads.</p></details>
       <details><summary>Why does my computer warn me the first time?<i aria-hidden="true"></i></summary><p>Operecs isn't registered with Apple or Microsoft yet, so they can't vouch for it. You only have to allow it once, and the steps are right by the download button. The whole source is on GitHub, and every update is checked against our own signature before it installs.</p></details>
       <details><summary>Do my Chrome extensions work?<i aria-hidden="true"></i></summary><p>Most do. You install them from the Chrome Web Store as usual. A few that rely on newer Chrome features may not.</p></details>
-      <details><summary>Can I bring my things over?<i aria-hidden="true"></i></summary><p>Bookmarks, history and sign-ins come over from Chrome, Safari, Firefox, Brave, Edge, Arc and Vivaldi. Operecs offers it when you first open it.</p></details>
+      <details><summary>Can I bring my things over?<i aria-hidden="true"></i></summary><p>Bookmarks, history and sign-ins come over from Chrome, Safari, Firefox, Brave, Edge, Arc and Vivaldi, from every profile you have there. Arc's favorites and pinned tabs come along as bookmark folders. Operecs offers it when you first open it.</p></details>
       <details><summary>What about my passwords?<i aria-hidden="true"></i></summary><p>Use a password extension such as Bitwarden. On a Mac you can also fill sign-ins from Apple Passwords, through the Mac's own window. Operecs has no password store of its own.</p></details>
+      <details><summary>Who can see a shared space?<i aria-hidden="true"></i></summary><p>The people you gave the link to, and nobody else. The key is part of the link and never reaches our server, which only passes on scrambled data. Your other tabs aren't in the space, so they stay yours.</p></details>
       <details><summary>Does it use AI?<i aria-hidden="true"></i></summary><p>No AI is built in. If you use a tool like Claude Code or Codex, you can let it work in a window of its own. That's off until you turn it on.</p></details>
       <details><summary>What doesn't work yet?<i aria-hidden="true"></i></summary><p>Netflix and some other paid video services don't play, and passkeys don't work. Both need registrations we're still working on.</p></details>
     </div>
@@ -533,7 +712,7 @@
         <svg class="ico-copy" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
       </button>
     </div>
-    <p class="meta reveal"><span data-platform>macOS on Apple silicon</span> · <span data-version>v0.29.0</span> · <a href="https://github.com/ezzeldinzozz-svg/operecs-browser/releases">All releases</a></p>
+    <p class="meta reveal"><span data-platform>macOS on Apple silicon</span> · <span data-version>v0.32.0</span> · <a href="https://github.com/ezzeldinzozz-svg/operecs-browser/releases">All releases</a></p>
     <p class="meta alts reveal">All computers: <a data-dl="arm" href="https://github.com/ezzeldinzozz-svg/operecs-browser/releases/latest">Mac, Apple silicon</a> · <a data-dl="intel" href="https://github.com/ezzeldinzozz-svg/operecs-browser/releases/latest">Mac, Intel</a> · <a data-dl="win" href="https://github.com/ezzeldinzozz-svg/operecs-browser/releases/latest">Windows</a></p>
     <div class="steps reveal" id="steps">
       <h3>Opening it the first time</h3>
@@ -571,6 +750,8 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="when.js" defer></script>
+<script src="pictures.js" defer></script>
 <script src="main.js" defer></script>
+<script src="scenes.js" defer></script>
 </body>
 </html>

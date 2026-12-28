@@ -147,24 +147,25 @@
     // goes on. Phones, short windows and reduced motion swipe the shelf itself.
     const shelf = $('.shelf'), pin = $('#shelfPin');
     const roomy = matchMedia('(min-width: 901px) and (min-height: 640px)');
+    const FAST = 2; // there are many cards: they move two pixels for each one scrolled
     let pinned = false, travel = 0;
-    const slide = () => { if (pinned) rail.scrollLeft = Math.min(travel, Math.max(0, -shelf.getBoundingClientRect().top)); };
+    const slide = () => { if (pinned) rail.scrollLeft = Math.min(travel, Math.max(0, -shelf.getBoundingClientRect().top * FAST)); };
     const fit = () => {
       pinned = roomy.matches && !calm;
       shelf.classList.toggle('pinned', pinned);
       travel = rail.scrollWidth - rail.clientWidth;
-      shelf.style.height = pinned ? `${pin.offsetHeight + travel + 140}px` : '';
+      shelf.style.height = pinned ? `${pin.offsetHeight + travel / FAST + 140}px` : '';
       slide();
     };
     addEventListener('scroll', slide, { passive: true }); addEventListener('resize', fit); fit();
     document.fonts?.ready.then(fit);
     pin.addEventListener('wheel', (e) => { // sideways on a trackpad works too
       if (!pinned || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
-      e.preventDefault(); scrollBy({ top: e.deltaX, behavior: 'instant' });
+      e.preventDefault(); scrollBy({ top: e.deltaX / FAST, behavior: 'instant' });
     }, { passive: false });
-    rail.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (pinned && d) { e.preventDefault(); step(d); } });
+    rail.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (pinned && d && e.target.type !== 'range') { e.preventDefault(); step(d); } });
     const to = (x) => (pinned
-      ? scrollTo({ top: shelf.getBoundingClientRect().top + scrollY + Math.min(travel, Math.max(0, x)), behavior: 'smooth' })
+      ? scrollTo({ top: shelf.getBoundingClientRect().top + scrollY + Math.min(travel, Math.max(0, x)) / FAST, behavior: 'smooth' })
       : rail.scrollTo({ left: x, behavior: calm ? 'auto' : 'smooth' }));
     jumps.forEach((b) => b.addEventListener('click', () => to(items.find((li) => li.dataset.g === b.dataset.to).offsetLeft - rail.offsetLeft - pad())));
     const step = (d) => to(rail.scrollLeft + d * Math.max(1, Math.floor((rail.clientWidth - pad()) / (items[0].offsetWidth + 18))) * (items[0].offsetWidth + 18));
@@ -176,6 +177,8 @@
       prev.disabled = at < 4; next.disabled = end;
     };
     rail.addEventListener('scroll', follow, { passive: true }); addEventListener('resize', follow); follow();
+    const onScreen = new IntersectionObserver((es) => { for (const e of es) e.target.classList.toggle('seen', e.isIntersecting); });
+    items.forEach((li) => onScreen.observe(li));
   }
 
   // The window lies back and stands up as you scroll to it.
@@ -199,7 +202,7 @@
     newtab: '<span class="hint">Search or enter address</span>',
     article: '<span class="host">fieldnotes.blog</span>/slow-web',
     tasks: '<span class="host">lisbon.example</span>/three-days',
-    split: '<span class="host">docs.operecs</span>/split-view',
+    split: '<span class="host">lisbon.example</span>/three-days',
   };
   const shields = { newtab: 14, article: 31, tasks: 9, split: 7 };
   const shieldEl = $('#shieldCount');
@@ -303,7 +306,7 @@
     document.addEventListener('click', (e) => { if (!menu.hidden && !e.target.closest('.nav')) open(false); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { open(false); menuBtn.focus(); } });
     const links = new Map($$('.nav-links a[href^="#"]:not(.nav-cta)').map((a) => [a.getAttribute('href').slice(1), a]));
-    const near = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) for (const [id, a] of links) a.classList.toggle('here', id === (e.target.id === 'more' ? 'new' : e.target.id)); }, { rootMargin: '-45% 0px -50% 0px' });
+    const near = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) for (const [id, a] of links) a.classList.toggle('here', id === ({ back: 'new', together: 'new', more: 'new', pieces: 'new', burner: 'privacy' }[e.target.id] || e.target.id)); }, { rootMargin: '-45% 0px -50% 0px' });
     $$('main > section').forEach((x) => near.observe(x));
   }
 
@@ -425,6 +428,31 @@
     hide.addEventListener('click', () => { own = true; flip(); });
     if (!calm) setInterval(() => { if (!own) flip(); }, 2600);
   }
+
+  // Drawings with a choice in them: the button pressed decides how the drawing looks. They go through
+  // their choices by themselves until somebody chooses.
+  for (const [id, key, every] of [['quad', 'shape', 0], ['restyle', 'look', 2600], ['looks', 'look', 2800], ['sideDemo', 'app', 3200]]) {
+    const el = $('#' + id);
+    if (!el) continue;
+    const buttons = $$(`button[data-${key}]`, el);
+    const pick = (b) => { el.dataset[key] = b.dataset[key]; buttons.forEach((x) => x.setAttribute('aria-pressed', x === b)); };
+    let own = calm || !every;
+    buttons.forEach((b) => b.addEventListener('click', () => { own = true; pick(b); }));
+    if (!own) setInterval(() => { if (!own && el.closest('.seen')) pick(buttons[(buttons.findIndex((b) => b.dataset[key] === el.dataset[key]) + 1) % buttons.length]); }, every);
+  }
+  const vol = $('#vol');
+  if (vol) {
+    const bars = $('#volBars');
+    bars.innerHTML = Array.from({ length: 24 }, (_, i) => `<i style="animation-delay:${-(i * 37 % 90) / 100}s;animation-duration:${.5 + (i * 7 % 5) / 8}s"></i>`).join('');
+    const set = () => {
+      $('#volN').textContent = vol.value; vol.style.setProperty('--at', `${vol.value / 3}%`);
+      bars.style.setProperty('--hot', Math.max(0, (vol.value - 100) / 200));
+      [...bars.children].forEach((b, i) => b.style.setProperty('--v', vol.value / 300 * (38 + 62 * Math.abs(Math.sin(i * 1.7 + .6)))));
+    };
+    vol.addEventListener('input', set); set();
+  }
+  const paperDay = $('#paperDay');
+  if (paperDay) paperDay.textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 
   // Features: a list on the left, its panel on the right. It only changes when you ask it to.
   const box = $('#principles');

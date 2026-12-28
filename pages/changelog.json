@@ -6,7 +6,8 @@
     "⌘K then Enter takes you back to the tab you were in. ⌘Enter opens a new tab, ⌥Enter adds what you typed as a task",
     "⇧⌘A searches your open tabs in the same box",
     "While you share your screen, the launcher no longer shows your tabs, pages and notes",
-    "Phone remote: the page on your phone also controls Operecs Player, with a switch between the two, and takes on the colors of what’s playing"
+    "Phone remote: the page on your phone also controls Operecs Player, with a switch between the two, and takes on the colors of what’s playing",
+    "The privacy page lists everything Operecs talks to again: shared spaces, live pieces, sponsor skipping, Point and fix, Satchel and the weather were missing"
   ],
   "0.32.0": [
     "Shared spaces (⌃⌥P): send a link and see the same tabs together, live, with who is on which page. Only people with the link can read it; our server can’t",
