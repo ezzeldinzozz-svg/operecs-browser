@@ -9,7 +9,8 @@
     "The shelf has a handle at the right edge even when it’s empty, and tells you what it’s for the first time you drag something",
     "A short hint when a feature would help, such as many open tabs or going back and forth between two. Each comes once, one a day at most; switch them off in Settings",
     "Fixed: Settings showed “Add New” for every keyboard shortcut instead of its keys",
-    "Fixed: “Customize Toolbar”, “Tab & Sidebar Settings” and the address menu open the right part of Settings"
+    "Fixed: “Customize Toolbar”, “Tab & Sidebar Settings” and the address menu open the right part of Settings",
+    "Fixed: in a shared space, someone who minimized the window could look as if they were still there"
   ],
   "0.33.0": [
     "One search box: the address bar, ⌘K, the new tab and the launcher (⇧⌘Space) are now the same thing. It finds open tabs, pages, bookmarks, notes, saved pages, commands and settings, does sums, and turns “call Anna tomorrow at 3” into a reminder",

@@ -205,8 +205,10 @@ async function together() {
   check('a new name reaches everyone', await t.until(() => a("return S.state(w).people[0].name === 'Omar R.' && S.state(w).people[0].color === '#1fa971'")));
   await b("req('./lib/spaces').rename('Lamps', 'Lamp room'); req('./lib/spaces').setLook('Lamp room', { color: '#1f9d63', texture: 'contours', strength: 60 }); return 1");
   check('so do the space’s name and look', await t.until(() => a("return w.activeWorkspace === 'Lamp room' && req('./lib/spaces').lookOf('Lamp room').color === '#1f9d63'")));
-  await t.friend.main('w.win.minimize(); return 1');
+  await t.friend.main('E.powerMonitor.getSystemIdleTime = () => 0; w.win.minimize(); return 1'); // (whoever is at this computer doesn’t count)
   check('someone who isn’t looking is away', await t.until(() => a('return S.state(w).people[0].away'), 20000));
+  await t.friend.main('w.win.restore(); return 1');
+  check('…until they look again', await t.until(() => a('return !S.state(w).people[0].away'), 20000));
   await t.friend.main('E.app.exit(0); return 1').catch(() => {});
   check('and gone when they quit', await t.until(() => a('return S.state(w).people.length === 0')));
 }

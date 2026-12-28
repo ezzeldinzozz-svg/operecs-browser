@@ -1282,6 +1282,8 @@ function createWindow({ private: isPrivate = false, agent: isAgent = false, sess
     timeline.back();
   });
   win.on('blur', () => timeline.away());
+  win.on('minimize', shared.whereabouts);
+  win.on('restore', shared.whereabouts);
   win.on('resize', () => {
     hideAutofill(w);
     layout(w);
