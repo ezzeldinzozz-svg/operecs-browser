@@ -5,11 +5,13 @@ in the same commit as any change to features, architecture, setup, or plans.
 
 The steps from a change to a release, in order: [`WORKFLOW.md`](WORKFLOW.md).
 
-_Last updated: 2026-12-28 · Current release: v0.33.0 (Apple silicon + Intel Mac, Windows; Linux dropped, stays on v0.23.0)_
+_Last updated: 2026-12-28 · Current release: v0.34.0 (Apple silicon + Intel Mac, Windows; Linux dropped, stays on v0.23.0)_
 
 **Phone page (live since 2026-12-28, needs no browser release):** it can control Operecs Player too (its own repository, a media player for Windows): one key per app (`key` / `key-player` in localStorage, `#k=` / `kp=` in the address, `a=player` in the player's QR link), both connections open at once, and a Browser / Player switch once a phone has both. `app: 'player'` in the state turns Tabs into Queue and hides the touchpad; turning the computer off shows for whichever app says `power.on`. Still open: the player's side of turning off is merged there and tested on Windows with a recorder, but has never turned off a real Windows computer. `scripts/remote-page-test.js` tests the page with stand-ins for both computers.
 
-**v0.33.0 adds:** the one search box (address bar, ⌘K, new tab and launcher), a complete privacy page, and a landing page with everything since v0.29 in it (redeployed with the release, 2026-12-28).
+**v0.34.0 adds:** a Guide to every feature with Try it (the same cards in What's new), Settings redone, one-time hints, a handle for the empty shelf, and “away” in shared spaces the moment a window is minimized.
+
+**v0.33.0 added:** the one search box (address bar, ⌘K, new tab and launcher), a complete privacy page, and a landing page with everything since v0.29 in it.
 
 **v0.32.0 added:** 17 features the owner picked: live pieces, time machine, restyle, space looks, highlighter, shelf, split up to four, morning paper, routines, record and replay, trails, video tools, call mode, safe sharing, burner tab, shared spaces, point and fix. What users see of them is under `"0.32.0"` in `pages/changelog.json`.
 
