@@ -7,6 +7,13 @@
   <id>https://browser.operecs.com/changes</id>
   <updated>2026-12-28T12:00:00Z</updated>
   <entry>
+    <title>Operecs 0.36.1</title>
+    <link href="https://browser.operecs.com/changes#v0.36.1"/>
+    <id>https://browser.operecs.com/changes#v0.36.1</id>
+    <updated>2026-12-28T12:00:00Z</updated>
+    <content type="html">&lt;ul&gt;&lt;li&gt;The QR codes in Settings (Phone remote and Sync) were drawn far too small to scan&lt;/li&gt;&lt;li&gt;Remove a phone from the phone remote and the phone says so, instead of “Computer is off”&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
+  <entry>
     <title>Operecs 0.36.0</title>
     <link href="https://browser.operecs.com/changes#v0.36.0"/>
     <id>https://browser.operecs.com/changes#v0.36.0</id>
@@ -208,12 +215,5 @@
     <id>https://browser.operecs.com/changes#v0.21.3</id>
     <updated>2026-10-10T12:00:00Z</updated>
     <content type="html">&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Vertical tab sidebar&lt;/strong&gt; — The New Tab (+) button now sits directly under the latest tab instead of at the bottom&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Collapsible vertical sidebar&lt;/strong&gt; — Collapse to icons-only and expand on hover like Brave (all configurable in Settings → Appearance &amp;amp; Toolbar → Vertical Tabs &amp;amp; Sidebar)&lt;/li&gt;&lt;/ul&gt;</content>
-  </entry>
-  <entry>
-    <title>Operecs 0.21.2</title>
-    <link href="https://browser.operecs.com/changes#v0.21.2"/>
-    <id>https://browser.operecs.com/changes#v0.21.2</id>
-    <updated>2026-10-10T12:00:00Z</updated>
-    <content type="html">&lt;ul&gt;&lt;li&gt;Toolbar Screenshot button now asks whether to capture the Current Screen, Full Page, or Selection&lt;/li&gt;&lt;/ul&gt;</content>
   </entry>
 </feed>
