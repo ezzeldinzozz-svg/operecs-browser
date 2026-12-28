@@ -7,6 +7,13 @@
   <id>https://browser.operecs.com/changes</id>
   <updated>2026-12-28T12:00:00Z</updated>
   <entry>
+    <title>Operecs 0.33.0</title>
+    <link href="https://browser.operecs.com/changes#v0.33.0"/>
+    <id>https://browser.operecs.com/changes#v0.33.0</id>
+    <updated>2026-12-28T12:00:00Z</updated>
+    <content type="html">&lt;ul&gt;&lt;li&gt;&lt;strong&gt;One search box&lt;/strong&gt; — The address bar, ⌘K, the new tab and the launcher (⇧⌘Space) are now the same thing. It finds open tabs, pages, bookmarks, notes, saved pages, commands and settings, does sums, and turns “call Anna tomorrow at 3” into a reminder&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Look before you go&lt;/strong&gt; — Choose a tab, a note or a saved page in the search box and see it beside the list&lt;/li&gt;&lt;li&gt;⌘K then Enter takes you back to the tab you were in. ⌘Enter opens a new tab, ⌥Enter adds what you typed as a task&lt;/li&gt;&lt;li&gt;⇧⌘A searches your open tabs in the same box&lt;/li&gt;&lt;li&gt;While you share your screen, the launcher no longer shows your tabs, pages and notes&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Phone remote&lt;/strong&gt; — The page on your phone also controls Operecs Player, with a switch between the two, and takes on the colors of what’s playing&lt;/li&gt;&lt;li&gt;The privacy page lists everything Operecs talks to again: shared spaces, live pieces, sponsor skipping, Point and fix, Satchel and the weather were missing&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
+  <entry>
     <title>Operecs 0.32.0</title>
     <link href="https://browser.operecs.com/changes#v0.32.0"/>
     <id>https://browser.operecs.com/changes#v0.32.0</id>
@@ -208,12 +215,5 @@
     <id>https://browser.operecs.com/changes#v0.20.0</id>
     <updated>2026-10-09T12:00:00Z</updated>
     <content type="html">&lt;ul&gt;&lt;li&gt;History moved into a fast database, with full-text search on the History page&lt;/li&gt;&lt;li&gt;Keep history for a chosen time, or clear history, downloads, cookies or cache whenever Operecs quits&lt;/li&gt;&lt;li&gt;Interrupted downloads continue where they stopped, even after quitting&lt;/li&gt;&lt;li&gt;A warning before a form on a secure page sends your data without encryption; the lock shows when a secure page loads anything insecurely&lt;/li&gt;&lt;li&gt;Closing a window or quitting asks first when a page has unsaved changes&lt;/li&gt;&lt;li&gt;Reloading a page you got by sending a form asks before sending it again (it used to do nothing)&lt;/li&gt;&lt;li&gt;Look Up, Speech and Emoji &amp;amp; Symbols in the right-click menu; Paste as Plain Text (Cmd+Shift+V)&lt;/li&gt;&lt;li&gt;The Bookmarks menu lists your bookmarks and folders, and bookmarks show their site icons&lt;/li&gt;&lt;li&gt;Extensions can be turned off without removing them, and their toolbar buttons hidden&lt;/li&gt;&lt;li&gt;Proxy settings, clearer pages when you're offline or a site can't be found, and help signing in to hotel and café Wi-Fi&lt;/li&gt;&lt;li&gt;Sites can connect to USB, serial, HID and Bluetooth devices you pick&lt;/li&gt;&lt;li&gt;Import history from Chrome, Brave, Edge, Vivaldi or Arc, and export all your data&lt;/li&gt;&lt;li&gt;Weekly checks for Electron security fixes, and urgent fixes install within minutes&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Customize the new tab page&lt;/strong&gt; — A background color or your own image, pinned and custom shortcuts with site icons, and hide shortcuts or bookmarks&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Address autofill&lt;/strong&gt; — Save your addresses and fill name, email, phone and address fields with one click&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Profiles&lt;/strong&gt; — Keep work and personal browsing completely separate, each with its own color&lt;/li&gt;&lt;li&gt;Mute a whole site from the tab menu&lt;/li&gt;&lt;li&gt;Tracking parameters (utm_, fbclid, gclid…) are removed from addresses you open&lt;/li&gt;&lt;li&gt;The new tab page counts the ads and trackers Operecs blocked&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Energy saver&lt;/strong&gt; — On battery, tabs you haven't used for 10 minutes go to sleep&lt;/li&gt;&lt;/ul&gt;</content>
-  </entry>
-  <entry>
-    <title>Operecs 0.19.0</title>
-    <link href="https://browser.operecs.com/changes#v0.19.0"/>
-    <id>https://browser.operecs.com/changes#v0.19.0</id>
-    <updated>2026-10-09T12:00:00Z</updated>
-    <content type="html">&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Theme setting&lt;/strong&gt; — Match the system, dark or light&lt;/li&gt;&lt;li&gt;Drag a tab out to open it in its own window, or onto another window's tabs&lt;/li&gt;&lt;li&gt;A media button shows every tab playing audio or video, with play/pause&lt;/li&gt;&lt;li&gt;Sites only ask to show notifications right after you clicked or typed on them&lt;/li&gt;&lt;/ul&gt;</content>
   </entry>
 </feed>

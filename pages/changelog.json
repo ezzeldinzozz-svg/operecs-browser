@@ -1,6 +1,7 @@
 {
   "_comment": "Shown on browser://whatsnew after an update. Add user-visible changes to \"next\" as they land; `npm run release` renames \"next\" to the version it releases (and refuses to release without notes).",
-  "next": [
+  "next": [],
+  "0.33.0": [
     "One search box: the address bar, ⌘K, the new tab and the launcher (⇧⌘Space) are now the same thing. It finds open tabs, pages, bookmarks, notes, saved pages, commands and settings, does sums, and turns “call Anna tomorrow at 3” into a reminder",
     "Look before you go: choose a tab, a note or a saved page in the search box and see it beside the list",
     "⌘K then Enter takes you back to the tab you were in. ⌘Enter opens a new tab, ⌥Enter adds what you typed as a task",
