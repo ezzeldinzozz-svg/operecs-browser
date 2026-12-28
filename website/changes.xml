@@ -7,6 +7,13 @@
   <id>https://browser.operecs.com/changes</id>
   <updated>2026-12-28T12:00:00Z</updated>
   <entry>
+    <title>Operecs 0.35.0</title>
+    <link href="https://browser.operecs.com/changes#v0.35.0"/>
+    <id>https://browser.operecs.com/changes#v0.35.0</id>
+    <updated>2026-12-28T12:00:00Z</updated>
+    <content type="html">&lt;ul&gt;&lt;li&gt;&lt;strong&gt;The new tab page has come alive&lt;/strong&gt; — Your sites stand there as blocks, in the light of the hour. They turn towards your pointer, rise when you point at one and go down when you press it&lt;/li&gt;&lt;li&gt;&lt;strong&gt;The dot of the logo gets up and lives among them&lt;/strong&gt; — It sits on whatever you point at or reach with the keyboard, and it’s the full stop again while you type&lt;/li&gt;&lt;li&gt;Tick off a task on the new tab and the blocks jump for joy&lt;/li&gt;&lt;li&gt;Prefer small icons? Customize → Shortcuts as blocks, with the dot&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Step back&lt;/strong&gt; — Right-click a page for its tab’s menu, with Close Other Tabs and all the rest&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Step back&lt;/strong&gt; — Flick a page up with two fingers on the trackpad to close it. With more than 8 tabs, two fingers walk through the rows and you drag a page up instead&lt;/li&gt;&lt;li&gt;iCloud passwords, right under sign-in fields, if you have BrowserOS neo: Settings → Profiles and autofill → Set up. neo passes them on without being able to read them, and Touch ID is asked before each one&lt;/li&gt;&lt;li&gt;&lt;strong&gt;The phone remote has an address of its own&lt;/strong&gt; — Remote.operecs.com. Phones you’ve added move there by themselves; if it’s on your Home Screen, add it there again&lt;/li&gt;&lt;li&gt;Step back could be left with dark rectangles lying over your pages after a swipe back in time&lt;/li&gt;&lt;li&gt;While you share your screen, a new tab page from the background could show your sites for a moment&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
+  <entry>
     <title>Operecs 0.34.0</title>
     <link href="https://browser.operecs.com/changes#v0.34.0"/>
     <id>https://browser.operecs.com/changes#v0.34.0</id>
@@ -208,12 +215,5 @@
     <id>https://browser.operecs.com/changes#v0.21.1</id>
     <updated>2026-10-10T12:00:00Z</updated>
     <content type="html">&lt;ul&gt;&lt;li&gt;Reader Mode toolbar icon is now off by default, and both Reader Mode and Media Controls can be toggled on or off in Toolbar Customization&lt;/li&gt;&lt;/ul&gt;</content>
-  </entry>
-  <entry>
-    <title>Operecs 0.21.0</title>
-    <link href="https://browser.operecs.com/changes#v0.21.0"/>
-    <id>https://browser.operecs.com/changes#v0.21.0</id>
-    <updated>2026-10-10T12:00:00Z</updated>
-    <content type="html">&lt;ul&gt;&lt;li&gt;Calculator, unit conversions (&amp;quot;10 km in miles&amp;quot;) and quick actions (&amp;quot;settings&amp;quot;, &amp;quot;clear history&amp;quot;) in the address bar&lt;/li&gt;&lt;li&gt;Tab groups (named, colored, collapsible) and workspaces to organize your tabs&lt;/li&gt;&lt;li&gt;Vertical tabs sidebar (⌥⌘V), side-by-side Split View (⌥⌘S), and tab hover preview cards&lt;/li&gt;&lt;li&gt;Two-finger trackpad swipe back and forward with an on-screen arrow&lt;/li&gt;&lt;li&gt;Cookie banner auto-reject and fingerprinting protection (canvas, WebGL and audio noise) in Settings → Privacy&lt;/li&gt;&lt;li&gt;Built-in screenshots (visible page, selection or full page), Read Aloud, in-page translation, and QR code sharing&lt;/li&gt;&lt;li&gt;Picture-in-Picture button in the media hub, and per-site autoplay permissions&lt;/li&gt;&lt;li&gt;Accent color themes, compact mode, customizable keyboard shortcuts, and installable web apps (PWA windows)&lt;/li&gt;&lt;li&gt;Single-tab screen sharing, client certificate selection, and custom protocol handlers (mailto:, web+…)&lt;/li&gt;&lt;li&gt;Redesigned Settings dashboard with category tabs and list pagination, plus a Settings toolbar button and customizable toolbar icons (right-click the toolbar or edit in Settings → Appearance &amp;amp; Toolbar)&lt;/li&gt;&lt;/ul&gt;</content>
   </entry>
 </feed>
