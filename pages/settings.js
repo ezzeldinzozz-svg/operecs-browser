@@ -1495,6 +1495,34 @@ document.getElementById('sd-reset').addEventListener('click', async () => {
 });
 loadSites();
 document.getElementById('apple-passwords').addEventListener('change', (e) => browserAPI.setSetting('applePasswords', e.target.checked));
+
+// iCloud passwords through neo (lib/icloud.js): where it stands, looked at again while this page is in front
+const NEO_SAYS = {
+  away: 'Waiting for neo. Open it, with the extension from the steps below in it.',
+  locked: 'Connected. Click a sign-in field and type the 6 digits your Mac shows.',
+  open: 'Connected and unlocked, until neo or Operecs closes.',
+};
+const neoNote = document.getElementById('neo-note');
+const neoAbout = neoNote.textContent;
+let neoState = 'off';
+function showNeo(s) {
+  neoState = s.state;
+  document.getElementById('neo-box').hidden = !s.supported;
+  document.getElementById('neo-steps').hidden = s.state !== 'away';
+  document.getElementById('neo-main').textContent = s.state === 'off' ? 'Set up' : 'Turn off';
+  const says = s.state === 'broken' ? `neo is there, but Apple’s password helper isn’t: ${s.problem}` : NEO_SAYS[s.state] || neoAbout;
+  if (neoNote.textContent !== says) neoNote.textContent = says;
+}
+const neoDo = async (what) => showNeo(await browserAPI.icloudDo(what));
+document.getElementById('neo-main').addEventListener('click', () => {
+  if (neoState !== 'off' && !confirm('Turn off iCloud passwords through neo? You can then remove the extension in neo too.')) return;
+  neoDo(neoState === 'off' ? 'set-up' : 'turn-off');
+});
+document.getElementById('neo-folder').addEventListener('click', () => neoDo('folder'));
+document.getElementById('neo-open').addEventListener('click', () => neoDo('neo'));
+const lookAtNeo = () => document.visibilityState === 'visible' && browserAPI.icloudStatus().then(showNeo);
+lookAtNeo();
+setInterval(() => neoState !== 'off' && lookAtNeo(), 2000);
 document.getElementById('newtab-typing').addEventListener('change', (e) => browserAPI.setSetting('newtabTyping', e.target.value));
 document.getElementById('launcher').addEventListener('change', (e) => browserAPI.setSetting('launcher', e.target.checked));
 document.getElementById('draw-shots').addEventListener('change', (e) => browserAPI.setSetting('drawOnShots', e.target.checked));

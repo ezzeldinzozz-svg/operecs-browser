@@ -33,7 +33,7 @@ const FEATURES = [
     how: 'Press {new-tab} and click a block, or reach it with the Tab key. The ⋯ above a block pins, edits or removes it. Customize, at the bottom of the page, changes the rest.' },
   { id: 'step-back', group: 'start', name: 'Step back', cmd: 'step-back', since: '0.31.0',
     line: 'Every open tab as a picture, all in one room.',
-    how: 'Press {step-back}, or pinch the page smaller. Click a picture to go in, type to find one, flick it up to close it.' },
+    how: 'Press {step-back}, or pinch the page smaller. Click a picture to go in, type to find one, flick it up to close it, right-click it for its tab’s menu.' },
   { id: 'shelf', group: 'start', name: 'Shelf', cmd: 'shelf', since: '0.32.0',
     line: 'A place at the edge of the window for things on their way somewhere.',
     how: 'Drag a picture, link, text or file to the right edge and let go. Later, drag it out into any page, folder or app. {shelf} opens it, and so does the handle at the edge.' },

@@ -104,6 +104,7 @@ body.private { --room: #120a22; --room-low: #2f1f55; --room-high: #1d1236; }
 #room-tips { margin-left: auto; color: var(--quiet); font-size: 12.5px; white-space: nowrap; overflow: hidden; }
 #room-tips span { margin-left: 16px; }
 #room-tips b { font-weight: 500; color: var(--fg-dim); }
+@media (max-width: 1180px) { #room-tips span:nth-child(4) { display: none; } }
 @media (max-width: 860px) { #room-tips { display: none; } }
 @media (max-width: 520px) { #room-foot { left: 20px; right: 20px; } #room-count { font-size: 34px; } }
 

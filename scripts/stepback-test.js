@@ -5,7 +5,7 @@
 // moving that panels and tabs share.
 //
 //   node scripts/stepback-test.js            all parts, two at a time
-//   node scripts/stepback-test.js <part>     room | closing | quieting | pinching | keeping | motion | mouse
+//   node scripts/stepback-test.js <part>     room | closing | fingers | menu | leftovers | quieting | pinching | keeping | motion | mouse
 //
 // Needs no network: the pages come from a small server of its own.
 
@@ -121,7 +121,12 @@ async function closing() {
   check('…which the dot swallows, and counts', await t.until(async () => (await state()).blocks === 0 && (await t.ui("return $('room-n').textContent")) === String(n - 1)));
   check('the room stays', (await state()).out);
   await settled();
-  const c = await at('c3 page');
+  let c = await at('c3 page');
+  await t.until(async () => { // (the others may still be closing the gap)
+    const was = c;
+    await sleep(150);
+    return Math.hypot((c = await at('c3 page'))[0] - was[0], c[1] - was[1]) < 0.5;
+  });
   await t.drag(c, [c[0] + 60, c[1] + 30]);
   await settled();
   const c2 = await at('c3 page');
@@ -146,6 +151,103 @@ async function closing() {
     await sleep(1200);
     check('…and staying puts its card back', (await tabs()).includes('asks page') && (await t.ui("return [...room.cards.values()].some((c) => c.info.title === 'asks page' && !c.leaving)")));
   }
+}
+
+// Two fingers on the trackpad: one movement does one thing.
+async function fingers() {
+  const names = ['a1', 'b2', 'c3', 'd4', 'e5'];
+  await pages(names);
+  await back();
+  // fingers going up move a page's content up, or down for people who turned "natural" scrolling off
+  const up = (await t.ui('return room.state.natural')) === false ? -1 : 1;
+  const flick = (sizes, side = 0) => sizes.map((s) => [Math.round(s * side), s * up]);
+  const has = async (name) => (await tabs()).includes(`${name} page`);
+  const rest = () => sleep(420); // the fingers are off the trackpad
+
+  const d4 = await at('d4 page');
+  await t.wheel(d4, flick([4, 7, 9, 8]));
+  const lifted = await at('d4 page');
+  check('a page goes along with two fingers', lifted[1] < d4[1] - 12, `${Math.round(d4[1] - lifted[1])} px`);
+  await rest();
+  await settled();
+  const home = await at('d4 page');
+  check('…and goes back when it was only a little', (await has('d4')) && Math.hypot(home[0] - d4[0], home[1] - d4[1]) < 14, JSON.stringify([d4, home].map((p) => p.map(Math.round))));
+
+  const n = (await tabs()).length;
+  const glide = [30, 26, 22, 19, 16, 14, 12, 10, 8, 7, 6, 5, 4, 3, 2, 1, 1]; // what the trackpad sends after the fingers have left
+  await t.wheel(d4, flick([6, 14, 26, 38, 40, 36, ...glide]));
+  check('two fingers up close it', await t.until(async () => !(await has('d4'))));
+  await rest();
+  check('…and only it, however long that glides on', (await tabs()).length === n - 1, JSON.stringify(await tabs()));
+  await settled();
+
+  const c3 = await at('c3 page');
+  await t.wheel(c3, [...flick([5, 12, 24], 0.3), ...flick([30, 34, 30], 1.3), ...flick(glide, 1.3)]);
+  check('a flick that goes a little sideways closes too', await t.until(async () => !(await has('c3'))));
+  check('…and doesn’t go back in time', !(await t.ui('return past.state.on || past.state.pos < 0')));
+  await rest();
+  await settled();
+
+  const left = (await tabs()).length;
+  const b2 = await at('b2 page');
+  await t.wheel(b2, [[0, 40.000244 * up], [0, 84.000244 * up], [0, 120.000244 * up], [0, 120.000244 * up]], 40);
+  await rest();
+  check('a mouse wheel closes nothing', (await tabs()).length === left);
+  await t.wheel(b2, flick([-6, -14, -26, -38, -36, -20]));
+  await rest();
+  check('fingers going down close nothing', (await tabs()).length === left);
+
+  await press('Escape');
+  await gone();
+  await pages(['f6', 'g7', 'h8', 'i9', 'j10', 'k11', 'l12', 'm13', 'n14']);
+  await back();
+  const many = (await tabs()).length;
+  await t.wheel(await at('m13 page'), flick([20, 40, 60, 60, 40, 20]));
+  check('with more pages than fit, two fingers walk through the rows', await t.until(async () => (await state()).walk >= 1));
+  await rest();
+  check('…and close nothing', (await tabs()).length === many);
+  check('…which the foot says', /Drag up/.test(await t.ui("return $('room-tips').textContent")));
+}
+
+// A right click on a page is a right click on its tab.
+async function menu() {
+  await pages(['a1', 'b2', 'c3', 'd4']);
+  await t.main("E.Menu.prototype.popup = function () { globalThis.menu = this; }; return 1"); // (macOS's own menu would stay open)
+  await back();
+  const b2 = await at('b2 page');
+  const right = (type, buttons) => ({ type, x: b2[0], y: b2[1], button: 'right', buttons, clickCount: 1 });
+  await t.input(right('mousePressed', 2));
+  await t.input(right('mouseReleased', 0));
+  const labels = await t.until(() => t.main('return globalThis.menu && globalThis.menu.items.map((i) => i.label)'));
+  check('a right click on a page opens the tab’s menu', labels && ['Reload', 'Pin', 'Close', 'Close Other Tabs', 'Reopen Closed Tab'].every((l) => labels.includes(l)), JSON.stringify(labels));
+  check('…and doesn’t go into it', (await state()).out);
+  await t.main("menu.items.find((i) => i.label === 'Close Other Tabs').click(); return 1");
+  check('Close Other Tabs leaves only that one', await t.until(async () => same(await tabs(), ['b2 page'])), JSON.stringify(await tabs()));
+  check('…and the room stays, with one page in it', (await t.until(async () => (await state()).open === 1)) && (await state()).out);
+  await t.until(async () => (await state()).blocks === 0);
+  await settled();
+  await t.shot('alone');
+  await press('Escape');
+  check('…and Esc goes into it', (await gone()) && (await active()) === 'b2 page', await active());
+}
+
+// Pages from another time are built from blocks. Turning back halfway must leave none of them in the room.
+async function leftovers() {
+  await pages(['a1', 'b2', 'c3']);
+  // two of them were closed an hour ago
+  await t.main("for (const x of [...w.tabs]) if (/^(a1|b2) page/.test(x.wc.getTitle())) M.closeTab(w, x.id); await sleep(400); return 1");
+  await t.main("req('./lib/timeline').write(); const db = req('./history-db').connection(); const by = 3600000; db.exec('UPDATE stretches SET start = start - ' + by + ', end = CASE WHEN end IS NULL THEN NULL ELSE end - ' + by + ' END; UPDATE looks SET time = time - ' + by + '; UPDATE visits SET time = time - ' + by); return 1");
+  await pages(['d4']);
+  await back();
+  await t.until(() => t.ui('return past.state.stretches >= 3'));
+  await t.ui('past.hop(-1); return 1');
+  const building = await t.until(() => t.ui('return past.state.on && room.state.blocks > 0 && [...room.cards.values()].some((c) => c.building)'));
+  check('closed pages come out of the full stop, block by block', building);
+  await t.ui('past.go(Date.now() + 1000); return 1');
+  check('back to now before they are done', await t.until(() => t.ui('return !past.state.on')));
+  check('nothing of them stays in the room', await t.until(async () => (await state()).blocks === 0, 4000), `${(await state()).blocks} blocks`);
+  check('…and it comes to rest', await t.until(async () => !(await state()).running, 4000));
+  await t.shot('leftovers');
 }
 
 async function quieting() {
@@ -269,5 +371,5 @@ async function mouse() {
   check('a card far back takes one too', (await gone()) && (await active()) === far[0], `${far[0]} at ${far[1].map(Math.round)} of ${h}`);
 }
 
-const t = harness({ file: __filename, parts: { room, closing, quieting, pinching, keeping, motion, mouse }, ports: 8860, site });
+const t = harness({ file: __filename, parts: { room, closing, fingers, menu, leftovers, quieting, pinching, keeping, motion, mouse }, ports: 8860, site });
 t.start();

@@ -345,3 +345,5 @@ details[hidden] { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
 @media (forced-colors: active) { .box, .level, .k, .glance-tile { border: 1px solid CanvasText; } .level.on, .k.lit, .seg [aria-checked=true] { outline: 2px solid Highlight; } }
+#neo-box { margin-top: 12px; }
+#neo-steps ol { margin: 10px 0 14px; padding-inline-start: 20px; line-height: 1.6; }

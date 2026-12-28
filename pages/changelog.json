@@ -5,8 +5,12 @@
     "The dot of the logo gets up and lives among them: it sits on whatever you point at or reach with the keyboard, and it’s the full stop again while you type",
     "Tick off a task on the new tab and the blocks jump for joy",
     "Prefer small icons? Customize → Shortcuts as blocks, with the dot",
-    "Fixed: while you share your screen, a new tab page from the background could show your sites for a moment",
-    "The phone remote has an address of its own: remote.operecs.com. Phones you’ve added move there by themselves; if it’s on your Home Screen, add it there again"
+    "Step back: right-click a page for its tab’s menu, with Close Other Tabs and all the rest",
+    "Step back: flick a page up with two fingers on the trackpad to close it. With more than 8 tabs, two fingers walk through the rows and you drag a page up instead",
+    "iCloud passwords, right under sign-in fields, if you have BrowserOS neo: Settings → Profiles and autofill → Set up. neo passes them on without being able to read them, and Touch ID is asked before each one",
+    "The phone remote has an address of its own: remote.operecs.com. Phones you’ve added move there by themselves; if it’s on your Home Screen, add it there again",
+    "Fixed: Step back could be left with dark rectangles lying over your pages after a swipe back in time",
+    "Fixed: while you share your screen, a new tab page from the background could show your sites for a moment"
   ],
   "0.34.0": [
     "The Guide (⌥⌘/, Help menu, or the button on the new tab): everything Operecs can do, each with a small moving picture, its keys and a Try it button. It ticks off what you’ve used",

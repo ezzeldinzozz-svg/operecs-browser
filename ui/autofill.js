@@ -1,10 +1,32 @@
 'use strict';
 
-// The list of saved addresses shown under a focused form field (see showAutofill in main.js).
+// The list under a focused form field: saved addresses, or logins and the box for Apple's code
+// (showAutofill and showSignIn in main.js).
 const box = document.getElementById('box');
 
-browserAPI.onAutofillList(({ items, manage: showManage }) => {
+// macOS shows six digits; they go to Apple's helper and nowhere else.
+function askCode({ message }) {
+  const form = document.createElement('form');
+  form.className = 'code';
+  form.innerHTML = '<label for="digits">Type the 6 digits your Mac shows</label><input id="digits" inputmode="numeric" maxlength="6" autocomplete="off" spellcheck="false"><p role="status"></p><button type="button">Cancel</button>'; // fixed markup
+  const input = form.querySelector('input');
+  form.querySelector('p').textContent = message;
+  form.querySelector('button').addEventListener('click', () => browserAPI.cancelAutofill());
+  form.addEventListener('keydown', (e) => e.key === 'Escape' && browserAPI.cancelAutofill());
+  form.addEventListener('submit', (e) => e.preventDefault());
+  input.addEventListener('input', () => {
+    input.value = input.value.replace(/\D/g, '');
+    if (input.value.length < 6) return;
+    input.disabled = true;
+    browserAPI.autofillCode(input.value);
+  });
+  box.append(form);
+  input.focus();
+}
+
+browserAPI.onAutofillList(({ items, code, manage: showManage }) => {
   box.textContent = '';
+  if (code) return askCode(code);
   for (const item of items) {
     const row = document.createElement('button');
     row.className = 'row';

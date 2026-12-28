@@ -1,7 +1,8 @@
 'use strict';
 
 // Step back: the page you're on shrinks into a room, and every tab of the space lies there, the last
-// used closest. Type to find one, click to go in, flick a page up to close it, or quiet the old ones.
+// used closest. Type to find one, click to go in, flick a page up to close it, right-click it for its
+// tab's menu, or quiet the old ones.
 // lib/stepback.js has the pictures and does the closing; this file is the room and how it moves. The
 // tape at the bottom (past.js) takes the room back in time: then it shows cards of pages from that moment.
 //
@@ -39,6 +40,8 @@ const room = (() => {
   let walkTo = 0;
   let mouse = { x: 0, y: 0, tx: 0, ty: 0 };
   let drag = null;
+  let two = null; // what two fingers are doing (movement())
+  let natural = true; // …and whether what's on screen goes with them (a setting of the Mac)
   let found = null; // { cards, list, at } while something is typed
   let chosen = null; // the card the arrow keys are on
   let finding = null; // what the search box finds for the typed text, on its way
@@ -74,6 +77,10 @@ const room = (() => {
     c.face.addEventListener('mousedown', (e) => e.preventDefault()); // the box keeps the keyboard
     c.face.addEventListener('pointerdown', (e) => grab(c, e));
     c.face.addEventListener('auxclick', (e) => e.button === 1 && shut(c));
+    c.el.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      if (out && Number.isInteger(c.id)) api.tabMenu(c.id); // (a page from another time that isn't open has none)
+    });
     c.shut.addEventListener('mousedown', (e) => e.preventDefault());
     c.shut.addEventListener('click', () => shut(c));
     c.el.addEventListener('mouseenter', () => over(c, true));
@@ -293,7 +300,7 @@ const room = (() => {
         continue;
       }
       c.building = false;
-      const held = drag && drag.c === c && drag.moved;
+      const held = holds(c);
       const home = f && !out && pull === null;
       const [stiff, damp] = calm.matches ? [900, 60] : home ? [230, 29] : c.leaving ? [40, 12] : [165, 22];
       for (const k of KEYS) {
@@ -307,7 +314,7 @@ const room = (() => {
             to = c.p[k];
           }
           if (k === 'w') to = spot.w * 1.06;
-          if (k === 'r' && held) to = Math.max(-14, Math.min(14, drag.vx * 9));
+          if (k === 'r' && held) to = drag ? Math.max(-14, Math.min(14, drag.vx * 9)) : 0;
         }
         for (let i = 0; i < steps; i++) {
           c.v[k] += ((to - c.p[k]) * stiff - c.v[k] * damp) * dt;
@@ -321,7 +328,7 @@ const room = (() => {
     if (out && g > 0.5 && past.step(real)) still = false;
     draw(aims());
     if (bits(real)) still = false;
-    if (drag) still = false;
+    if (drag || (two && two.c)) still = false;
     if (still && !out) land();
     if (still) running = false;
     else requestAnimationFrame(frame);
@@ -346,7 +353,7 @@ const room = (() => {
       const turn = Math.abs(p.r) > 0.05 ? ` translate(${c.bw / 2}px, ${c.bh / 2}px) perspective(${Math.round(1500 / s)}px) rotateY(${p.r.toFixed(2)}deg) translate(${-c.bw / 2}px, ${-c.bh / 2}px)` : '';
       c.face.style.transform = `translate3d(${left.toFixed(2)}px, ${top.toFixed(2)}px, 0) scale(${s.toFixed(5)})${turn}`;
       c.face.style.opacity = Math.min(1, p.o).toFixed(3);
-      const z = c === (drag && drag.c) || c.leaving ? 200 : c === hovered ? 160 : found ? (found.cards.includes(c) ? 150 : 50) : !past.on && frames.has(c.id) && !(out && g > 0.98) ? 140 : 100 - Math.round(d * 10);
+      const z = c === (drag && drag.c) || holds(c) || c.leaving ? 200 : c === hovered ? 160 : found ? (found.cards.includes(c) ? 150 : 50) : !past.on && frames.has(c.id) && !(out && g > 0.98) ? 140 : 100 - Math.round(d * 10);
       if (c.z !== z) c.el.style.zIndex = c.z = z;
       // corners and the hairline keep their size in the window (repainted only when it shows)
       const corner = Math.round((10 / Math.max(0.12, s)) / 2) * 2;
@@ -413,7 +420,9 @@ const room = (() => {
       field = bare ? { x: innerWidth / 2 - 240, y: -40, w: 480, h: 30, none: true } : { x: r.left, y: r.top, w: r.width, h: r.height };
       sync(data.cards);
       take(data);
+      natural = data.natural;
       walk = walkTo = 0;
+      two = null;
       found = chosen = hovered = null;
       past.open(theRoom);
       brought = 0;
@@ -515,6 +524,7 @@ const room = (() => {
       if (up) return;
       root.hidden = $('room-floor').hidden = true;
       for (const b of bars) b.style.opacity = '';
+      sweep();
     }, 70); // the page is on top by then
   }
 
@@ -587,8 +597,9 @@ const room = (() => {
     if (!drag.moved) return;
     const t = performance.now();
     const ms = Math.max(1, t - drag.last[2]);
-    drag.vx = (e.clientX - drag.last[0]) / ms;
-    drag.vy = (e.clientY - drag.last[1]) / ms;
+    const mix = Math.min(1, ms / 24); // (over a few events: one alone says little)
+    drag.vx += ((e.clientX - drag.last[0]) / ms - drag.vx) * mix;
+    drag.vy += ((e.clientY - drag.last[1]) / ms - drag.vy) * mix;
     drag.last = [e.clientX, e.clientY, t];
     drag.c.p.x = drag.px + dx;
     drag.c.p.y = drag.py + dy;
@@ -598,14 +609,63 @@ const room = (() => {
     const d = drag;
     drag = null;
     if (!d.moved) return enter(d.c);
+    if (performance.now() - d.last[2] > 80) d.vx = d.vy = 0; // it was held still before it was let go
     d.c.v.x = d.vx * 700;
     d.c.v.y = d.vy * 700;
-    if (!past.on && (e.clientY - d.y < -110 || d.vy < -0.7)) shut(d.c);
+    if (flicked(e.clientY - d.y, d.vy)) shut(d.c);
     run();
   });
   addEventListener('pointercancel', () => (drag = null));
   $('room-cards').addEventListener('mousedown', (e) => e.preventDefault());
   root.addEventListener('click', (e) => out && ['room', 'room-cards', 'room-light', 'room-foot'].includes(e.target.id) && enter());
+
+  const holds = (c) => (drag ? drag.c === c && drag.moved : !!two && two.c === c);
+  const flicked = (dy, vy) => !past.on && (dy < -100 || (dy < -30 && vy < -0.55)); // far enough up, or fast enough
+
+  // Two fingers: one movement does one thing, and how it starts decides which. Sideways is time, up and
+  // down walks through the rows; and while everything is in view, the page under the pointer goes with
+  // the fingers: up closes it. The trackpad goes on for a while after the fingers have left; a closed
+  // page's movement is over for good, so that the next page doesn't go too.
+  let fingersOff = null;
+  function movement(e) {
+    const now = performance.now();
+    const size = Math.hypot(e.deltaX, e.deltaY);
+    clearTimeout(fingersOff);
+    fingersOff = setTimeout(() => {
+      two = null;
+      run();
+    }, 140);
+    // a new push while the last one still glides: it had died down, and is strong again
+    if (two && two.way === 'over' && two.low < two.peak * 0.3 && size > two.low * 2 + 6) two = null;
+    two ||= { way: '', x: 0, y: 0, c: null, dy: 0, vy: 0, at: now, low: Infinity, peak: 0 };
+    two.peak = Math.max(two.peak, size);
+    two.low = Math.min(two.low, size);
+    if (two.way) return two.way;
+    two.x += e.deltaX;
+    two.y += e.deltaY;
+    if (e.target.id === 'room-tape') return (two.way = 'time');
+    if (Math.hypot(two.x, two.y) < 4) return '';
+    if (Math.abs(two.x) > Math.abs(two.y) * 1.2) return (two.way = 'time');
+    const el = !past.on && (found || !lastRow()) && Number.isInteger(e.deltaY) && e.target.closest('.room-card'); // (a mouse's wheel turns in fractions)
+    two.c = (el && order.find((c) => c.el === el && !c.leaving)) || null;
+    return (two.way = two.c ? 'page' : 'rows');
+  }
+
+  function carry(c, by) {
+    if (cards.get(c.id) !== c || c.leaving) return;
+    const now = performance.now();
+    const dy = natural ? -by : by; // up is less
+    two.vy += (dy / Math.max(8, now - two.at) - two.vy) * 0.5;
+    two.at = now;
+    two.dy += dy;
+    c.p.y += two.dy > 0 ? dy * 0.25 : dy; // down is nowhere to go: it gives a little
+    if (flicked(two.dy, two.vy)) {
+      c.v.y = Math.min(-1, two.vy) * 700;
+      Object.assign(two, { way: 'over', c: null });
+      shut(c);
+    }
+    run();
+  }
 
   let rest = null;
   root.addEventListener('wheel', (e) => {
@@ -613,8 +673,10 @@ const room = (() => {
     if (out && (e.metaKey || (e.ctrlKey && e.target.id === 'room-tape'))) return past.stretchTape(e.deltaY, e.clientX);
     if (e.ctrlKey) return pinch(e.deltaY);
     if (!out) return;
-    if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.target.id === 'room-tape') return past.swipe(Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY);
-    if (found) return;
+    const way = movement(e);
+    if (way === 'time') return past.swipe(Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY);
+    if (way === 'page') return carry(two.c, e.deltaY);
+    if (way !== 'rows' || found) return;
     const by = e.deltaY;
     const max = lastRow();
     walkTo = Math.max(-0.12, Math.min(max + 0.12, walkTo + by / 190));
@@ -791,6 +853,8 @@ const room = (() => {
     if (hovered === c) hovered = null;
     if (chosen === c) chosen = null;
     if (drag && drag.c === c) drag = null;
+    if (two && two.c === c) Object.assign(two, { way: 'over', c: null });
+    for (const b of blocks) if (b.to === c) fall(b);
     if (found) {
       found.cards = found.cards.filter((x) => x !== c);
       found.list = found.list.filter((x) => x.card !== c);
@@ -879,6 +943,10 @@ const room = (() => {
     c.building = true;
   }
   const BUILD = 0.56;
+  // …and when that time is left before the page is done, its blocks go back where they came from.
+  function fall(b) {
+    Object.assign(b, { to: null, w: b.w || 0, h: b.h || 0, k: 1, vx: 0, vy: 0, va: (Math.random() - 0.5) * 9, age: 0.2 + Math.random() * 0.1, last: false });
+  }
   // Too many at once for blocks: a page just shrinks into the full stop.
   function swallow(c) {
     const [x, y] = dotAt();
@@ -890,16 +958,17 @@ const room = (() => {
     count();
   }
 
+  function sweep() {
+    blocks = [];
+    gulp = 0;
+    if (fx.hidden) return;
+    fx.hidden = true;
+    fx.width = fx.height = 1; // (a window-sized canvas is 14 MB)
+    $('room-dot').style.transform = '';
+    count();
+  }
   function bits(dt) {
-    if (!blocks.length && gulp < 0.01) {
-      if (!fx.hidden) {
-        fx.hidden = true;
-        fx.width = fx.height = 1; // (a window-sized canvas is 14 MB)
-        $('room-dot').style.transform = '';
-        count();
-      }
-      return false;
-    }
+    if (!blocks.length && gulp < 0.01) return void sweep();
     const [dx, dy] = dotAt();
     ctx.clearRect(0, 0, innerWidth, innerHeight);
     blocks = blocks.filter((b) => {
@@ -913,12 +982,13 @@ const room = (() => {
         const [tx, ty] = [p.x + b.u * tw, p.y + b.v * th];
         const arc = Math.sin(k * Math.PI) * b.bend * (1 - e * 0.5);
         const size = 0.12 + 0.88 * e;
+        Object.assign(b, { x: dx + (tx - dx) * e + arc, y: dy + (ty - dy) * e - Math.abs(arc) * 0.35, w: (tw / b.nx) * size, h: (th / b.ny) * size });
         ctx.save();
         ctx.globalAlpha = Math.min(1, k * 5) * Math.min(1, p.o);
-        ctx.translate(dx + (tx - dx) * e + arc, dy + (ty - dy) * e - Math.abs(arc) * 0.35);
+        ctx.translate(b.x, b.y);
         ctx.rotate(b.a * (1 - e));
         ctx.fillStyle = b.c;
-        ctx.fillRect((-tw / b.nx / 2) * size - 0.3, (-th / b.ny / 2) * size - 0.3, (tw / b.nx) * size + 0.6, (th / b.ny) * size + 0.6);
+        ctx.fillRect(-b.w / 2 - 0.3, -b.h / 2 - 0.3, b.w + 0.6, b.h + 0.6);
         ctx.restore();
         return true;
       }
@@ -968,6 +1038,7 @@ const room = (() => {
   const quietButton = $('room-quiet');
   function take(data) {
     old = data.old;
+    $('room-up').textContent = lastRow() ? 'Drag up' : 'Flick up'; // (two fingers walk through the rows then)
     undo = data.canPutBack && !old.length;
     if (past.on) return;
     quietButton.hidden = !old.length && !undo && !brought;
@@ -1232,5 +1303,5 @@ const room = (() => {
   api.onRoomToggle(toggle);
   api.onRoomPinch(pinch);
 
-  return { back, cards, goBack, enter, warmUp, pinch, shut, toggle, update, get up() { return up; }, get state() { return { up, out, g, walk, open: cards.size, blocks: blocks.length, running, slow: Math.round(slow), found: found && { cards: found.cards.map((c) => c.id), at: found.at, list: found.list.length } }; } };
+  return { back, cards, goBack, enter, warmUp, pinch, shut, toggle, update, get up() { return up; }, get state() { return { up, out, g, walk, natural, open: cards.size, blocks: blocks.length, running, slow: Math.round(slow), found: found && { cards: found.cards.map((c) => c.id), at: found.at, list: found.list.length } }; } };
 })();

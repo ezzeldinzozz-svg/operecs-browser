@@ -106,6 +106,18 @@ function harness({ file, parts, ports, site, fresh = [], args = [], data = {}, s
       c.close();
       await sleep(350);
     }
+    const input = async (event) => {
+      const c = await connect(await target(PAGES, 'browser://ui/'));
+      await c.send('Input.dispatchMouseEvent', event);
+      c.close();
+    };
+    // two fingers on the trackpad, or a wheel, with the pointer at this place: [[right, down], …] in px as a page gets them
+    async function wheel([x, y], moves, every = 16) {
+      const c = await connect(await target(PAGES, 'browser://ui/'));
+      await c.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'none', buttons: 0 });
+      for (const [deltaX, deltaY] of moves) (await c.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX, deltaY }), await sleep(every));
+      c.close();
+    }
     const shot = async (name, match = 'browser://ui/') => {
       if (!process.env.SHOTS) return;
       const c = await connect(await target(PAGES, match));
@@ -113,7 +125,7 @@ function harness({ file, parts, ports, site, fresh = [], args = [], data = {}, s
       c.close();
       fs.writeFileSync(path.join(process.env.SHOTS, `${name}.png`), Buffer.from(data, 'base64'));
     };
-    return { MAIN, PAGES, drag, inPage, main, open, shot, ui };
+    return { MAIN, PAGES, drag, inPage, input, main, open, shot, ui, wheel };
   }
   const mine = tools(MAIN, PAGES);
   const friend = tools(MAIN + FRIEND, PAGES + FRIEND);
@@ -130,8 +142,8 @@ function harness({ file, parts, ports, site, fresh = [], args = [], data = {}, s
       await until(() => evaluate(MAIN, "!!process.mainModule && process.mainModule.require('electron').app.isReady()"), 30000);
       const up = await until(() => main('return !!w && !w.chromeView.webContents.isLoading()'), 30000);
       if (!up) throw new Error(`no window after ${Math.round((Date.now() - began) / 1000)} s: ${await main("return JSON.stringify({ ready: E.app.isReady(), windows: M.windows.length, all: E.BaseWindow.getAllWindows().length, loading: w && w.chromeView.webContents.isLoading() })").catch((err) => err.message)}`);
-      // the window has to be painting for drags and pictures, but needn't be seen
-      await main('w.win.setOpacity(0); w.win.setIgnoreMouseEvents(true); w.win.showInactive(); await sleep(900); return 1');
+      // the window has to be painting for drags and pictures, but needn't be seen (main.js, TEST_BACKGROUND)
+      await main('w.win.showInactive(); await sleep(900); return 1');
     };
     return { app, profile, ready };
   }

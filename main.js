@@ -95,6 +95,7 @@ const linkrules = require('./lib/linkrules');
 const pagecheck = require('./lib/pagecheck');
 const todo = require('./lib/todo');
 const applepass = require('./lib/applepass');
+const icloud = require('./lib/icloud');
 const focus = require('./lib/focus');
 const routines = require('./lib/routines');
 const replay = require('./lib/replay');
@@ -282,6 +283,7 @@ Object.defineProperties(M, {
   sharePage: { get: () => sharePage },
   showAddressMenu: { get: () => showAddressMenu },
   showAutofill: { get: () => showAutofill },
+  showSignIn: { get: () => showSignIn },
   showBookmarkMenu: { get: () => showBookmarkMenu },
   showGroupMenu: { get: () => showGroupMenu },
   showProfileMenu: { get: () => showProfileMenu },
@@ -604,7 +606,7 @@ function browserWindow() {
   return normal.includes(lastFocused) ? lastFocused : normal.at(-1) || null;
 }
 // Automated tests (OPERECS_TEST_BACKGROUND=1) never take the screen from the person at the computer:
-// no Dock icon, and windows open behind theirs without becoming active.
+// no Dock icon, and windows are there and painted, but can't be seen, clicked or become active.
 // (Mac only: the Windows test machine has nobody to disturb, and its typing checks need focus.)
 const TEST_BACKGROUND = process.env.OPERECS_TEST_BACKGROUND === '1' && isMac;
 if (TEST_BACKGROUND) {
@@ -615,9 +617,18 @@ if (TEST_BACKGROUND) {
   app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
   app.commandLine.appendSwitch('disable-renderer-backgrounding');
   app.focus = () => {};
+  const { setOpacity, showInactive } = BaseWindow.prototype;
+  const veil = (win) => {
+    setOpacity.call(win, 0);
+    win.setIgnoreMouseEvents(true); // (a test that sends real mouse events takes this back)
+  };
+  app.on('browser-window-created', (_e, win) => veil(win)); // before it is shown: a site's pop-up shows itself
   BaseWindow.prototype.focus = function () {};
-  BaseWindow.prototype.show = function () {
-    this.showInactive();
+  BaseWindow.prototype.setOpacity = function () {};
+  BaseWindow.prototype.show = BaseWindow.prototype.showInactive = function () {
+    veil(this);
+    showInactive.call(this);
+    veil(this); // (what is set before a window is shown doesn't always last)
   };
 }
 
@@ -3728,16 +3739,28 @@ function autofillView(w) {
 
 function showAutofill(tab, { type, rect }) {
   const w = tab.w;
-  const signIn = type === 'sign-in';
-  const list = signIn ? [] : store.data.addresses || [];
-  if ((!signIn && !list.length) || (signIn && !applepass.offered()) || tab.id !== w.activeId || !liveWindow(w)) return;
+  const list = store.data.addresses || [];
+  if (!list.length || tab.id !== w.activeId || !liveWindow(w)) return;
+  const detail = (a) => ({ email: a.email, tel: a.phone, postal: a.postal, city: a.city, organization: a.organization }[type] || [a.street, a.city].filter(Boolean).join(', ') || a.email);
+  const items = list.slice(0, 6).map((a) => ({ id: a.id, label: a.name, detail: detail(a) || '' }));
+  w.signIn = null;
+  placeAutofill(tab, rect, items.length * 46 + 46, { items, manage: true });
+}
+
+// A sign-in field: logins, or the box for the code (lib/icloud.js), or the way to Apple's picker (lib/applepass.js).
+function showSignIn(tab, { rect }, { items, code }) {
+  if (tab.id !== tab.w.activeId || !liveWindow(tab.w)) return;
+  const rows = items.reduce((sum, i) => sum + (i.key ? 38 : 42), 0);
+  const h = code ? 132 : 12 + Math.min(rows, 6 * 42 + 10); // more than six scroll; the cut-off row shows there are more
+  placeAutofill(tab, rect, h, { items, code, manage: false });
+}
+
+function placeAutofill(tab, rect, h, list) {
+  const { w } = tab;
   clearTimeout(w.autofillHideTimer);
   const view = autofillView(w);
-  const detail = (a) => ({ email: a.email, tel: a.phone, postal: a.postal, city: a.city, organization: a.organization }[type] || [a.street, a.city].filter(Boolean).join(', ') || a.email);
-  const items = signIn ? [{ id: 'passwords', label: 'Fill from Apple Passwords…', key: true }] : list.slice(0, 6).map((a) => ({ id: a.id, label: a.name, detail: detail(a) || '' }));
   const [width, height] = w.win.getContentSize();
   const top = chromeHeight(w);
-  const h = signIn ? applepass.HEIGHT : items.length * 46 + 46;
   const left = sidebarWidth(w);
   const originX = left > 0 ? (left + PAGE_INSET) : PAGE_INSET;
   let x = Math.round(originX + rect.x);
@@ -3745,7 +3768,7 @@ function showAutofill(tab, { type, rect }) {
   if (y + h > height) y = Math.max(top, Math.round(top + rect.y - h - 4)); // no room below: above the field
   x = Math.max(0, Math.min(x, width - 320));
   view.setBounds({ x, y, width: 320, height: h });
-  const payload = { tabId: tab.id, items, manage: !signIn };
+  const payload = { tabId: tab.id, ...list };
   if (view.webContents.isLoading()) view.webContents.once('did-finish-load', () => view.webContents.send('autofill:list', payload));
   else view.webContents.send('autofill:list', payload);
   w.win.contentView.addChildView(view); // above the page
@@ -3754,9 +3777,10 @@ function showAutofill(tab, { type, rect }) {
 }
 
 function hideAutofill(w, delay = 0) {
-  if (!w || !w.autofillView) return;
+  if (!w || (delay && w.signIn?.code)) return; // the code is typed into the list, so the field is left
   clearTimeout(w.autofillHideTimer);
   const hide = () => {
+    w.signIn = null;
     if (w.autofillView && !w.autofillView.webContents.isDestroyed()) w.autofillView.setVisible(false);
   };
   if (delay) w.autofillHideTimer = setTimeout(hide, delay);
@@ -4984,6 +5008,7 @@ app.whenReady().then(() => {
   shared.init();
   setupSync();
   remote.init();
+  icloud.start();
   agent.init({
     version: app.getVersion(),
     store,

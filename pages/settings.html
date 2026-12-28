@@ -449,6 +449,17 @@
         <div class="group" id="passwords-card" hidden>
           <h3>Passwords</h3>
           <div class="box"><label class="set" data-k="apple-passwords" data-w="icloud keychain touch id login"><span><b>Offer Apple Passwords in sign-in fields</b><i>Your iCloud passwords, through the Mac’s own window. Operecs never sees your list. Also in a field’s right-click menu.</i></span><input id="apple-passwords" type="checkbox"></label></div>
+          <div class="box" id="neo-box" hidden>
+            <div class="set" id="neo-passwords" data-w="icloud keychain login browseros neo apple"><span><b>iCloud passwords through BrowserOS neo</b><i id="neo-note">Your logins for a site, right under its sign-in fields. neo has to be open: Apple lets it reach your passwords, and it passes them on without being able to read them.</i></span><button id="neo-main" type="button"></button></div>
+            <div class="inner" id="neo-steps" hidden>
+              <ol>
+                <li>In neo, open <b>chrome://extensions</b> and turn on Developer mode.</li>
+                <li>Drag the folder <b>neo-extension</b> onto that page.</li>
+                <li>Come back and click a sign-in field. Your Mac shows 6 digits to type once.</li>
+              </ol>
+              <div class="row-actions"><button id="neo-folder" type="button">Show the folder</button> <button id="neo-open" type="button">Open neo</button></div>
+            </div>
+          </div>
         </div>
         <div class="group" data-w="autofill form name street">
           <h3>Addresses</h3>

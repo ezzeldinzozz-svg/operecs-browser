@@ -13,6 +13,7 @@ Edit freely: move lines between sections, delete what you don't want, add your o
 ## To do — must have for 1.0
 
 - [x] **Bug: parts of YouTube are invisible until a refresh** (fixed 2026-12-16: the ad blocker's YouTube scripts failed half-way and YouTube held videos back; they're now off on YouTube unless "Block ads in YouTube videos" is on) (owner, 2026-12-15). Happens often, only noticed on YouTube: the sidebar is missing or grayed out when opening YouTube, the video itself isn't there after clicking a video, a Short doesn't appear after clicking it. Refreshing always fixes it. Not investigated yet. First things to try: the same clicks with the shield off for youtube.com (ad-block hiding rules and scripts), then with "Reject cookie banners" and fingerprinting protection off
+- [x] iCloud passwords through neo (Settings → Profiles and autofill): the owner tried it with the real neo and Apple's helper, and it works (2026-12-28). Every saved login is in the list; more than six scroll
 - [x] Check by hand: password-manager extensions sign in and autofill (Bitwarden confirmed 2026-10-10)
 - [x] Check by hand: device chooser for Serial / Bluetooth in the installed app (confirmed 2026-10-23)
 - [x] Check by hand: dragging a file onto the window opens it (fixed and confirmed 2026-10-23)
@@ -91,7 +92,7 @@ Edit freely: move lines between sections, delete what you don't want, add your o
 - [ ] About page (`browser://about`): logo, version, Chromium version, check for updates with its result, and links to What's new, Licenses, Privacy, the website and GitHub. Opened from the app menu's "About Operecs" and from Settings; gets its own icon like the others
 
 **UI and UX, one step further (owner, 2026-12-27: "jaw-dropping, both"), in this order**
-- [x] Step back (⇧⌘\, a pinch, or the button behind the tabs): every tab as a picture in one room; click, type, flick to close, Quiet the old ones and put them back (2026-12-27)
+- [x] Step back (⇧⌘\, a pinch, or the button behind the tabs): every tab as a picture in one room; click, type, flick to close (dragged, or two fingers on the trackpad), right-click for the tab's menu, Quiet the old ones and put them back (2026-12-27, menu and two fingers 2026-12-28)
 - [x] One way of moving everywhere: panels grow out of their button and go back into it, tabs glide, the highlight slides (2026-12-27)
 - [x] One search box: the address bar, ⌘K, the new tab's box and the launcher are the same thing, with a look at the tab, note or saved page beside it (2026-12-28)
 - [x] Finding what's there: a Guide with a moving picture and Try it for every feature, the same cards in What's new, one-time hints, a shelf you can see (2026-12-28)

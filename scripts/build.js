@@ -99,6 +99,8 @@ const visit = (deps) => {
 visit(tree.dependencies);
 // bundled into pages/vendor, so they ship without being production dependencies
 for (const name of ['pdfjs-dist', 'pdf-lib']) visit({ [name]: { version: JSON.parse(fs.readFileSync(path.join(root, 'node_modules', name, 'package.json'), 'utf8')).version } });
+// lib/applehelper.js follows its protocol code
+seen.set('open-passwords', { name: 'open-passwords', version: '0.51.0', license: 'Apache-2.0', text: fs.readFileSync(path.join(root, 'licenses', 'open-passwords.txt'), 'utf8') });
 const list = [...seen.values()].sort((a, b) => a.name.localeCompare(b.name));
 fs.writeFileSync(path.join(root, 'gen', 'licenses.json'), JSON.stringify(list));
 console.log(`built gen/licenses.json (${list.length} packages)`);

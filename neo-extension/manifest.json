@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "iCloud passwords for Operecs",
+  "version": "1.0.0",
+  "description": "Lets Operecs, on this Mac, reach Apple's password helper through this browser. It only passes on messages it can't read.",
+  "minimum_chrome_version": "120",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA+TQP8e6VgCOUmwbwfJF+tIh99O9CkdErBGzk1KUxRetfXX6MuJVo10DEDE3e94WHwzzBiy9izP9q9zfNOGoT+9FkB3ebOQ8oZWaKMP8Y4070OC0u4csPb7ScL0LF3VbcotaKuLRYgZxtzj4QTtntsfdi2nhjx/liTk3hQDQyCMFcCZjT9ZfGnVtPcgYrbRrkfdX756p14wzSFvS6VgrsoiJCpbBOLOT66S7hj0fveP1w0swSU31mHdnX9VRkQSBKkEf7ScahE0P6sx8wdza+hp/z5KUsiM/ejJ8MAyPWcCMsyxqf+SmmmB0FpT0q6RA6cTtzQ/bfQJhO40raxSWiewIDAQAB",
+  "background": { "service_worker": "relay.js" },
+  "permissions": ["nativeMessaging", "alarms"],
+  "host_permissions": ["http://127.0.0.1/*"]
+}

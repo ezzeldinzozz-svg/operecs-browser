@@ -586,9 +586,19 @@ if (web && window === window.top) {
     return !!(el.form || near[0].form === null) && !!(el.compareDocumentPosition(near[0]) & Node.DOCUMENT_POSITION_FOLLOWING);
   }
 
+  // The name and the password this field belongs to; one of them may not be there (yet).
+  function signInFields(el) {
+    const inputs = [...(el.form || document).querySelectorAll('input')].filter((i) => i === el || (visible(i) && !i.disabled && !i.readOnly));
+    const password = isPassword(el) ? el : inputs.find((i) => isPassword(i) && (el.compareDocumentPosition(i) & Node.DOCUMENT_POSITION_FOLLOWING)) || null;
+    if (el !== password) return { name: el, password };
+    const before = inputs.slice(0, inputs.indexOf(el)).filter((i) => ['text', 'email', 'tel'].includes(i.type));
+    return { name: before.reverse().find((i) => /\busername\b/.test(i.autocomplete)) || before[0] || null, password };
+  }
+
   const show = (el, type) => {
     const r = el.getBoundingClientRect();
-    ipcRenderer.send('autofill:show', { type, rect: { x: r.left, y: r.top, width: r.width, height: r.height } });
+    const password = type === 'sign-in' && !!signInFields(el).password; // (a page that asks for the name first needs none)
+    ipcRenderer.send('autofill:show', { type, password, rect: { x: r.left, y: r.top, width: r.width, height: r.height } });
   };
   document.addEventListener('focusin', (e) => {
     const type = start.passwords && signInField(e.target) ? 'sign-in' : available && fieldType(e.target);
@@ -609,6 +619,13 @@ if (web && window === window.top) {
       const value = valueFor(type, address);
       if (value) setValue(el, value);
     }
+  });
+
+  ipcRenderer.on('autofill:login', (_e, login) => {
+    if (!login || login.host !== location.hostname || !current || !current.isConnected || !signInField(current)) return;
+    const { name, password } = signInFields(current);
+    if (name && login.username) setValue(name, login.username);
+    if (password && login.password) setValue(password, login.password);
   });
 
   // Offer to save what was typed into an address form.
