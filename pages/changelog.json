@@ -1,6 +1,7 @@
 {
   "_comment": "Shown on browser://whatsnew after an update. Add user-visible changes to \"next\" as they land; `npm run release` renames \"next\" to the version it releases (and refuses to release without notes).",
-  "next": [
+  "next": [],
+  "0.34.0": [
     "The Guide (⌥⌘/, Help menu, or the button on the new tab): everything Operecs can do, each with a small moving picture, its keys and a Try it button. It ticks off what you’ve used",
     "What’s new shows how to use each new feature, and lets you try it right there",
     "Settings, redone: thirteen clear pages, and a little window that changes as you choose how yours looks",
