@@ -5,9 +5,11 @@ in the same commit as any change to features, architecture, setup, or plans.
 
 The steps from a change to a release, in order: [`WORKFLOW.md`](WORKFLOW.md).
 
-_Last updated: 2026-12-28 · Current release: v0.34.0 (Apple silicon + Intel Mac, Windows; Linux dropped, stays on v0.23.0)_
+_Last updated: 2026-12-28 · Current release: v0.35.0 (Apple silicon + Intel Mac, Windows; Linux dropped, stays on v0.23.0)_
 
 **The phone remote's page has its own repository since 2026-12-28:** `ezzeldinzozz-svg/operecs-remote` (folder `../Operecs Remote`), served at https://remote.operecs.com, shared with Operecs Player. Its `main` only changes through pull requests, from this chat and the player's alike: read its `CLAUDE.md` first. The relay stays here. `website/remote.*` is only a small page now that sends phones on with their keys and codes; it has to stay for good, because installed versions make QR codes for browser.operecs.com/remote. The page can control Operecs Player too (its own repository, a media player for Windows): one key per app (`key` / `key-player` in localStorage, `#k=` / `kp=` in the address, `a=player` in the player's QR link), both connections open at once, and a Browser / Player switch once a phone has both. `app: 'player'` in the state turns Tabs into Queue and hides the touchpad; turning the computer off shows for whichever app says `power.on`. Still open: the player's side of turning off is merged there and tested on Windows with a recorder, but has never turned off a real Windows computer. The page's own test is in its repository.
+
+**v0.35.0 adds:** the new tab page with the blocks and the dot, iCloud passwords through BrowserOS neo, Step back's flick up and right-click menu, and the phone remote's own address (remote.operecs.com).
 
 **v0.34.0 adds:** a Guide to every feature with Try it (the same cards in What's new), Settings redone, one-time hints, a handle for the empty shelf, and “away” in shared spaces the moment a window is minimized.
 
@@ -283,7 +285,7 @@ tested in CI and released since v0.24.2; Linux isn't built at all). The working 
 it: must have / should have / nice to have / blocked / parked); the old all-platform checklist is
 `research/features-archive.md`. Work top to bottom through "must have for 1.0".
 
-No built-in AI: the owner dropped it 2026-12-21. The UI overhaul, the features the owner picked and Tasks are done and released in v0.28.0. Since 2026-12-27 the UI goes one step further, in the order in `FEATURES.md`: Step back and the shared motion are done and released in v0.31.0, the 17 features picked after that in v0.32.0, the one search box in v0.33.0, the Guide and the new Settings in v0.34.0. The new tab page with the blocks and the dot is built (2026-12-28, not released yet); next are the browser's own pages.
+No built-in AI: the owner dropped it 2026-12-21. The UI overhaul, the features the owner picked and Tasks are done and released in v0.28.0. Since 2026-12-27 the UI goes one step further, in the order in `FEATURES.md`: Step back and the shared motion are done and released in v0.31.0, the 17 features picked after that in v0.32.0, the one search box in v0.33.0, the Guide and the new Settings in v0.34.0. The new tab page with the blocks and the dot is done and released in v0.35.0; next are the browser's own pages.
 
 After 1.0: the "Later" section of `FEATURES.md` (Claude Code/Codex in the browser, Notes, Work canvas, built-in tools, browsing ideas, sync, website), from the browser study in `research/browser-study-2026-10.md`.
 
