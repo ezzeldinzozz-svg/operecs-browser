@@ -5,13 +5,13 @@ in the same commit as any change to features, architecture, setup, or plans.
 
 The steps from a change to a release, in order: [`WORKFLOW.md`](WORKFLOW.md).
 
-_Last updated: 2026-12-28 · Current release: v0.32.0 (Apple silicon + Intel Mac, Windows; Linux dropped, stays on v0.23.0)_
+_Last updated: 2026-12-28 · Current release: v0.33.0 (Apple silicon + Intel Mac, Windows; Linux dropped, stays on v0.23.0)_
 
 **Phone page (live since 2026-12-28, needs no browser release):** it can control Operecs Player too (its own repository, a media player for Windows): one key per app (`key` / `key-player` in localStorage, `#k=` / `kp=` in the address, `a=player` in the player's QR link), both connections open at once, and a Browser / Player switch once a phone has both. `app: 'player'` in the state turns Tabs into Queue and hides the touchpad; turning the computer off shows for whichever app says `power.on`. Still open: the player's side of turning off is merged there and tested on Windows with a recorder, but has never turned off a real Windows computer. `scripts/remote-page-test.js` tests the page with stand-ins for both computers.
 
-**Next release:** the one search box (in `main` since 2026-12-28) and a landing page with everything since v0.29 in it. The page describes the one search box, so redeploy the website together with the release, not before.
+**v0.33.0 adds:** the one search box (address bar, ⌘K, new tab and launcher), a complete privacy page, and a landing page with everything since v0.29 in it (redeployed with the release, 2026-12-28).
 
-**v0.32.0 adds:** 17 features the owner picked: live pieces, time machine, restyle, space looks, highlighter, shelf, split up to four, morning paper, routines, record and replay, trails, video tools, call mode, safe sharing, burner tab, shared spaces, point and fix. What users see of them is under `"0.32.0"` in `pages/changelog.json`.
+**v0.32.0 added:** 17 features the owner picked: live pieces, time machine, restyle, space looks, highlighter, shelf, split up to four, morning paper, routines, record and replay, trails, video tools, call mode, safe sharing, burner tab, shared spaces, point and fix. What users see of them is under `"0.32.0"` in `pages/changelog.json`.
 
 - Where they live: one module each in `lib/` (`pieces, timeline, trails, restyle, spaces, marks, shelf, split, arrange, later, article-page, routines, replay, video, calls, sharing, burner, fix, shared`), their toolbar parts in `ui/`, their pages in `pages/`. What runs inside web pages is `page-tools/`, bundled to `gen/page-tools.js` by `npm run build` and started through `lib/pagetools.js`.
 - Shared spaces: `lib/shared.js` keeps the records (tab, group, person, look; the last writer wins), `lib/vault.js` encrypts (also used by `sync.js`), `lib/stream.js` listens (also used by `lib/remote.js`). The server gained `GET /v1/chains/:chain/events` and `POST /v1/chains/:chain/send`. The website and the server are live with it (redeployed 2026-12-28, checked with a throwaway space). On a server without these the browser asks every 10 s instead.
