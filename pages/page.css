@@ -654,7 +654,8 @@ body.burner .wordmark .dot { fill: var(--accent); }
 .burner-note { margin: 22px auto 0; max-width: 460px; color: var(--dim); font-size: 14px; line-height: 1.6; }
 #embers { position: fixed; left: 0; bottom: 0; width: 100%; pointer-events: none; }
 
-/* ---- the new tab page while the screen is shared: nothing of yours is on it */
+/* ---- the new tab page while the screen is shared: nothing of yours is on it. At once, without a fade:
+   a page in the background doesn't get on with one, and would still show it all when it comes forward */
 main.newtab > * { transition: opacity .3s; }
 body.veiled { overflow: hidden; }
-body.veiled main.newtab > :not(.brand, #f), body.veiled .customize { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
+body.veiled main.newtab > :not(.brand, #f), body.veiled .customize { opacity: 0; pointer-events: none; visibility: hidden; transition: none; }

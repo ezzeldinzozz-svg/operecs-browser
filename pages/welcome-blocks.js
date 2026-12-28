@@ -11,7 +11,9 @@
 // eslint-disable-next-line no-unused-vars
 const createBlocks = (() => {
   const N = 27;
-  const VERTEX = '#version 300 es\nin vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }';
+  const core = blocksCore;
+  const { about, linear, random, times, turn } = core;
+  const { sin, cos, PI, hypot, min, max, abs, exp } = Math;
   const FRAGMENT = `#version 300 es
 precision highp float;
 uniform vec2 uRes, uAt;                    // pixels; where the middle is
@@ -20,100 +22,8 @@ uniform vec3 uBg;
 uniform vec4 P[${N}], Q[${N}];             // place + the radius around it, turn
 uniform vec3 E[${N}], C[${N}];             // half its size, color
 out vec4 color;
-const float FAR = 60., D = 9.;
-const vec3 L = vec3(-.3862, .7725, .5041); // where the big lamp is
-
-vec3 turn(vec4 q, vec3 v) { return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
-float slab(vec3 o, vec3 d, vec3 e, out float far) {
-  vec3 m = 1. / d, k = abs(m) * e, a = -m * o - k, z = -m * o + k;
-  far = min(min(z.x, z.y), z.z);
-  return max(max(a.x, a.y), a.z);
-}
-// The nearest block along a ray: its box first, then a few steps onto the rounded edges.
-float trace(vec3 ro, vec3 rd, out int id, out vec3 n) {
-  float best = FAR;
-  id = -1;
-  for (int i = 0; i < ${N}; i++) {
-    float r = P[i].w;
-    if (r < .01) continue;
-    vec3 oc = ro - P[i].xyz;
-    float b = dot(oc, rd), h = b * b - dot(oc, oc) + r * r;
-    if (h < 0.) continue;
-    h = sqrt(h);
-    if (h - b < 0. || -b - h > best) continue;
-    vec4 q = vec4(-Q[i].xyz, Q[i].w);
-    vec3 o = turn(q, oc), d = turn(q, rd) + 1e-6;
-    float tf, tn = slab(o, d, E[i], tf);
-    if (tn > tf || tf < 0. || tn > best) continue;
-    float t = max(tn, 0.), c = 1., k = min(uRound, min(E[i].x, min(E[i].y, E[i].z)));
-    vec3 e = E[i] - k;
-    for (int s = 0; s < 9 && c > .0006 && t < tf; s++) {
-      vec3 g = abs(o + d * t) - e;
-      c = length(max(g, 0.)) + min(max(g.x, max(g.y, g.z)), 0.) - k;
-      t += c;
-    }
-    if (c > .004 || t >= best) continue;
-    vec3 p = o + d * t, g = max(abs(p) - e, 1e-5);
-    best = t;
-    id = i;
-    n = turn(Q[i], sign(p) * normalize(g));
-  }
-  return best;
-}
-// How much of the lamp gets here. The way through a box is short near its edges: a soft border.
-float lit(vec3 p, float soft) {
-  float s = 1.;
-  for (int i = 0; i < ${N}; i++) {
-    if (P[i].w < .01) continue;
-    vec3 oc = p - P[i].xyz;
-    float b = dot(oc, L);
-    if (dot(oc, oc) - b * b > P[i].w * P[i].w) continue;
-    vec4 q = vec4(-Q[i].xyz, Q[i].w);
-    float tf, tn = max(slab(turn(q, oc), turn(q, L) + 1e-6, E[i], tf), 0.);
-    if (tf > tn) s = min(s, 1. - smoothstep(0., .1 + soft * tn, tf - tn));
-  }
-  return s;
-}
-// The light that comes from everywhere, less where blocks stand around.
-float open(vec3 p, vec3 n, int id) {
-  float o = 0.;
-  for (int i = 0; i < ${N}; i++) {
-    if (i == id || P[i].w < .01) continue;
-    vec3 v = P[i].xyz - p;
-    float d = dot(v, v), r = P[i].w * .62;
-    o += max(dot(n, v) / sqrt(d), 0.) * min(r * r / d, 1.);
-  }
-  return exp(-1.15 * o);
-}
-// The studio around them: a wide lamp above, a tall one on the right, a low one behind.
-vec3 studio(vec3 d) {
-  vec3 c = mix(vec3(.02, .018, .03), vec3(.36, .36, .42), uDay) * (.55 + .45 * d.y);
-  if (d.y > .02) {
-    vec2 q = abs(d.xz / d.y - vec2(-.45, .35)) - vec2(1.15, .42);
-    c += vec3(1., .98, 1.) * 2.6 * smoothstep(.35, -.12, max(q.x, q.y));
-  }
-  if (d.x > .02) {
-    vec2 q = abs(d.yz / d.x - vec2(.35, .5)) - vec2(1.1, .2);
-    c += vec3(.86, .88, 1.) * 1.5 * smoothstep(.22, -.08, max(q.x, q.y));
-  }
-  if (d.x < -.02) {
-    vec2 q = abs(d.yz / -d.x - vec2(-.1, -.2)) - vec2(.3, .8);
-    c += vec3(1., .9, .96) * .5 * smoothstep(.4, -.1, max(q.x, q.y));
-  }
-  return c;
-}
-vec3 matte(vec3 a, vec3 n, float s, float o) {
-  vec3 around = mix(mix(vec3(.10, .09, .13), vec3(.34, .33, .42), .5 + .5 * n.y), mix(vec3(.46, .44, .5), vec3(.78), .5 + .5 * n.y), uDay);
-  float wrap = max(dot(n, L), 0.) * s, rim = pow(max(dot(n, normalize(vec3(.8, .25, -.55))), 0.), 2.);
-  return a * (around * o * .9 + vec3(1.32, 1.27, 1.28) * wrap * mix(1., .64, uDay) + vec3(.35, .32, .5) * rim * (1. - uDay));
-}
-// Bright colors stay colors: only what's really bright goes white.
-vec3 develop(vec3 c) {
-  float l = dot(c, vec3(.2126, .7152, .0722)) + 1e-4;
-  vec3 k = c * (1. - exp(-1.3 * l)) / l;
-  return mix(k, vec3(1.), smoothstep(.9, 2.6, max(k.x, max(k.y, k.z))) * .55);
-}
-void main() {
+const float D = 9.;
+${core.glsl(N)}void main() {
   vec2 at = (gl_FragCoord.xy - uAt) / uUnit;
   float cp = cos(uPitch), sp = sin(uPitch);
   mat3 cam = mat3(1., 0., 0., 0., cp, -sp, 0., sp, cp);
@@ -151,31 +61,6 @@ void main() {
   color = vec4(pow(max(c, 0.), vec3(1. / 2.2)) + grain / 255., 1.);
 }`;
 
-  // ---- small maths: [x, y, z] and turns as [x, y, z, w]
-
-  const { sin, cos, PI, hypot, min, max, abs, exp } = Math;
-  const about = (x, y, z, a) => {
-    const l = hypot(x, y, z) || 1;
-    const s = sin(a / 2) / l;
-    return [x * s, y * s, z * s, cos(a / 2)];
-  };
-  const times = (a, b) => [
-    a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1],
-    a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
-    a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3],
-    a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2],
-  ];
-  const turn = ([x, y, z, w], [a, b, c]) => {
-    const u = y * c - z * b + w * a;
-    const v = z * a - x * c + w * b;
-    const t = x * b - y * a + w * c;
-    return [a + 2 * (y * t - z * v), b + 2 * (z * u - x * t), c + 2 * (x * v - y * u)];
-  };
-  const linear = (hex) => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2);
-  const random = (i, n = 0) => {
-    const v = sin(i * 127.1 + n * 311.7 + 7.3) * 43758.5453;
-    return v - Math.floor(v);
-  };
   const PLAIN = [0, 0, 0, 1];
   const B = 0.25; // half a block
 
@@ -263,22 +148,8 @@ void main() {
   return function createBlocks(canvas, { calm = false } = {}) {
     const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
     if (!gl) return null;
-    const program = gl.createProgram();
-    for (const [type, code] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]]) {
-      const s = gl.createShader(type);
-      gl.shaderSource(s, code);
-      gl.compileShader(s);
-      gl.attachShader(program, s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
-    }
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
-    gl.useProgram(program);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(gl.getAttribLocation(program, 'p'), 2, gl.FLOAT, false, 0, 0);
-    const at = Object.fromEntries(['uRes', 'uAt', 'uUnit', 'uPitch', 'uFloor', 'uDay', 'uFlat', 'uRound', 'uBg', 'P', 'Q', 'E', 'C'].map((n) => [n, gl.getUniformLocation(program, n)]));
+    const at = core.program(gl, FRAGMENT, ['uRes', 'uAt', 'uUnit', 'uPitch', 'uFloor', 'uDay', 'uFlat', 'uRound', 'uBg', 'P', 'Q', 'E', 'C']);
+    if (!at) return null;
 
     const blocks = Array.from({ length: N }, (_, i) => ({ p: [0, 0, 0], v: [0, 0, 0], e: [0, 0, 0], r: [0, 0, 0], w: [0, 0, 0], q: [...PLAIN], c: [0, 0, 0], k: 90 + random(i, 8) * 70, wait: 0 }));
     const now = { shape: 'loud', options: {}, since: 0 };

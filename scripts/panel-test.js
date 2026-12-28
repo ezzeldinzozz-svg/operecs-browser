@@ -205,7 +205,7 @@ async function page() {
   console.log('Page check');
   await open(at('shop', '/bad'));
   await main('pagecheck.toggle(w); return 1');
-  const state = await until(() => main('const s = pagecheck.state(w); return s && !s.checking && s.share && (s.share.notes.length > 4) && s'), 6000);
+  const state = await until(() => main('const s = pagecheck.state(w); return s && !s.checking && s.share && s.share.notes.length > 4 && s.share.picture && s'), 6000);
   const titles = (state ? state.issues : []).map((i) => i.title);
   for (const t of ['The page doesn’t say its language', 'Zooming is switched off', 'Pictures without a description', 'Buttons without a name', 'Links without a name', 'Fields without a label', 'Fields named only by their placeholder', 'Text that’s hard to read', 'Headings that skip a level', 'Things to click that the keyboard can’t reach']) check(t, titles.includes(t), titles.includes(t) ? '' : titles.join(', '));
   check('only the faint text is called hard to read', state.issues.find((i) => i.title === 'Text that’s hard to read').count === 1, JSON.stringify(state.issues.find((i) => i.title === 'Text that’s hard to read')));

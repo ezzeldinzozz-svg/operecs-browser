@@ -5,7 +5,7 @@
   position: relative; overflow: hidden; aspect-ratio: 16 / 9; background: var(--sc-bg); contain: strict;
 }
 @media (prefers-color-scheme: dark) {
-  .scene { --sc-bg: #17131f; --sc-win: #0d0b12; --sc-pane: #110f17; --sc-card: #231f2d; --sc-line: rgba(242, 239, 246, 0.13); --sc-ink: 242, 239, 246; }
+  .scene { --sc-bg: #17131f; --sc-win: #0d0b12; --sc-pane: #110f17; --sc-card: #231f2d; --sc-lid: 11%; --sc-line: rgba(242, 239, 246, 0.13); --sc-ink: 242, 239, 246; }
 }
 .scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .scene .moves { transform-box: fill-box; transform-origin: center; } /* (only these: the drawings' own rotations have centers of their own) */
@@ -14,6 +14,11 @@
 .scene .pane { fill: var(--sc-pane); }
 .scene .lift { filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.28)); }
 .scene .card { fill: var(--sc-card); }
+.scene .lid { fill: color-mix(in srgb, #fff var(--sc-lid, 70%), var(--sc-card)); }
+.scene .sky0 { fill: #3a86ac; }
+.scene .sky1 { fill: #4f9a62; }
+.scene .sky2 { fill: #d9643f; }
+.scene .sky3 { fill: #dfa93f; }
 .scene .light { fill: rgba(255, 255, 255, 0.22); }
 .scene .pill { fill: rgba(var(--sc-ink), 0.07); }
 .scene .dot { fill: rgba(var(--sc-ink), 0.2); }

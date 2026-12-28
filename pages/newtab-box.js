@@ -9,8 +9,8 @@
   const box = searchBox({
     input: field,
     card: document.getElementById('nt-box'),
-    onOpen: () => form.classList.add('open'),
-    onClose: () => form.classList.remove('open'),
+    onOpen: () => (form.classList.add('open'), livingBlocks.box(true)),
+    onClose: () => (form.classList.remove('open'), livingBlocks.box(false)),
     onDone: (row) => !['go', 'page', 'search', 'later'].includes(row.kind) && (field.value = ''), // (this page stays)
   });
   field.addEventListener('click', () => !box.on && box.open({ text: field.value }));

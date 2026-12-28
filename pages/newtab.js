@@ -7,7 +7,10 @@ document.getElementById('f').addEventListener('submit', (e) => {
 
 let settings = null;
 // Others are watching the screen (lib/sharing.js): only the search box stays
-browserAPI.onVeil((on) => document.body.classList.toggle('veiled', on));
+browserAPI.onVeil((on) => {
+  document.body.classList.toggle('veiled', on);
+  livingBlocks.home(on);
+});
 const $ = (id) => document.getElementById(id);
 
 // ---- background and sections (Customize panel); the space's own look: newtab-space.js
@@ -27,6 +30,8 @@ async function applyLook() {
     document.body.classList.toggle('bg-light', r * 0.299 + g * 0.587 + b * 0.114 > 160);
   }
   $('tiles').hidden = !look.showTiles;
+  if (look.showTiles && look.blocks !== false) livingBlocks.start();
+  else livingBlocks.stop();
   $('bookmarks-section').hidden = !look.showBookmarks;
 }
 document.addEventListener('space', async (e) => {
@@ -48,6 +53,7 @@ function buildCustomize() {
   showPlace();
   $('show-bookmarks').checked = settings.newtab.showBookmarks;
   $('show-stats').checked = settings.privacyStats !== false;
+  $('show-blocks').checked = settings.newtab.blocks !== false;
   panel.hidden = false;
   document.dispatchEvent(new Event('customize'));
 }
@@ -59,6 +65,7 @@ $('show-today').addEventListener('change', async (e) => {
   loadToday();
 });
 $('show-tiles').addEventListener('change', (e) => saveLook({ showTiles: e.target.checked }));
+$('show-blocks').addEventListener('change', (e) => saveLook({ blocks: e.target.checked }));
 $('show-bookmarks').addEventListener('change', (e) => saveLook({ showBookmarks: e.target.checked }));
 $('show-stats').addEventListener('change', async (e) => {
   settings.privacyStats = e.target.checked;
@@ -159,8 +166,9 @@ $('tile-cancel').addEventListener('click', () => ($('tile-form').hidden = true))
 
 async function loadTiles() {
   const tiles = $('tiles');
+  const sites = await browserAPI.getTopSites(); // (null where none may be shown)
+  const list = sites || [];
   tiles.textContent = '';
-  const list = await browserAPI.getTopSites();
   for (const t of list) {
     const a = document.createElement('a');
     a.className = 'tile' + (t.pinned ? ' pinned' : '');
@@ -197,8 +205,16 @@ async function loadTiles() {
     name.textContent = 'Add shortcut';
     add.append(name);
     add.addEventListener('click', () => editTile(null));
+    // blocks nobody lives in yet, so the row is one from the start
+    for (let i = list.length; i < 5; i++) {
+      const blank = el('span', 'tile blank');
+      blank.setAttribute('aria-hidden', 'true');
+      tiles.append(blank);
+    }
     tiles.append(add);
   }
+  $('tiles-hint').hidden = list.length > 2 || !sites;
+  livingBlocks.fill(list);
 }
 
 // ---- bookmarks

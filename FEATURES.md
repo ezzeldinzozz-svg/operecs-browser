@@ -95,7 +95,7 @@ Edit freely: move lines between sections, delete what you don't want, add your o
 - [x] One way of moving everywhere: panels grow out of their button and go back into it, tabs glide, the highlight slides (2026-12-27)
 - [x] One search box: the address bar, ⌘K, the new tab's box and the launcher are the same thing, with a look at the tab, note or saved page beside it (2026-12-28)
 - [x] Finding what's there: a Guide with a moving picture and Try it for every feature, the same cards in What's new, one-time hints, a shelf you can see (2026-12-28)
-- [ ] A new tab page with life in it (the blocks and the dot)
+- [x] A new tab page with life in it: your sites as blocks in the light of the hour, and the dot of the logo among them (2026-12-28)
 - [ ] The browser's own pages: real icons, no blank flash when they open, slimmer scroll bars
 
 **Code review (owner, 2026-12-27)**

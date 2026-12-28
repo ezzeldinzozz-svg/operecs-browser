@@ -71,7 +71,7 @@ async function guide() {
   await t.open('browser://whatsnew/');
   const N = 'browser://whatsnew';
   check('What’s new shows what a version brought as cards', await t.until(() => t.inPage(N, "return document.querySelectorAll('.release .fcard .try').length > 10")));
-  check('…and doesn’t say it twice', await t.inPage(N, "return ![...document.querySelectorAll('.release li')].some((li) => /^(One search box|The shelf|Restyle any site)/.test(li.textContent))"));
+  check('…and doesn’t say it twice', await t.inPage(N, "return ![...document.querySelectorAll('.release li')].some((li) => /^(One search box|Shelf|Restyle any site):/.test(li.textContent))"));
   check('older versions are folded', await t.inPage(N, "const d = document.querySelector('details.older'); d.open = true; await new Promise((r) => setTimeout(r, 200)); return !!d.querySelector('li, .fcard')"));
   await t.shot('whatsnew', N);
 }

@@ -1,6 +1,12 @@
 {
   "_comment": "Shown on browser://whatsnew after an update. Add user-visible changes to \"next\" as they land; `npm run release` renames \"next\" to the version it releases (and refuses to release without notes).",
-  "next": [],
+  "next": [
+    "The new tab page has come alive: your sites stand there as blocks, in the light of the hour. They turn towards your pointer, rise when you point at one and go down when you press it",
+    "The dot of the logo gets up and lives among them: it sits on whatever you point at or reach with the keyboard, and it’s the full stop again while you type",
+    "Tick off a task on the new tab and the blocks jump for joy",
+    "Prefer small icons? Customize → Shortcuts as blocks, with the dot",
+    "Fixed: while you share your screen, a new tab page from the background could show your sites for a moment"
+  ],
   "0.34.0": [
     "The Guide (⌥⌘/, Help menu, or the button on the new tab): everything Operecs can do, each with a small moving picture, its keys and a Try it button. It ticks off what you’ve used",
     "What’s new shows how to use each new feature, and lets you try it right there",

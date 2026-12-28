@@ -1,0 +1,53 @@
+/* The new tab page with its blocks and the dot (newtab-blocks.js). What the page is without them, on
+   plain links with small icons, is in page.css. */
+
+/* ---- the row. The links hold the places; their blocks are painted behind them, standing on a floor
+   34 px above a link's bottom (newtab-blocks.js) */
+#blocks { position: absolute; left: 0; width: 100%; pointer-events: none; }
+body.blocks main.newtab { position: relative; z-index: 1; }
+body.blocks :is(.customize, .customize-panel) { z-index: 2; }
+#dot-fly { position: absolute; border-radius: 1px; pointer-events: none; }
+#dot-fly[hidden] { display: none; }
+.wordmark .dot { transform-box: fill-box; transform-origin: 50% 100%; }
+.wordmark .dot.out { fill: transparent; stroke: currentColor; stroke-opacity: .22; stroke-width: 1.4; } /* its place is kept */
+
+body.blocks #tiles { gap: 14px 0; width: 1100px; max-width: calc(100vw - 24px); margin: 30px 0 0 50%; translate: -50%; }
+body.blocks #tiles[hidden] { display: none; }
+body.blocks #tiles > .tile { position: relative; display: flex; flex-direction: column; justify-content: flex-end; width: 122px; height: 146px; padding: 0 6px 6px; border: 0; background: none; backdrop-filter: none; }
+body.blocks .tile :is(.icon, .letter) { display: none; }
+body.blocks .tile .name { font-size: 12px; line-height: 18px; color: var(--dim); transition: color .15s; }
+body.blocks .tile:is(:hover, :focus-visible) .name { color: var(--fg); }
+body.blocks .tile:focus-visible { outline: none; }
+body.blocks .tile:focus-visible .name { color: var(--fg); text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+body.blocks .tile.pinned .name::before { content: ''; display: inline-block; width: 5px; height: 5px; margin-inline-end: 6px; border-radius: 1px; background: var(--accent); vertical-align: 2px; }
+body.blocks .tile .pin-mark { display: none; }
+body.blocks .tile .tile-more { top: 4px; right: 8px; }
+body.blocks .tile-menu { top: 30px; }
+body.blocks .tile.blank .name { visibility: hidden; }
+.tile.blank, .tiles-hint, body.blocks .tiles-hint[hidden] { display: none; }
+body.blocks .tile.blank { pointer-events: none; }
+body.blocks .tiles-hint:not([hidden]) { display: block; margin: 6px 0 0; color: var(--quiet); font-size: 13px; }
+/* the next one goes where the dot waits */
+body.blocks .tile.add .name { color: var(--quiet); }
+body.blocks .tile.add::before { content: '+'; position: absolute; left: 0; right: 0; bottom: 36px; font-size: 18px; font-weight: 300; line-height: 20px; color: var(--quiet); opacity: .8; transition: opacity .2s; }
+body.blocks .waiting .tile.add::before { opacity: 0; }
+
+/* ---- around it */
+main.newtab { padding-top: 10vh; }
+body.veiled :is(#blocks, #dot-fly) { visibility: hidden; }
+main.newtab .stats { margin-top: 44px; }
+
+/* Guide and Customize: there when you look for them */
+:is(a, button).customize { height: 32px; padding: 0 12px; border-color: transparent; border-radius: 8px; background: none; backdrop-filter: none; color: var(--quiet); font-size: 13px; font-weight: 500; }
+a.customize { left: 14px; bottom: 14px; }
+button.customize { right: 14px; bottom: 14px; }
+:is(a, button).customize:is(:hover, :focus-visible, :has(+ .customize-panel:not([hidden]))) { border-color: var(--border-strong); background: var(--card); color: var(--fg); backdrop-filter: blur(12px); }
+
+/* narrow, as in a split */
+@media (max-width: 860px) { /* no room beside the tasks: they're below them */
+  main.newtab { padding-bottom: 20px; }
+  body:not(.burner) :is(a, button).customize { position: relative; inset: auto; display: inline-grid; place-items: center; margin-bottom: 16px; }
+  body:has(a.customize) { text-align: center; }
+}
+@media (max-width: 1140px) { body.blocks #tiles { width: 640px; } }
+@media (max-width: 720px) { body.blocks #tiles { width: 392px; } body.blocks #tiles > .tile { width: 96px; height: 122px; } }
