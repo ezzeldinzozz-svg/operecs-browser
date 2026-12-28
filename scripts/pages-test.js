@@ -3,7 +3,7 @@
 // The browser's own pages: every one has an icon wherever its tab shows, opens on its own color (never a
 // white flash), and has slim scroll bars; the About page; and "Only the page" (Hide everything).
 //   node scripts/pages-test.js            all parts, two at a time
-//   node scripts/pages-test.js <part>     icons | about | bare
+//   node scripts/pages-test.js <part>     icons | about | bare | code
 
 const fs = require('fs');
 const path = require('path');
@@ -11,7 +11,7 @@ const { ROOT, check, harness, same, sleep } = require('./test-harness');
 const { ICONS, pageIcon } = require('../lib/page-icons');
 
 const site = require('http').createServer((_q, r) => r.setHeader('content-type', 'text/html').end('<title>A page</title><body style="background:#cde;height:3000px">hello'));
-const t = harness({ file: __filename, ports: 9560, site, parts: { icons, about, bare } });
+const t = harness({ file: __filename, ports: 9560, site, parts: { icons, about, bare, code } });
 
 // never seen in a tab: the shelf's and the hints' own small windows, and a redirect to Settings
 const NO_TAB = ['shelf', 'hint', 'shortcuts'];
@@ -92,6 +92,21 @@ async function bare() {
   check('a window of another size stays filled', await is(true, false, false));
   await press('hide-bars');
   check('and again: everything is back', await is(false, true, true), JSON.stringify(await now()));
+}
+
+// The QR code of the phone remote (sync's has the same style): large, square, black on white
+async function code() {
+  await t.main(`const r = req('./lib/remote'); let on = null; r.available = async () => true;
+    r.startPairing = () => (on = { url: 'https://phone.example/#p=' + 'a'.repeat(43), until: Date.now() + 60000 }) && { ...on, svg: req('./qr').svg(on.url) };
+    r.status = () => ({ on: true, phones: [], pairing: on && { waiting: true, until: on.until }, online: true }); return 1`);
+  await t.main("M.openSettingsSection(w, 'remote'); return 1");
+  const S = 'browser://settings/';
+  await t.until(() => t.inPage(S, "return document.getElementById('remote-pair').offsetWidth > 0"));
+  await t.inPage(S, "document.getElementById('remote-pair').click(); return 1");
+  const drawn = () => t.inPage(S, "const s = document.querySelector('#remote-qr svg'); const r = s.getBoundingClientRect(); return { size: [Math.round(r.width), Math.round(r.height)], line: getComputedStyle(s.querySelector('path')).stroke }");
+  const ok = await t.until(async () => { const { size: [x, y], line } = await drawn(); return x >= 160 && x === y && line === 'none'; }, 4000);
+  check('the QR code to connect a phone is large enough to scan', !!ok, JSON.stringify(await drawn().catch(() => null)));
+  await t.shot('qr-code', S);
 }
 
 t.start();

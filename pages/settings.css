@@ -26,6 +26,7 @@ main.settings-shell { display: grid; grid-template-columns: 264px minmax(0, 1fr)
 #settings-tabs hr { width: calc(100% - 20px); height: 1px; margin: 8px 10px; border: 0; background: var(--border); }
 .settings-shell svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 .settings-shell .scene svg { width: 100%; height: 100%; fill: revert; stroke: none; stroke-width: 1; stroke-linecap: butt; stroke-linejoin: miter; }
+.settings-shell .sync-qr svg { width: 100%; height: auto; stroke: none; } /* (a QR code isn't an icon: the phone remote's and sync's) */
 .to-guide { display: flex; align-items: center; gap: 11px; margin-top: auto; padding: 9px 10px; border-radius: 9px; color: var(--dim); font-size: 13.500px; }
 .to-guide:hover { background: var(--card-hover); color: var(--fg); text-decoration: none; }
 

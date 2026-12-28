@@ -254,7 +254,21 @@ const until = async (fn, ms = 10000) => {
     check('a replayed command is ignored', replay === 1 && !(await pc("return M.allTabs().some((t) => t.wc.getURL().includes('replayed'))")));
     const id = await pc('return R.status().phones[0].id');
     await pc(`R.removePhone(${JSON.stringify(id)}); return 1;`);
-    check('a removed phone is cut off', !!(await until(() => phone("return !$('app').classList.contains('live')"))), await phone("return $('state').textContent"));
+    const told = () => until(() => phone("return $('pair-title').textContent === 'This phone was removed' && $('app').hidden"));
+    check('a removed phone is told so', !!(await told()), await phone("return $('pair-title').textContent"));
+    check('it answers, and both forget the key', !!(await until(async () => (await pc('return M.store.data.remote.removed.length + R._test.leaving.size')) === 0 && (await phone("return !localStorage.getItem('key')")))));
+    await open();
+    await until(() => phone("return $('app').classList.contains('live')"));
+    const icon = await phone('return location.hash');
+    await phone("location.replace('about:blank'); return 1;").catch(() => {});
+    const blank = (code) => evaluate(9262, code, 'about:blank');
+    await until(() => pc('return !R.status().phones[0].here'), 30000);
+    await pc('R.removePhone(R.status().phones[0].id); return 1;');
+    await sleep(600);
+    check('one that isn’t there now: the computer keeps the news for it', (await pc('return [R.status().phones.length, M.store.data.remote.removed.length].join()')) === '0,1');
+    await until(() => blank(`location.replace(${JSON.stringify(`${SERVER}/${icon}`)})`).then(() => true));
+    check('and tells it when it comes by', !!(await told()) && !!(await until(() => pc('return M.store.data.remote.removed.length === 0'))), await phone("return $('pair-title').textContent"));
+    await shot('6-removed');
   } catch (err) {
     failures++;
     console.log(`  FAIL test run stopped: ${err.stack || err.message}`);
