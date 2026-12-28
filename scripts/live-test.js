@@ -122,7 +122,7 @@ async function sharing() {
   check('by then the other names are gone', !/secret|Payroll/.test(await names()) && (await names()).includes('Design review'));
   check('from the whole toolbar', !/secret-plan|Payroll|pay\.example/.test(await t.ui("const all = document.documentElement.cloneNode(true); all.querySelector('#room').remove(); return all.outerHTML")));
   await t.shot('sharing-on');
-  check('suggestions and the command bar keep them too', !/secret|Payroll|pay\.example/.test(JSON.stringify(await t.ui("return [await api.suggest('secret'), await api.suggest('pay'), await api.paletteItems()]"))));
+  check('the search box keeps them too', !/secret-|Payroll|pay\.example/.test(JSON.stringify(await t.ui("return Promise.all([['secret', 'words'], ['pay', 'words'], ['secret', 'best'], ['', 'best']].map(([text, first]) => api.boxFind(text, { first, complete: true })))"))));
   check('the new tab page is only a search box', await t.until(() => t.inPage('browser://newtab/', "return document.body.classList.contains('veiled') && getComputedStyle(document.getElementById('f')).visibility === 'visible' && [...document.querySelectorAll('main.newtab > *')].filter((x) => getComputedStyle(x).visibility === 'visible').length <= 2")));
   await t.main("M.runShortcutAction('step-back', w); return 1");
   check('step back shows only this page', await t.until(() => t.ui("return room.state.up && !/secret-plan/.test([...document.querySelectorAll('.room-card')].filter((c) => c.offsetWidth).map((c) => c.getAttribute('aria-label')).join())")));

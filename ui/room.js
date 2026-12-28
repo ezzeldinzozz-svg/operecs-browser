@@ -41,8 +41,7 @@ const room = (() => {
   let drag = null;
   let found = null; // { cards, list, at } while something is typed
   let chosen = null; // the card the arrow keys are on
-  let items = null; // what ⌘K knows: commands, bookmarks…
-  let visited = []; // pages from the history that fit what is typed
+  let finding = null; // what the search box finds for the typed text, on its way
   let shownCount = 0;
   let running = false;
   let last = 0;
@@ -474,10 +473,6 @@ const room = (() => {
     q.placeholder = FIND;
     q.focus({ preventScroll: true });
     run();
-    if (!items) {
-      items = await api.paletteItems();
-      if (q.value) search();
-    }
   }
 
   // Into a page: the one we came from, or another.
@@ -513,7 +508,6 @@ const room = (() => {
     landing = false;
     if (out || pull !== null || !up) return;
     up = false;
-    items = null;
     setOverlay(true);
     api.focusPage();
     past.reset();
@@ -700,63 +694,57 @@ const room = (() => {
 
   // ---------------------------------------------------------------- typing
 
-  async function search(again = false) {
+  // The cards that fit, and what the search box (lib/search.js) finds besides them
+  async function search() {
     const text = q.value.trim();
     past.look(text);
     if (!text) {
-      found = null;
-      visited = [];
+      finding = found = null;
       acts.replaceChildren();
       return mark();
     }
-    const known = items || { commands: [], tabs: [], bookmarks: [], later: [], mac: true };
+    const mine = (finding = api.boxFind(text, { first: 'best' }));
+    const others = (await mine).rows;
+    if (mine !== finding) return;
     const low = text.toLowerCase();
     const here = order
-      .map((c) => ({ c, score: Math.max(palScore(c.info.title, low), palScore(c.info.host, low) * 0.95, c.info.group ? palScore(c.info.group.name, low) * 0.7 : 0) }))
+      .map((c) => ({ c, score: Math.max(matchScore(c.info.title, low), matchScore(c.info.host, low) * 0.95, c.info.group ? matchScore(c.info.group.name, low) * 0.7 : 0) }))
       .filter((x) => x.score > (low.length < 3 ? 40 : 14))
       .sort((a, b) => b.score - a.score || b.c.info.seen - a.c.info.seen);
-    const others = palRank(text, { ...known, tabs: known.tabs.filter((t) => !cards.has(t.id)) }, visited).flatMap((s) => s.list);
     const chips = [];
     const when = past.timeOf(text);
     if (when) chips.push({ kind: 'time', id: String(when), title: `Go back to ${past.label(when)}`, score: 100 });
-    const most = { command: 2, search: 1, bookmark: 2, history: 2, later: 1, tab: 2, settings: 1 };
+    const most = { go: 1, command: 2, settings: 1, page: 3, later: 1, note: 1, tab: 2, answer: 0, task: 0 };
     const urls = new Set(order.map((c) => c.info.url));
-    const listed = (it) => ['tab', 'history', 'bookmark', 'later'].includes(it.kind) && chips.some((x) => x.title === it.title);
-    for (const it of others) if (!listed(it) && !((it.kind === 'history' || it.kind === 'bookmark') && urls.has(it.id)) && chips.length < 5 && (most[it.kind] = (most[it.kind] ?? 1) - 1) >= 0) chips.push(it);
+    const listed = (it) => (it.kind === 'tab' && cards.has(it.id)) || (it.kind === 'page' && urls.has(it.url)) || (it.url && chips.some((x) => x.title === it.title));
+    const full = (it) => chips.length >= (it.kind === 'go' || chips.some((x) => x.kind === 'go') ? 5 : 4); // there's always a place for your words
+    for (const it of others) if (!full(it) && !listed(it) && (most[it.kind] = (most[it.kind] ?? 1) - 1) >= 0) chips.push(it);
     const list = [...here.slice(0, 11).map(({ c }) => ({ card: c })), ...chips.map((it) => ({ it }))];
     // what Enter does: go to a tab that fits, or run a command that fits better; else the address or the search
     const tab = here[0] ? here[0].score : 0;
-    const first = chips.findIndex((x) => x.kind !== 'search');
+    const first = chips.findIndex((x) => x.kind !== 'go');
     const fits = first < 0 ? 0 : chips[first].score || 0;
-    const web = chips.findIndex((x) => x.kind === 'search');
-    const chip = looksLikeAddress(text) && tab < 90 ? web : fits >= 60 && fits > tab + 8 ? first : tab >= 40 ? -1 : web;
+    const web = chips.findIndex((x) => x.kind === 'go');
+    const chip = web >= 0 && chips[web].address && tab < 90 ? web : fits >= 60 && fits > tab + 8 ? first : tab >= 40 ? -1 : web;
     const best = chip < 0 ? 0 : here.slice(0, 11).length + chip;
     found = { cards: here.map((x) => x.c), list, at: best };
     acts.replaceChildren(...chips.map((it, i) => {
       const b = document.createElement('button');
       b.className = 'room-act';
       b.tabIndex = -1;
-      b.style.animationDelay = again ? '-1s' : `${i * 22}ms`;
+      b.style.animationDelay = `${i * 22}ms`;
       if (it.icon) {
         const img = document.createElement('img');
         img.src = it.icon;
         img.alt = '';
         b.append(img);
-      } else b.innerHTML = `<svg class="ico" viewBox="0 0 16 16" aria-hidden="true">${it.kind === 'time' ? CLOCK : PAL_ICONS[it.kind] || PAL_ICONS.command}</svg>`; // fixed markup
-      b.append(el('span', '', it.title));
+      } else b.innerHTML = it.kind === 'time' ? `<svg class="ico" viewBox="0 0 16 16" aria-hidden="true">${CLOCK}</svg>` : boxIcon(it.kind === 'go' && !it.address ? 'search' : it.kind); // fixed markup
+      b.append(el('span', '', it.kind === 'go' ? (it.address ? `Go to ${it.title}` : `${it.sub} for “${it.title}”`) : it.title));
       b.addEventListener('mousedown', (e) => e.preventDefault());
       b.addEventListener('click', () => pick({ it }));
       return b;
     }));
     mark();
-    if (again) return;
-    const history = await api.paletteHistory(text);
-    if (q.value.trim() !== text || !found) return;
-    visited = history;
-    const was = found.list[found.at];
-    await search(true);
-    const same = found && was && found.list.findIndex((x) => (was.card ? x.card === was.card : x.it && x.it.kind === was.it.kind && x.it.id === was.it.id));
-    if (same > 0) (found.at = same), mark();
   }
 
   function mark() {
@@ -769,18 +757,19 @@ const room = (() => {
     run();
   }
 
-  function pick(what = found ? found.list[found.at] : chosen && { card: chosen }) {
+  async function pick(what) {
+    if (!what && finding) await finding; // Enter right after the last letter waits for what it finds
+    what ||= found ? found.list[found.at] : chosen && { card: chosen };
     if (!what) return enter();
     if (what.card) return enter(what.card);
-    const text = q.value.trim();
     const { kind, id } = what.it;
     if (kind === 'time') {
       q.value = '';
       search();
       return past.go(Number(id));
     }
-    api.runPalette(kind, id, text, true);
-    if (!['bookmark', 'history', 'later', 'search'].includes(kind)) enter(); // (those open a tab, and we go into it)
+    api.boxRun({ kind, id }, 'tab');
+    if (!['go', 'page', 'later'].includes(kind)) enter(); // (those open a tab, and we go into it)
   }
 
   // ---------------------------------------------------------------- closing

@@ -4,19 +4,18 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src data:">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="box.css">
   <link rel="stylesheet" href="launcher.css">
 </head>
 <body class="launcher">
-  <div id="palette" class="pal-box" role="dialog" aria-label="Launcher">
-    <div class="pal-search">
+  <div id="card" class="bx-card" role="dialog" aria-label="Launcher">
+    <div class="bx-field">
       <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.25"/><path d="m13 13-2.9-2.9"/></svg>
-      <input id="q" type="text" spellcheck="false" autocomplete="off" placeholder="Search tabs, history and notes, or write a task" role="combobox" aria-expanded="true" aria-controls="list" aria-autocomplete="list">
-      <kbd class="pal-esc">esc</kbd>
+      <input id="q" type="text" spellcheck="false" autocomplete="off" placeholder="Search anything, or write a task" aria-label="Search everything">
+      <kbd>esc</kbd>
     </div>
-    <div id="list" role="listbox" aria-label="Results"></div>
-    <div class="pal-foot"><span><kbd>↵</kbd> open</span><span><kbd>⌘</kbd><kbd>↵</kbd> add as a task</span></div>
   </div>
-  <script src="pal-score.js"></script>
+  <script src="box.js"></script>
   <script src="launcher.js"></script>
 </body>
 </html>

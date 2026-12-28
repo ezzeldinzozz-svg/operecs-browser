@@ -264,8 +264,8 @@ setTimeout(() => {
     console.log('Typing in a new tab');
     await main(`req('./history-db').addVisit('https://lisbon.example/guide', 'Lisbon guide', Date.now()); M.createTab(w, 'browser://newtab/'); return 1`);
     const nt = (body) => inPage('browser://newtab', body);
-    await until(() => nt("return document.readyState === 'complete' && !!document.getElementById('nt-suggest')"), 5000);
-    const typeNt = (text) => nt(`const q = document.getElementById('q'); q.focus(); q.value = ${JSON.stringify(text)}; q.dispatchEvent(new InputEvent('input', { inputType: 'insertFromPaste' })); await new Promise((r) => setTimeout(r, 400)); return document.getElementById('nt-suggest').hidden ? '' : document.getElementById('nt-suggest').innerText`);
+    await until(() => nt("return document.readyState === 'complete' && !!document.getElementById('nt-box')"), 5000);
+    const typeNt = (text) => nt(`const q = document.getElementById('q'); q.focus(); q.value = ${JSON.stringify(text)}; q.dispatchEvent(new InputEvent('input', { inputType: 'insertFromPaste' })); await new Promise((r) => setTimeout(r, 400)); return document.getElementById('nt-box').hidden ? '' : document.getElementById('nt-box').innerText`);
     const seenGuide = await typeNt('lisb');
     check('the box suggests like the address bar', /lisb/.test(seenGuide) && /Lisbon guide/.test(seenGuide), seenGuide.replace(/\s+/g, ' ').slice(0, 90));
     check('it answers sums too', /20/.test(await typeNt('4*5')));
@@ -273,7 +273,7 @@ setTimeout(() => {
     await nt("const q = document.getElementById('q'); q.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true })); return 1");
     check('arrows choose', (await nt("return document.getElementById('q').value")) === 'https://lisbon.example/guide');
     await nt("document.getElementById('q').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })); return 1");
-    check('Esc closes the list and keeps what was typed', (await nt("return document.getElementById('nt-suggest').hidden && document.getElementById('q').value")) === 'lisb');
+    check('Esc closes the list and keeps what was typed', (await nt("return document.getElementById('nt-box').hidden && document.getElementById('q').value")) === 'lisb');
     await nt(`const q = document.getElementById('q'); q.value = '${at('typed')}'; q.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true })); return 1`);
     check('Enter opens it', !!(await until(() => main(`return tab.wc.getURL() === '${at('typed')}'`), 5000)));
     await main("globalThis.asked = 0; const send = w.chromeView.webContents.send; w.chromeView.webContents.send = function (c, ...a) { if (c === 'focus-address') asked++; return send.call(this, c, ...a); }; M.createTab(w, 'browser://newtab/'); return 1");
@@ -293,23 +293,23 @@ setTimeout(() => {
     await sleep(400);
     check('and it’s gone when nothing is pointed at', JSON.parse(await bubble())[0] === false);
 
-    console.log('Launcher');
+    console.log('Launcher'); // (more in box-test.js)
     const L = "const launcher = req('./lib/launcher');";
     await main(`${L} M.store.data.todo = []; M.createTab(w, '${at('needle')}', { background: true }); launcher.show(); return 1`);
     const lp = (body) => inPage('browser://ui/launcher.html', body);
-    const typeIn = (t) => lp(`const q = document.getElementById('q'); q.value = ${JSON.stringify(t)}; q.dispatchEvent(new Event('input')); await new Promise((r) => setTimeout(r, 300)); return document.getElementById('list').innerText`);
-    check('it opens with the tabs that are there', !!(await until(async () => /Open tabs/i.test(await lp("return document.getElementById('list').innerText")), 6000)));
+    const typeIn = (t) => lp(`const q = document.getElementById('q'); q.value = ${JSON.stringify(t)}; q.dispatchEvent(new Event('input')); await new Promise((r) => setTimeout(r, 300)); return document.querySelector('.bx-in').innerText`);
+    check('it opens with the tabs that are there', !!(await until(async () => /Go back to/i.test(await lp("return document.querySelector('.bx-in').innerText")), 6000)));
     check('it finds a tab', /needle/.test(await typeIn('needle')));
     check('and a command', /New Private Window/.test(await typeIn('private window')));
     const sentence = await typeIn('call Anna tomorrow at 3');
-    check('a sentence with a time is a task first', /^Add task: call Anna/.test(sentence.trim()), sentence.slice(0, 80));
+    check('a sentence with a time is a task first', /^call Anna\s+\w+, \w+ \d+, 3:00/.test(sentence.trim()), sentence.slice(0, 80));
     const tabsNow = await main('return w.tabs.length');
-    await lp("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); return 1");
+    await lp("document.getElementById('q').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true })); return 1");
     check('Enter adds it, and opens nothing', !!(await until(() => main("return (M.store.data.todo[0] || {}).text === 'call Anna'"), 3000)) && (await main('return w.tabs.length')) === tabsNow);
     await typeIn('needle');
-    await lp("document.querySelector('.pal-item').click(); return 1");
+    await lp("document.querySelector('.bx-row[data-kind=tab]').click(); return 1");
     check('picking a tab shows it', !!(await until(() => main("return M.activeTab(w).wc.getURL().includes('needle')"), 3000)));
-    check('private tabs are never listed', (await main(`${L} const p = M.createWindow({ private: true }); M.createTab(p, '${at('secret')}'); await new Promise((r) => setTimeout(r, 800)); const all = JSON.stringify(await launcher.items()); p.win.destroy(); return all.includes('secret')`)) === false);
+    check('private tabs are never listed', (await main(`${L} const p = M.createWindow({ private: true }); M.createTab(p, '${at('secret')}'); await new Promise((r) => setTimeout(r, 800)); const search = req('./lib/search'); const all = JSON.stringify([await search.find(search.NOBODY, ''), (await search.find(search.NOBODY, 'secr', { first: 'best' })).rows.filter((r) => r.kind !== 'go' && r.kind !== 'task')]); p.win.destroy(); return all.includes('secret')`)) === false);
     check('a website can’t use it', (await main("return tab.wc.executeJavaScript('typeof window.browserAPI')")) === 'undefined');
 
     console.log('Focus');

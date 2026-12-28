@@ -138,7 +138,7 @@ const server = http.createServer((req, res) => {
     const typeIn = async (t) => {
       await ui(`(() => { const a = document.getElementById('address'); a.focus(); a.value = ${JSON.stringify(t)}; a.dispatchEvent(new InputEvent('input', { inputType: 'insertText' })); return 1 })()`);
       await sleep(900);
-      const rows = await ui("[...document.querySelectorAll('#suggest .sg')].map(r => r.innerText.replace(/\\s+/g, ' ')).join(' | ')");
+      const rows = await ui("[...document.querySelectorAll('#suggest .bx-row')].map(r => r.innerText.replace(/\\s+/g, ' ')).join(' | ')");
       await ui("document.getElementById('address').blur(); 1");
       return rows;
     };

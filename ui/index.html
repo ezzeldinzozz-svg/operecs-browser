@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src data: crx:">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="box.css">
   <link rel="stylesheet" href="room.css">
   <link rel="stylesheet" href="split.css">
   <link rel="stylesheet" href="burner.css">
@@ -44,14 +45,14 @@
     <div id="omnibox">
       <button id="site" hidden></button>
       <div id="addrwrap">
-        <input id="address" type="text" spellcheck="false" autocomplete="off" placeholder="Search or enter address" aria-label="Address and search bar" role="combobox" aria-autocomplete="list" aria-controls="suggest" aria-expanded="false">
+        <input id="address" type="text" spellcheck="false" autocomplete="off" placeholder="Search or enter address" aria-label="Address and search bar">
         <div id="addrview" aria-hidden="true"></div>
       </div>
       <div id="app-title" hidden></div>
       <button id="capture" hidden title="Stop sharing"></button>
       <button id="zoom" hidden title="Reset zoom"></button>
       <button id="later" title="Save for later (⇧⌘L)" aria-label="Save for later" aria-haspopup="dialog"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 4.5C6.8 3.6 5 3.25 2.5 3.25v8.5c2.5 0 4.3.35 5.5 1.25 1.2-.9 3-1.25 5.5-1.25v-8.5C11 3.25 9.2 3.6 8 4.5z"/><path d="M8 4.5V13"/></svg></button>
-      <div id="suggest" role="listbox" aria-label="Suggestions" hidden></div>
+      <div id="suggest" hidden></div>
     </div>
     <div id="comeover" role="status" hidden></div>
     <button id="people" aria-haspopup="dialog" hidden></button>
@@ -171,14 +172,12 @@
     </div>
   </div>
   <div id="palette" hidden>
-    <div class="pal-box" role="dialog" aria-label="Command palette">
-      <div class="pal-search">
+    <div id="pal-box" class="bx-card" role="dialog" aria-label="Search everything">
+      <div class="bx-field">
         <svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.25"/><path d="m13 13-2.9-2.9"/></svg>
-        <input id="pal-input" type="text" spellcheck="false" autocomplete="off" placeholder="Type a command, or search tabs, bookmarks and history" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-autocomplete="list">
-        <kbd class="pal-esc">esc</kbd>
+        <input id="pal-input" type="text" spellcheck="false" autocomplete="off" placeholder="Search anything, go anywhere, do anything" aria-label="Search everything">
+        <kbd>esc</kbd>
       </div>
-      <div id="pal-list" role="listbox" aria-label="Results"></div>
-      <div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>↵</kbd> open</span><span><kbd>esc</kbd> close</span></div>
     </div>
   </div>
   <div id="room" role="dialog" aria-label="Step back: every tab at a glance" hidden>
@@ -232,9 +231,11 @@
       <div id="tp-domain"></div>
     </div>
   </div>
-  <script src="pal-score.js"></script>
+  <script src="match.js"></script>
+  <script src="box.js"></script>
   <script src="split-shape.js"></script>
   <script src="ui.js"></script>
+  <script src="find.js"></script>
   <script src="space-look.js"></script>
   <script src="spaces.js"></script>
   <script src="record.js"></script>

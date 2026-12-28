@@ -243,7 +243,6 @@ Object.defineProperties(M, {
   openInternalPage: { get: () => openInternalPage },
   openProfile: { get: () => openProfile },
   openSettingsSection: { get: () => openSettingsSection },
-  openTabSuggestions: { get: () => openTabSuggestions },
   originOf: { get: () => originOf },
   permissionDefault: { get: () => permissionDefault },
   permissionStore: { get: () => permissionStore },
@@ -267,7 +266,6 @@ Object.defineProperties(M, {
   restartToUpdate: { get: () => restartToUpdate },
   restorePrevious: { get: () => restorePrevious },
   retryDownload: { get: () => retryDownload },
-  runAddressCommand: { get: () => runAddressCommand },
   runShortcutAction: { get: () => runShortcutAction },
   sameAddress: { get: () => sameAddress },
   savePageAs: { get: () => savePageAs },
@@ -287,14 +285,12 @@ Object.defineProperties(M, {
   showProfileMenu: { get: () => showProfileMenu },
   showStatus: { get: () => showStatus },
   showTabMenu: { get: () => showTabMenu },
-  showTabSearch: { get: () => showTabSearch },
   siteDataList: { get: () => siteDataList },
   siteInfo: { get: () => siteInfo },
   starPage: { get: () => starPage },
   startupMode: { get: () => startupMode },
   stopCapture: { get: () => stopCapture },
   store: { get: () => store },
-  suggestions: { get: () => suggestions },
   switchToTab: { get: () => switchToTab },
   tabOfWc: { get: () => tabOfWc },
   takeScreenshot: { get: () => takeScreenshot },
@@ -2073,7 +2069,7 @@ function createTab(w, url, { background = false, after = null, history = null, l
   } else {
     selectTab(w, tab.id);
     // a new tab: where typing goes is a setting (the box on the page has the focus by itself)
-    if (!history && store.data.settings.newtabTyping === 'address' && internalName(url) === 'newtab') focusAddress(w);
+    if (!history && store.data.settings.newtabTyping === 'address' && internalName(url) === 'newtab') focusAddress(w, false);
   }
   saveSession();
   return tab;
@@ -3067,13 +3063,14 @@ function goHome(w) {
 // F6: address bar -> page -> address bar…
 function cycleFocus(w) {
   if (w.chromeView.webContents.isFocused()) activeTab(w)?.wc.focus();
-  else focusAddress(w);
+  else focusAddress(w, false);
 }
 
-function focusAddress(w) {
+// open: also show what the box has before anything is typed (you asked for it, with ⌘L)
+function focusAddress(w, open = true) {
   if (w.app) return;
   w.chromeView.webContents.focus();
-  w.chromeView.webContents.send('focus-address');
+  w.chromeView.webContents.send('focus-address', open);
 }
 
 // Zoom is remembered per site (normal windows only) and applied whenever a tab opens that site.
@@ -4525,7 +4522,7 @@ function topSites() {
 }
 
 // Address bar: suggestions, typed commands, tab search and the address bar's menu: lib/omnibox.js
-const { openTabSuggestions, runAddressCommand, savePageAs, searchSuggestions, showAddressMenu, showTabSearch, suggestions, switchToTab } = require('./lib/omnibox');
+const { savePageAs, searchSuggestions, showAddressMenu, switchToTab } = require('./lib/omnibox');
 
 // ---------------------------------------------------------------- site info
 
@@ -4650,16 +4647,18 @@ const { SHORTCUT_GROUPS, buildMenu, getShortcutAccelerator, handleShortcutBefore
 
 // ---------------------------------------------------------------- app
 
-// Serves browser://ui/* from ui/ and browser://<page>/* from pages/ (index = <page>.html).
+// Serves browser://ui/* from ui/ and browser://<page>/* from pages/ (index = <page>.html). A few files
+// are used on both sides, whichever folder they're in.
+const SHARED_FILES = { 'space-look.js': PAGES_DIR, 'box.js': UI_DIR, 'box.css': UI_DIR };
 async function serveInternal(request) {
   const { host, pathname } = new URL(request.url);
   let dir;
   let rel = decodeURIComponent(pathname).replace(/^\/+/, '');
   if (host === 'ui') {
     rel ||= 'index.html';
-    dir = rel === 'space-look.js' ? PAGES_DIR : UI_DIR; // (both paint with it)
+    dir = SHARED_FILES[rel] || UI_DIR;
   } else if (INTERNAL.has(host)) {
-    dir = PAGES_DIR;
+    dir = SHARED_FILES[rel] || PAGES_DIR;
     rel ||= `${host}.html`;
   } else {
     return new Response('Not found', { status: 404 });

@@ -190,8 +190,8 @@ async function welcome() {
     const type = (keyCode, modifiers) => welcomeMain(`for (const type of ['keyDown', 'keyUp']) win.webContents.sendInputEvent({ type, keyCode: '${keyCode}', modifiers: ${JSON.stringify(modifiers)} }); await sleep(500); return 1`);
     const tried = () => page("return [...document.querySelectorAll('#keys .tried')].map((l) => l.dataset.id)");
     await type('K', ['meta']);
-    check('⌘K opens the browser’s palette and is ticked off', same(await tried(), ['command-palette']) && (await ui("return !document.getElementById('palette').hidden")));
-    await main("w.chromeView.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' }); await sleep(300); return 1");
+    check('⌘K opens the browser’s search box and is ticked off', same(await tried(), ['command-palette']) && (await inPage('browser://newtab/', "return !document.getElementById('nt-box').hidden")));
+    await main("tab.wc.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' }); await sleep(300); return 1");
     await type('A', ['meta', 'alt']);
     check('⌥⌘A opens the side panel', same(await tried(), ['command-palette', 'side-apps']) && (await main('return !!w.sideBox')));
     await main("req('./lib/launcher').toggle(); await sleep(400); req('./lib/launcher').hide(); return 1");

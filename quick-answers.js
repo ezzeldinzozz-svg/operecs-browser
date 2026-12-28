@@ -1,7 +1,7 @@
 'use strict';
 
-// Address bar answers: arithmetic ("12*7+3"), unit conversions ("10 km in miles") and commands
-// ("settings", "clear history"). Pure functions; main.js puts the result in the suggestions.
+// The search box's answers: arithmetic ("12*7+3") and unit conversions ("10 km in miles"). Pure
+// functions; lib/search.js puts the result among what it found.
 
 // ---- arithmetic: + - * / % ^ and parentheses, without eval
 function calculate(text) {
@@ -78,37 +78,13 @@ function convert(text) {
   return null;
 }
 
-// ---- commands
-const COMMANDS = [
-  { id: 'settings', label: 'Open Settings', words: ['settings', 'preferences', 'options'] },
-  { id: 'history', label: 'Open History', words: ['history'] },
-  { id: 'downloads', label: 'Open Downloads', words: ['downloads'] },
-  { id: 'bookmarks', label: 'Open Bookmark Manager', words: ['bookmarks', 'bookmark manager'] },
-  { id: 'extensions', label: 'Manage Extensions', words: ['extensions', 'addons', 'add-ons'] },
-  { id: 'clear', label: 'Clear Browsing Data…', words: ['clear history', 'clear browsing data', 'clear cache', 'clear cookies', 'delete history'] },
-  { id: 'private', label: 'New Private Window', words: ['private', 'incognito', 'new private window'] },
-  { id: 'tasks', label: 'Open Task Manager', words: ['task manager', 'tasks'] },
-  { id: 'whatsnew', label: "What's New in Operecs", words: ["what's new", 'whats new', 'release notes', 'changelog'] },
-  { id: 'shortcuts', label: 'Keyboard Shortcuts', words: ['shortcuts', 'keyboard shortcuts'] },
-  { id: 'screenshot', label: 'Take Screenshot', words: ['screenshot', 'capture page', 'screen capture'] },
-  { id: 'read-aloud', label: 'Read Page Aloud', words: ['read aloud', 'speak page', 'text to speech'] },
-  { id: 'translate', label: 'Translate Page', words: ['translate', 'translate page'] },
-  { id: 'vertical', label: 'Toggle Vertical Tabs', words: ['vertical tabs', 'sidebar tabs'] },
-  { id: 'split', label: 'Toggle Split View', words: ['split view', 'side by side'] },
-];
-
-function command(text) {
-  const q = text.trim().toLowerCase();
-  if (q.length < 3) return null;
-  return COMMANDS.find((c) => c.words.some((w) => w === q || (q.length >= 4 && w.startsWith(q)))) || null;
-}
-
+// text: what copying gives; title: how it reads; asked: the question, written properly
 function answer(text) {
   const calc = calculate(text);
-  if (calc !== null) return { kind: 'answer', text: calc, title: `= ${calc}` };
+  if (calc !== null) return { text: calc, title: calc, asked: text.replace(/\s+/g, '').replace(/\*/g, ' × ').replace(/\//g, ' ÷ ').replace(/([\d)])([+-])/g, '$1 $2 ').trim() };
   const conv = convert(text);
-  if (conv) return { kind: 'answer', text: conv.split(' ')[0], title: `= ${conv}` };
+  if (conv) return { text: conv.split(' ')[0], title: conv, asked: text.trim() };
   return null;
 }
 
-module.exports = { answer, command, calculate, convert };
+module.exports = { answer, calculate, convert };

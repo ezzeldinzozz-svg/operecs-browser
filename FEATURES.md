@@ -92,7 +92,7 @@ Edit freely: move lines between sections, delete what you don't want, add your o
 **UI and UX, one step further (owner, 2026-12-27: "jaw-dropping, both"), in this order**
 - [x] Step back (⇧⌘\, a pinch, or the button behind the tabs): every tab as a picture in one room; click, type, flick to close, Quiet the old ones and put them back (2026-12-27)
 - [x] One way of moving everywhere: panels grow out of their button and go back into it, tabs glide, the highlight slides (2026-12-27)
-- [ ] One search box: the address bar, ⌘K, the new tab's box and the launcher become the same thing
+- [x] One search box: the address bar, ⌘K, the new tab's box and the launcher are the same thing, with a look at the tab, note or saved page beside it (2026-12-28)
 - [ ] A new tab page with life in it (the blocks and the dot)
 - [ ] The browser's own pages: What's new as a showpiece, real icons, no blank flash when they open, slimmer scroll bars
 

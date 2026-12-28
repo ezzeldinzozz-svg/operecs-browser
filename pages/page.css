@@ -304,7 +304,7 @@ details pre { white-space: pre-wrap; font-family: var(--mono); font-size: 10px; 
 :lang(ar) * { letter-spacing: 0 !important; }
 /* names written by people or sites keep their own direction */
 [dir=rtl] .tab .title, [dir=rtl] .tile .name, [dir=rtl] #sites a, [dir=rtl] .row .t, [dir=rtl] .row .u,
-[dir=rtl] #bmbar .bm span, [dir=rtl] .media-title, [dir=rtl] #dlpanel .nm, [dir=rtl] .sg .tt { unicode-bidi: plaintext; }
+[dir=rtl] #bmbar .bm span, [dir=rtl] .media-title, [dir=rtl] #dlpanel .nm { unicode-bidi: plaintext; }
 .wordmark { direction: ltr; unicode-bidi: isolate; }
 :lang(ar) h2, :lang(ar) .section-label, :lang(ar) .sec-title, :lang(ar) #private-badge, :lang(ar) .dp-status { font-family: inherit; text-transform: none; }
 
@@ -1064,18 +1064,25 @@ main.newtab .today h2 { margin: 0 0 6px; max-width: none; }
 .focus-page .perm-add { margin-bottom: 16px; }
 .focus-page [aria-pressed=true] { background: var(--accent-soft); border-color: transparent; color: var(--accent-text); }
 
-/* ---- new tab: suggestions under the box (pages/newtab-suggest.js) */
-#nt-suggest { position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; right: 0; padding: 5px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--nt-pop); box-shadow: 0 20px 48px -20px rgba(0, 0, 0, .55); text-align: left; }
-:root { --nt-pop: #fff; }
-@media (prefers-color-scheme: dark) { :root { --nt-pop: #0f0e14; } }
-.nts { display: flex; align-items: center; gap: 12px; height: 38px; padding: 0 12px; border-radius: 8px; font-size: 14px; color: var(--fg); cursor: default; }
-.nts.sel { background: var(--card-hover); }
-.nts svg { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--quiet); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-.nts.sel svg { stroke: var(--accent-text); }
-.nts .tt { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.nts .uu { flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--quiet); font-size: 12px; }
-body.bg-image #nt-suggest, body.bg-color:not(.bg-light) #nt-suggest { --nt-pop: #14111c; --card-hover: rgba(255, 255, 255, .08); --quiet: #a8a3b2; }
-body.bg-color.bg-light #nt-suggest { --nt-pop: #fff; --card-hover: #f0eef7; }
+/* ---- new tab: the search box (ui/box.css, pages/newtab-box.js). It opens into a card where it stands,
+   like the address bar; #f gives it the names its colours have in the toolbar. */
+#f, .bx-peek {
+  --panel: #fbfaff; --fg-dim: var(--dim); --line: var(--border); --line-strong: var(--border-strong); --surface-hover: var(--card-hover);
+  --violet: var(--accent); --violet-text: var(--accent-text); --violet-soft: var(--accent-soft); --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --shadow: 0 30px 70px -24px rgba(30, 16, 60, 0.45);
+  --spring: linear(0, 0.04, 0.135, 0.257, 0.385, 0.509, 0.621, 0.717, 0.796, 0.86, 0.909, 0.945, 0.972, 0.99, 1.002, 1.009, 1.013, 1.014, 1.014, 1.013, 1.011, 1.009, 1.007, 1.006, 1);
+}
+@media (prefers-color-scheme: dark) { #f, .bx-peek { --panel: #0f0e14; --shadow: 0 30px 70px -24px rgba(0, 0, 0, 0.9); } }
+body:is(.bg-image, .bg-color:not(.bg-light)) :is(#f, .bx-peek) { --panel: #14111c; --surface-hover: rgba(255, 255, 255, 0.08); --quiet: #a8a3b2; --fg: #f6f4fb; --fg-dim: #c9c4d4; }
+body.bg-color.bg-light :is(#f, .bx-peek) { --panel: #fff; --surface-hover: #f0eef7; }
+body.look #f { --panel: var(--bg); }
+main.newtab #f { z-index: 6; isolation: isolate; }
+main.newtab #f.open #q { border-color: transparent; background: none; box-shadow: none; backdrop-filter: none; }
+#nt-box {
+  position: absolute; top: 0; left: 0; right: 0; z-index: -1; padding-top: 50px; overflow: hidden;
+  border: 1px solid var(--accent-line); border-radius: 16px; background: var(--panel); box-shadow: 0 0 0 4px var(--accent-soft), var(--shadow);
+}
+#nt-box[hidden] { display: none; }
 
 /* ---- History as a list or as a map */
 .views { display: inline-flex; padding: 3px; border: 1px solid var(--border-strong); border-radius: 10px; background: color-mix(in srgb, var(--card) 86%, transparent); }
@@ -1120,7 +1127,6 @@ body.look { --card: rgba(255, 255, 255, .62); --card-hover: rgba(255, 255, 255, 
 @media (prefers-color-scheme: dark) { body.look { --card: rgba(6, 5, 10, .42); --card-hover: rgba(255, 255, 255, .1); --quiet: #a5a0b0; --dim: #c6c2cf; --border: rgba(255, 255, 255, .11); --border-strong: rgba(255, 255, 255, .2); } }
 body.look { accent-color: var(--accent); background-color: transparent; }
 body.look main.newtab #q { background: var(--card); backdrop-filter: blur(20px); }
-body.look #nt-suggest { --card: var(--bg); }
 body.look .wordmark .dot { fill: var(--accent); }
 .customize-panel { width: 300px; max-height: calc(100vh - 88px); overflow: auto; scrollbar-width: none; }
 body.look .customize-panel { background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(30px) saturate(1.3); }
