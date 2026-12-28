@@ -1,7 +1,6 @@
 {
   "_comment": "Shown on browser://whatsnew after an update. Add user-visible changes to \"next\" as they land; `npm run release` renames \"next\" to the version it releases (and refuses to release without notes).",
-  "next": [],
-  "0.36.1": [
+  "next": [
     "Fixed: the QR codes in Settings (Phone remote and Sync) were drawn far too small to scan",
     "Remove a phone from the phone remote and the phone says so, instead of “Computer is off”"
   ],
