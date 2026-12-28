@@ -217,6 +217,7 @@ first, because most of the rest sits on it.
 - [x] Phone remote (2026-12-14): media, tabs, volume and opening links from a phone's browser, from anywhere, end-to-end encrypted (Settings → Phone remote; https://browser.operecs.com/remote)
 - [x] Turn the computer off from the phone: shut down, restart, sleep, lock; now, after a time, at a time, or when the video ends (2026-12-14)
 - [x] Phone remote: touchpad and keyboard (for the page in front, or the whole computer when turned on); the computer's own volume (exact on the Mac, steps on Windows) (2026-12-16)
+- [x] Phone remote: a Browser / Player switch, so one page controls Operecs Player too, turning its computer off included (2026-12-28; the player's own side is in its repository)
 - [x] Mobile view: see a page as it looks on a phone or tablet (device sizes, touch, user agent, rotate) — Device Mode, 2026-12-08
 - [x] Several devices side by side with mirrored scrolling, clicks and typing (device bar → +, up to four; 2026-12-08)
 - [x] Import bookmarks, history and sign-ins (cookies) from Chrome/Arc/Brave/Edge/Vivaldi, Firefox and Safari without exporting a file first (browser://import; 2026-12-08). Arc's favorites and spaces too, and every profile (2026-12-25)

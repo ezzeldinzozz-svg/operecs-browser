@@ -3,7 +3,8 @@
 // Phone remote, end to end: a local relay (sync-server/server.js with the website), Operecs with a
 // throwaway profile, and the phone's real page (website/remote.html) in a second, bare Electron
 // window the size of a phone. Power commands are replaced by a recorder: nothing is ever turned
-// off. Run after `npm run build`:  node scripts/remote-test.js   (SHOTS=<folder> saves pictures)
+// off. The page with Operecs Player next to the browser is tested in remote-page-test.js.
+// Run after `npm run build`:  node scripts/remote-test.js   (SHOTS=<folder> saves pictures)
 
 const { spawn } = require('child_process');
 const fs = require('fs');
@@ -182,12 +183,12 @@ const until = async (fn, ms = 10000) => {
     await phone("quiet('type', { text: 'hello' }); quiet('key', { key: 'Backspace' }); return 1;");
     check('keyboard: typing reaches the page', await until(async () => (await onPad("return document.getElementById('i').value")) === 'hell', 4000), await onPad("return document.getElementById('i').value"));
     check('a key that isn’t on the list does nothing', (await pc("await req('./lib/remote-input').COMMANDS.key({ key: 'Meta' }); return 1;")) === 1);
-    const cv = await until(() => phone('return state && state.computer && JSON.stringify(state.computer)'), 8000);
+    const cv = await until(() => phone('return on.state && on.state.computer && JSON.stringify(on.state.computer)'), 8000);
     check('the phone gets the computer’s volume', process.platform === 'linux' || /level|steps/.test(cv || ''), cv);
 
     await pc(`M.createWindow({ private: true, empty: true }); M.createTab(M.windows.find((w) => w.private), '${SITE}/secret'); return 1;`);
     await sleep(2500);
-    check('private tabs are never shown', !(await phone("return JSON.stringify(state.tabs).includes('Other page')")));
+    check('private tabs are never shown', !(await phone("return JSON.stringify(on.state.tabs).includes('Other page')")));
     await pc('M.windows.find((w) => w.private).win.destroy(); return 1;');
 
     console.log('Photos, files and text from the phone');
@@ -240,7 +241,7 @@ const until = async (fn, ms = 10000) => {
     const ran = await pc('return __ran');
     check('then it shuts down, once', ran.length === 1 && /shut/.test(ran[0]) !== /poweroff/.test(ran[0]), ran.join(' | '));
     await pc("globalThis.__ran.length = 0; await __t.wc.executeJavaScript(\"(() => { const a = document.getElementById('a'); a.currentTime = 3; return a.play(); })()\", true); return 1;");
-    await until(() => phone('return state.media && state.media.playing'));
+    await until(() => phone('return on.state.media && on.state.media.playing'));
     await phone("cmd('power', { action: 'shutdown', media: true }); return 1;");
     await sleep(1500);
     const waiting = await pc('return R._test.power.state()');
@@ -248,7 +249,7 @@ const until = async (fn, ms = 10000) => {
     check('and then shuts down', !!(await until(() => pc('return __ran.length === 1'), 14000)));
 
     console.log('Safety');
-    const replay = await phone('const s = seq; seq = 0; const old = link.send({ t: "cmd", session: state.session, seq: 5, c: "open", text: "' + SITE + '/replayed" }); await old; seq = s; return 1;');
+    const replay = await phone('const s = seq; seq = 0; const old = on.link.send({ t: "cmd", session: on.state.session, seq: 5, c: "open", text: "' + SITE + '/replayed" }); await old; seq = s; return 1;');
     await sleep(1200);
     check('a replayed command is ignored', replay === 1 && !(await pc("return M.allTabs().some((t) => t.wc.getURL().includes('replayed'))")));
     const id = await pc('return R.status().phones[0].id');
