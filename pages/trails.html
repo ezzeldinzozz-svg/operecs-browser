@@ -1,0 +1,44 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Trails</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src data:">
+  <link rel="stylesheet" href="page.css">
+  <link rel="stylesheet" href="trails.css">
+</head>
+<body>
+  <canvas id="map" tabindex="0" role="application" aria-label="Map of your trails. Arrow keys follow a trail, Enter opens the page, plus and minus zoom, Escape goes back out."></canvas>
+  <div id="say" role="status" aria-live="polite"></div>
+  <header>
+    <div id="find">
+      <input id="q" type="search" aria-label="Find a page on the map" placeholder="Find a page on the map" autocomplete="off" spellcheck="false">
+      <span id="found" aria-live="polite"></span>
+    </div>
+    <nav class="views" aria-label="History views"><a href="browser://history/">List</a><a href="browser://trails/" aria-current="page">Map</a></nav>
+  </header>
+  <footer>
+    <div id="foot">
+      <div id="line">
+        <h1><span id="name">Trails</span><i class="stop"></i></h1>
+        <div id="acts" hidden>
+          <button id="open-all" class="primary"></button>
+          <button id="forget"></button>
+        </div>
+      </div>
+      <p id="path"></p>
+    </div>
+    <div id="zoom" role="group" aria-label="Zoom">
+      <button id="out" title="Zoom out (–)" aria-label="Zoom out"><svg viewBox="0 0 16 16"><path d="M3.500 8h9"/></svg></button>
+      <button id="fit" title="See everything (0)" aria-label="See everything"><svg viewBox="0 0 16 16"><path d="M3 6V3h3M10 3h3v3M13 10v3h-3M6 13H3v-3"/></svg></button>
+      <button id="in" title="Zoom in (+)" aria-label="Zoom in"><svg viewBox="0 0 16 16"><path d="M3.500 8h9M8 3.500v9"/></svg></button>
+    </div>
+  </footer>
+  <canvas id="strip" aria-hidden="true"></canvas>
+  <div id="none" hidden>
+    <h1>No trails yet<i class="stop"></i></h1>
+    <p>Browse a little and come back: every search and every link you follow draws itself here.</p>
+  </div>
+  <script src="trails.js"></script>
+</body>
+</html>

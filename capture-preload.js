@@ -128,55 +128,170 @@ if (web) {
 }
 
 if (web) {
-  let stopAll = null;
+  let page = null;
   try {
-    stopAll = contextBridge.executeInMainWorld({
-      func: (report) => {
-        if (!navigator.mediaDevices) return () => {};
+    page = contextBridge.executeInMainWorld({
+      func: (report, level, look, off) => {
+        const none = { stop: () => {}, mute: () => {}, watch: () => {} };
+        if (!navigator.mediaDevices || typeof MediaStreamTrack !== 'function') return none;
+        const native = window[Symbol.for('operecs.native')] || ((f) => f);
+        const proto = MediaStreamTrack.prototype;
+        const enabled = Object.getOwnPropertyDescriptor(proto, 'enabled');
+        const cloneTrack = proto.clone;
         const live = new Set();
+        const mine = new WeakSet(); // the camera's and microphone's tracks, and their copies
+        const wants = new WeakMap(); // what the page set `enabled` to; what it really is also depends on call mode (lib/calls.js)
+        const on = (t) => wants.get(t) !== false;
+        const hold = (t) => enabled.set.call(t, on(t) && !off[t.kind]);
         const send = () => {
-          const state = { camera: false, microphone: false, screen: false };
+          const state = { camera: false, microphone: false, screen: false, micOff: true, camOff: true };
           for (const t of [...live]) {
             if (t.readyState !== 'live') {
               live.delete(t);
               continue;
             }
             if (t.__screen) state.screen = true;
-            else if (t.kind === 'video') state.camera = true;
-            else if (t.kind === 'audio') state.microphone = true;
+            else if (t.kind === 'video') { state.camera = true; if (on(t)) state.camOff = false; }
+            else if (t.kind === 'audio') { state.microphone = true; if (on(t)) state.micOff = false; }
           }
+          state.micOff = state.microphone && state.micOff;
+          state.camOff = state.camera && state.camOff;
           report(state);
+          if (watching) meterOn();
+        };
+        const follow = (track, screen) => {
+          if (screen) Object.defineProperty(track, '__screen', { value: true });
+          else { mine.add(track); hold(track); }
+          live.add(track);
+          track.addEventListener('ended', send);
+          const stop = track.stop.bind(track);
+          Object.defineProperty(track, 'stop', { value: native(() => (stop(), send()), 'stop'), configurable: true });
         };
         const watch = (stream, screen) => {
-          for (const track of stream.getTracks()) {
-            if (screen) Object.defineProperty(track, '__screen', { value: true });
-            live.add(track);
-            track.addEventListener('ended', send);
-            const stop = track.stop.bind(track);
-            Object.defineProperty(track, 'stop', { value: () => (stop(), send()), configurable: true });
-          }
+          for (const track of stream.getTracks()) follow(track, screen);
           send();
           return stream;
         };
         const { getUserMedia, getDisplayMedia } = MediaDevices.prototype;
         Object.assign(MediaDevices.prototype, {
           getUserMedia() { return getUserMedia.apply(this, arguments).then((stream) => watch(stream, false)); },
-          getDisplayMedia() { return getDisplayMedia.apply(this, arguments).then((stream) => watch(stream, true)); },
+          // (cancelled in the picker, Electron says "aborted"; sites wait for what Chrome says, and show an error otherwise)
+          getDisplayMedia() {
+            return getDisplayMedia.apply(this, arguments).then((stream) => watch(stream, true), (err) => {
+              throw err && err.name === 'AbortError' ? new DOMException('Permission denied by user', 'NotAllowedError') : err;
+            });
+          },
         });
-        const native = window[Symbol.for('operecs.native')] || ((f) => f);
         native(MediaDevices.prototype.getUserMedia);
         native(MediaDevices.prototype.getDisplayMedia);
-        return () => {
-          for (const t of live) t.stop();
-          send();
+
+        // Muted by call mode, a track stays muted whatever the page does with it; the page sees what it set itself
+        Object.defineProperty(proto, 'enabled', {
+          ...enabled,
+          get: native({ get enabled() { return mine.has(this) ? on(this) : enabled.get.call(this); } }.__lookupGetter__('enabled')),
+          set: native({ set enabled(v) {
+            if (!mine.has(this)) return void enabled.set.call(this, v);
+            wants.set(this, !!v);
+            hold(this);
+            send();
+          } }.__lookupSetter__('enabled')),
+        });
+        const copied = (from, to) => { if (mine.has(from)) { wants.set(to, on(from)); follow(to, false); } return to; };
+        proto.clone = native({ clone() { return copied(this, cloneTrack.call(this)); } }.clone);
+        const cloneStream = MediaStream.prototype.clone;
+        MediaStream.prototype.clone = native({ clone() {
+          const to = cloneStream.call(this);
+          for (const kind of ['getAudioTracks', 'getVideoTracks']) { const from = this[kind](); to[kind]().forEach((t, i) => from[i] && copied(from[i], t)); }
+          return to;
+        } }.clone);
+
+        // How loud the microphone is (also while muted: "you're muted"), measured on a copy that goes nowhere
+        const Context = window.AudioContext;
+        let watching = false;
+        let meter = null;
+        function meterOff() {
+          if (!meter) return;
+          const { context, node, track } = meter;
+          meter = null;
+          node.onaudioprocess = null;
+          track.stop();
+          context.close().catch(() => {});
+        }
+        function meterOn() {
+          const source = [...live].find((t) => t.kind === 'audio' && !t.__screen && t.readyState === 'live');
+          if (!source) return meterOff();
+          if (meter && meter.source === source) return;
+          meterOff();
+          try {
+            const track = cloneTrack.call(source);
+            enabled.set.call(track, true);
+            const context = new Context();
+            const node = context.createScriptProcessor(2048, 1, 1); // (timers are slow in a tab out of sight; this isn't)
+            const silent = context.createGain();
+            silent.gain.value = 0;
+            context.createMediaStreamSource(new MediaStream([track])).connect(node);
+            node.connect(silent).connect(context.destination);
+            let n = 0;
+            let sum = 0;
+            node.onaudioprocess = (e) => {
+              const d = e.inputBuffer.getChannelData(0);
+              for (let i = 0; i < d.length; i += 4) sum += d[i] * d[i];
+              n++;
+              if (n % 2 === 0) { level(Math.sqrt(sum / (d.length / 2))); sum = 0; }
+              if (n % 14 === 1) look(best());
+            };
+            meter = { source, track, context, node };
+            context.resume().catch(() => {});
+          } catch {
+            meter = null;
+          }
+        }
+        // The largest video of somebody else, as parts of the page; your own only if there is no other
+        function best() {
+          let top = null;
+          for (const v of document.querySelectorAll('video')) {
+            if (!v.videoWidth || v.ended) continue;
+            const r = v.getBoundingClientRect();
+            const x = Math.max(0, r.left);
+            const y = Math.max(0, r.top);
+            const [width, height] = [Math.min(innerWidth, r.right) - x, Math.min(innerHeight, r.bottom) - y];
+            if (width < 60 || height < 45) continue;
+            const s = v.srcObject;
+            const own = !!s && !!s.getVideoTracks && s.getVideoTracks().some((t) => mine.has(t));
+            const size = width * height * (own ? 0.001 : 1);
+            if (!top || size > top.size) top = { size, x: x / innerWidth, y: y / innerHeight, width: width / innerWidth, height: height / innerHeight, ratio: width / height };
+          }
+          return top;
+        }
+        return {
+          stop: (onlyScreen) => {
+            for (const t of [...live]) if (!onlyScreen || t.__screen) t.stop();
+            send();
+          },
+          mute: (next) => {
+            off = next;
+            for (const t of live) if (mine.has(t)) hold(t);
+          },
+          watch: (next) => {
+            watching = next;
+            if (next) meterOn();
+            else meterOff();
+          },
         };
       },
-      args: [(state) => ipcRenderer.send('capture:state', state)],
+      args: [
+        (state) => ipcRenderer.send('capture:state', state),
+        (value) => ipcRenderer.send('call:level', value),
+        (box) => ipcRenderer.send('call:look', box),
+        start.callOff || { audio: false, video: false },
+      ],
     });
   } catch {
-    stopAll = null;
+    page = null;
   }
-  ipcRenderer.on('capture:stop', () => stopAll && stopAll());
+  ipcRenderer.on('call:mute', (_e, off) => page && page.mute(off));
+  ipcRenderer.on('call:watch', (_e, on) => page && page.watch(on));
+  ipcRenderer.on('capture:stop', (_e, onlyScreen) => page && page.stop(!!onlyScreen));
 }
 
 // ---- Global Privacy Control: navigator.globalPrivacyControl matches the Sec-GPC header
@@ -200,15 +315,27 @@ if (web) {
 // Until the user has decided for the site, Chromium reports "denied" (Electron's permission
 // check is yes/no); pages then hide their "turn on notifications" button. Report "default" /
 // "prompt" instead while the site hasn't been asked.
+let hushed = !!start.hushed;
+ipcRenderer.on('notification:hush', (_e, on) => { hushed = on; });
 if (web && typeof window.Notification === 'function') {
   try {
     contextBridge.executeInMainWorld({
-      func: (report, shown, badge, host, undecided) => {
+      func: (report, shown, badge, host, undecided, waiting) => {
         const native = window[Symbol.for('operecs.native')] || ((f) => f);
         const tell = (title, o) => shown({ title: String(title), body: String((o && o.body) || ''), tag: String((o && o.tag) || '') });
         const Native = window.Notification;
         class Notification extends Native {
           constructor(title, options) {
+            // During a call or while the screen is shared nothing pops up: the page gets one that looks
+            // the same, and it's in the list behind the bell (lib/notifications.js)
+            if (Native.permission === 'granted' && waiting()) {
+              const held = Object.setPrototypeOf(new EventTarget(), Notification.prototype);
+              const o = options || {};
+              const values = { title: String(title), body: String(o.body || ''), tag: String(o.tag || ''), icon: String(o.icon || ''), data: o.data ?? null, silent: true, onclick: null, onshow: null, onclose: null, onerror: null, close: () => {} };
+              for (const [k, value] of Object.entries(values)) Object.defineProperty(held, k, { value, writable: true, configurable: true });
+              tell(title, options);
+              return held;
+            }
             const opts = { ...(options || {}) };
             opts.body = opts.body ? `${opts.body}\n${host}` : host;
             super(title, opts);
@@ -235,6 +362,7 @@ if (web && typeof window.Notification === 'function') {
         if (window.ServiceWorkerRegistration && ServiceWorkerRegistration.prototype.showNotification) {
           const show = ServiceWorkerRegistration.prototype.showNotification;
           ServiceWorkerRegistration.prototype.showNotification = function (title, options) {
+            if (Native.permission === 'granted' && waiting()) { tell(title, options); return Promise.resolve(); }
             return show.apply(this, arguments).then((r) => {
               tell(title, options);
               return r;
@@ -257,6 +385,7 @@ if (web && typeof window.Notification === 'function') {
         (count) => ipcRenderer.send('app:badge', count),
         location.hostname.replace(/^www\./, ''),
         !!start.askNotifications,
+        () => hushed,
       ],
     });
   } catch {
@@ -985,6 +1114,15 @@ if (web && window === window.top) {
   setCss((start.site && start.site.hideCss) || '');
   ipcRenderer.on('hide:css', (_e, css) => setCss(String(css || '')));
 
+  // A restyled site (lib/restyle.js) starts on its own ground, and shows itself once it's dressed
+  if (start.site && start.site.restyle) {
+    const { bg } = start.site.restyle;
+    const ground = webFrame.insertCSS(`${/^#[0-9a-f]{6}$/i.test(bg || '') ? `html { background: ${bg} !important; }` : ''} body { visibility: hidden !important; }`, { cssOrigin: 'user' });
+    const show = () => webFrame.removeInsertedCSS(ground);
+    const late = setTimeout(show, 900);
+    globalThis.operecsDressed = () => { clearTimeout(late); show(); };
+  }
+
   // A selector for the element that should still fit after a reload: its id, else its classes and
   // where it sits. Names that look generated (hashes, long numbers) are skipped.
   const steady = (name) => /^[A-Za-z_][\w-]*$/.test(name) && name.length <= 40 && !/\d{3}|^(css|sc|jsx|svelte)-|__[\w-]{5,}$|^[a-z]{1,3}[A-Z0-9][\w]{3,6}$/.test(name);
@@ -1021,6 +1159,7 @@ if (web && window === window.top) {
     const named = /[#.]/.test(selector) && !byPlace;
     return one(selector) ? { s: selector, ...(named ? {} : { p: location.pathname }) } : null;
   }
+  globalThis.operecsPage = { ipc: ipcRenderer, selectorFor, webFrame }; // for the tools lib/pagetools.js brings (this world only, not the page's)
 
   let stopPicking = null;
   ipcRenderer.on('hide:pick', () => {
@@ -1144,6 +1283,23 @@ if (window === window.top && web) {
     const link = e.composedPath().find((n) => n instanceof HTMLAnchorElement && n.href);
     if (link && /^https?:/.test(link.protocol) && link.host !== location.host) ipcRenderer.send('link:clicked', link.href);
   }, true);
+}
+
+// ---- The shelf (lib/shelf.js) comes out while a picture, a link, some text or a file is being dragged:
+// one that starts here, or a file coming in from outside. Only that it does is told, not what it is.
+if (web || location.protocol === 'browser:') {
+  let on = false;
+  const tell = (now) => { if (on !== now) ipcRenderer.send('page:drag', (on = now)); };
+  window.addEventListener('dragstart', (e) => {
+    if (!e.isTrusted || e.defaultPrevented) return;
+    const types = [...e.dataTransfer.types];
+    const picked = types.includes('text/uri-list') || types.includes('Files') || (types.includes('text/plain') && e.target.nodeType === Node.TEXT_NODE);
+    if (picked) setTimeout(() => tell(true), 150); // (views must not move during dragstart: that ends the drag)
+  });
+  window.addEventListener('dragenter', (e) => { if (e.isTrusted && !e.relatedTarget && e.dataTransfer.types.includes('Files')) tell(true); }, true);
+  window.addEventListener('dragleave', (e) => { if (!e.relatedTarget && e.dataTransfer.types.includes('Files')) tell(false); }, true);
+  window.addEventListener('drop', () => tell(false), true);
+  window.addEventListener('dragend', () => setTimeout(() => tell(false), 160), true);
 }
 
 // ---- Step back (lib/stepback.js): two fingers pinching together on the trackpad, which arrives as a

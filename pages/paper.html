@@ -1,0 +1,44 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Paper</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src blob: data:">
+  <link rel="stylesheet" href="page.css">
+  <link rel="stylesheet" href="paper.css">
+</head>
+<body class="paper">
+  <main id="front" hidden>
+    <header id="masthead">
+      <p class="ear" id="ear-date"></p>
+      <h1 id="name"></h1>
+      <p class="ear right" id="ear-time"></p>
+    </header>
+    <div class="rule" aria-hidden="true"></div>
+    <div id="stories"></div>
+    <section id="briefs" aria-labelledby="briefs-title" hidden><h2 id="briefs-title">In brief</h2><div></div></section>
+    <p id="over" hidden></p>
+  </main>
+  <article id="story" hidden></article>
+  <div id="read-line" aria-hidden="true"></div>
+  <section id="none" hidden>
+    <div class="blank" aria-hidden="true"></div>
+    <div class="none-words">
+      <h1>Your paper is still blank<i class="stop"></i></h1>
+      <p>Save pages to read later with <kbd data-keys="⇧⌘L">⇧⌘L</kbd>. They’re set as a newspaper here, with or without a connection, and read to you if you like.</p>
+    </div>
+  </section>
+  <div id="player" role="region" aria-label="Reading aloud" hidden>
+    <button id="p-play" class="round" aria-label="Pause"></button>
+    <div class="p-mid">
+      <div class="p-now"><b id="p-title"></b><span id="p-left"></span></div>
+      <div id="p-blocks" role="group" aria-label="Stories"></div>
+    </div>
+    <button id="p-rate" title="Speed" aria-label="Speed">1×</button>
+    <select id="p-voice" aria-label="Voice"></select>
+    <button id="p-stop" class="round quiet" aria-label="Stop"></button>
+  </div>
+  <div id="toast" role="status" hidden><span></span><button>Undo</button></div>
+  <script src="paper.js"></script>
+</body>
+</html>

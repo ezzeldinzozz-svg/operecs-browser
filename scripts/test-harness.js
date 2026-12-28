@@ -27,13 +27,15 @@ function realMouse() {
 }
 
 // file: the script; ports: the first of a free block of 20; site: an http server the part's pages come from
-// fresh: the parts that begin like a first run, without any profile
-function harness({ file, parts, ports, site, fresh = [], data = {}, settings = {} }) {
+// fresh: the parts that begin like a first run, without any profile; args: more switches for Chromium
+// friends: the parts with a second browser (t.friend: main, ui, inPage… of that one); env: for both
+function harness({ file, parts, ports, site, fresh = [], args = [], data = {}, settings = {}, friends = [], env = {} }) {
   const names = Object.keys(parts);
   const part = process.argv[2];
   const nth = Math.max(0, names.indexOf(part));
   const PORT = ports + nth;
   const [MAIN, PAGES] = [ports + 10 + nth * 2, ports + 11 + nth * 2];
+  const FRIEND = names.length * 2; // its ports come after everyone's
   const at = (host, p = '/') => `http://${host}.localhost:${PORT}${p}`;
 
   async function connect(url) {
@@ -74,9 +76,6 @@ function harness({ file, parts, ports, site, fresh = [], data = {}, settings = {
     }
   }
   const MOD = "const req = process.mainModule.require.bind(process.mainModule); const E = req('electron'); const M = req('./lib/context'); const side = req('./lib/side'); const apps = req('./lib/sideapps'); const volume = req('./lib/volume'); const rules = req('./lib/linkrules'); const pagecheck = req('./lib/pagecheck'); const sleep = (ms) => new Promise((r) => setTimeout(r, ms));";
-  const main = (body) => evaluate(MAIN, `(async () => { ${MOD} const w = M.windows[0]; const tab = w && M.activeTab(w); ${body} })()`);
-  const inPage = (url, body) => evaluate(PAGES, `(async () => { ${body} })()`, url);
-  const ui = (body) => inPage('browser://ui/', body);
   const until = async (fn, ms = 8000) => {
     const end = Date.now() + ms;
     for (;;) {
@@ -85,40 +84,47 @@ function harness({ file, parts, ports, site, fresh = [], data = {}, settings = {
       await sleep(120);
     }
   };
-  const open = async (url, options = {}) => {
-    const id = await main(`return M.createTab(w, ${JSON.stringify(url)}, ${JSON.stringify(options)}).id`);
-    await until(() => main(`const t = M.getTab(w, ${id}); return !t.wc.isLoading() && t.wc.getURL() === ${JSON.stringify(url)}`));
-    return id;
-  };
-  // a real drag on the toolbar's page, in one connection
-  async function drag([x1, y1], [x2, y2]) {
-    const c = await connect(await target(PAGES, 'browser://ui/'));
-    const mouse = (type, x, y, buttons) => c.send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' && !buttons ? 'none' : 'left', buttons, clickCount: 1 });
-    await mouse('mouseMoved', x1, y1, 0);
-    await mouse('mousePressed', x1, y1, 1);
-    for (let i = 1; i <= 8; i++) (await mouse('mouseMoved', x1 + ((x2 - x1) * i) / 8, y1 + ((y2 - y1) * i) / 8, 1), await sleep(25));
-    await mouse('mouseReleased', x2, y2, 0);
-    c.close();
-    await sleep(350);
-  }
-  const shot = async (name, match = 'browser://ui/') => {
-    if (!process.env.SHOTS) return;
-    const c = await connect(await target(PAGES, match));
-    const { data } = await c.send('Page.captureScreenshot', {});
-    c.close();
-    fs.writeFileSync(path.join(process.env.SHOTS, `${name}.png`), Buffer.from(data, 'base64'));
-  };
 
-  async function run(name, checks) {
-    setTimeout(() => {
-      console.log('  FAIL the test run took more than 2 minutes');
-      process.exit(1);
-    }, 2 * 60000).unref();
+  // one browser's main process and pages
+  function tools(MAIN, PAGES) {
+    const main = (body) => evaluate(MAIN, `(async () => { ${MOD} const w = M.windows[0]; const tab = w && M.activeTab(w); ${body} })()`);
+    const inPage = (url, body) => evaluate(PAGES, `(async () => { ${body} })()`, url);
+    const ui = (body) => inPage('browser://ui/', body);
+    const open = async (url, options = {}) => {
+      const id = await main(`return M.createTab(w, ${JSON.stringify(url)}, ${JSON.stringify(options)}).id`);
+      await until(() => main(`const t = M.getTab(w, ${id}); return !t.wc.isLoading() && t.wc.getURL() === ${JSON.stringify(url)}`));
+      return id;
+    };
+    // a real drag on the toolbar's page, in one connection
+    async function drag([x1, y1], [x2, y2]) {
+      const c = await connect(await target(PAGES, 'browser://ui/'));
+      const mouse = (type, x, y, buttons) => c.send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' && !buttons ? 'none' : 'left', buttons, clickCount: 1 });
+      await mouse('mouseMoved', x1, y1, 0);
+      await mouse('mousePressed', x1, y1, 1);
+      for (let i = 1; i <= 8; i++) (await mouse('mouseMoved', x1 + ((x2 - x1) * i) / 8, y1 + ((y2 - y1) * i) / 8, 1), await sleep(25));
+      await mouse('mouseReleased', x2, y2, 0);
+      c.close();
+      await sleep(350);
+    }
+    const shot = async (name, match = 'browser://ui/') => {
+      if (!process.env.SHOTS) return;
+      const c = await connect(await target(PAGES, match));
+      const { data } = await c.send('Page.captureScreenshot', {});
+      c.close();
+      fs.writeFileSync(path.join(process.env.SHOTS, `${name}.png`), Buffer.from(data, 'base64'));
+    };
+    return { MAIN, PAGES, drag, inPage, main, open, shot, ui };
+  }
+  const mine = tools(MAIN, PAGES);
+  const friend = tools(MAIN + FRIEND, PAGES + FRIEND);
+
+  // A browser with a profile of its own, thrown away afterwards
+  function begin(name, { MAIN, PAGES, main }) {
     const profile = fs.mkdtempSync(path.join(os.tmpdir(), `operecs-${name}-`));
     if (!fresh.includes(name)) fs.writeFileSync(path.join(profile, 'browser-data.json'), JSON.stringify({ welcomed: true, lastVersion: require('../package.json').version, cleanExit: true, ...data, settings: { memorySaverMinutes: 20, confirmClose: false, autoplay: 'allow', startup: 'newtab', ...settings } }));
-    if (site) await new Promise((r) => site.listen(PORT, r));
-    const app = spawn(require('electron'), [`--inspect=${MAIN}`, '.', `--remote-debugging-port=${PAGES}`, ...(process.platform === 'darwin' ? ['--use-mock-keychain'] : [])], { cwd: ROOT, env: { ...process.env, OPERECS_TEST_BACKGROUND: '1', BROWSER_PROFILE_DIR: profile }, stdio: process.env.VERBOSE ? 'inherit' : 'ignore' });
-    try {
+    const app = spawn(require('electron'), [`--inspect=${MAIN}`, '.', `--remote-debugging-port=${PAGES}`, ...(process.platform === 'darwin' ? ['--use-mock-keychain'] : []), ...args], { cwd: ROOT, env: { ...process.env, OPERECS_TEST_BACKGROUND: '1', BROWSER_PROFILE_DIR: profile, ...env }, stdio: process.env.VERBOSE ? 'inherit' : 'ignore' });
+    process.on('exit', () => app.kill('SIGKILL')); // however this ends: one left behind would answer the next run
+    const ready = async () => {
       const began = Date.now();
       // (nothing of the app's own is asked for before it has started: that would load its files out of order)
       await until(() => evaluate(MAIN, "!!process.mainModule && process.mainModule.require('electron').app.isReady()"), 30000);
@@ -126,19 +132,38 @@ function harness({ file, parts, ports, site, fresh = [], data = {}, settings = {
       if (!up) throw new Error(`no window after ${Math.round((Date.now() - began) / 1000)} s: ${await main("return JSON.stringify({ ready: E.app.isReady(), windows: M.windows.length, all: E.BaseWindow.getAllWindows().length, loading: w && w.chromeView.webContents.isLoading() })").catch((err) => err.message)}`);
       // the window has to be painting for drags and pictures, but needn't be seen
       await main('w.win.setOpacity(0); w.win.setIgnoreMouseEvents(true); w.win.showInactive(); await sleep(900); return 1');
+    };
+    return { app, profile, ready };
+  }
+
+  async function run(name, checks) {
+    setTimeout(() => {
+      console.log('  FAIL the test run took more than 2 minutes');
+      process.exit(1);
+    }, 2 * 60000).unref();
+    if (site) await new Promise((r) => site.listen(PORT, r));
+    const browsers = [];
+    if (process.platform === 'darwin') spawn('caffeinate', ['-i', '-w', String(process.pid)], { stdio: 'ignore' }); // a Mac that falls asleep halfway looks like a hang
+    try {
+      for (const { MAIN: port } of friends.includes(name) ? [mine, friend] : [mine]) {
+        if (await fetch(`http://127.0.0.1:${port}/json`).then(() => true, () => false)) throw new Error(`a browser from another run still answers on port ${port}`);
+      }
+      browsers.push(begin(name, mine));
+      if (friends.includes(name)) browsers.push(begin(`${name}-friend`, friend));
+      for (const b of browsers) await b.ready();
       await checks();
     } catch (err) {
       check(`${name} stopped: ${err.message}`, false);
       if (process.env.STACK) console.log(err.stack);
     } finally {
-      app.kill('SIGTERM');
+      for (const b of browsers) b.app.kill('SIGTERM');
       await sleep(1200);
-      app.kill('SIGKILL');
+      for (const b of browsers) b.app.kill('SIGKILL');
       if (site) {
         site.close();
         site.closeAllConnections();
       }
-      fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
+      for (const b of browsers) fs.rmSync(b.profile, { recursive: true, force: true, maxRetries: 5 });
     }
     process.exit(failures ? 1 : 0);
   }
@@ -163,7 +188,7 @@ function harness({ file, parts, ports, site, fresh = [], data = {}, settings = {
 
   // (the script's own code uses the tools first; it starts once that's in place)
   const start = () => (part ? run(part, parts[part]) : all());
-  return { MAIN, PAGES, PORT, at, connect, drag, evaluate, inPage, main, open, shot, start, target, ui, until };
+  return { ...mine, PORT, at, connect, evaluate, friend, start, target, until };
 }
 
 module.exports = { ROOT, check, harness, realMouse, same, sleep };

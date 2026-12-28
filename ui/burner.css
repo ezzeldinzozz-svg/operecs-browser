@@ -1,0 +1,33 @@
+/* Burner tabs: their flame in the tab strip, and the fire they go in (burner.js, lib/burner.js). */
+:root { --ember: #e2571b; --ember-text: #b8410c; --ember-soft: rgba(226, 87, 27, 0.11); --ember-line: rgba(226, 87, 27, 0.3); }
+@media (prefers-color-scheme: dark) { :root { --ember: #ff7a3d; --ember-text: #ffa87d; --ember-soft: rgba(255, 122, 61, 0.13); --ember-line: rgba(255, 122, 61, 0.3); } }
+
+.flame { flex: none; width: 9px; height: 12px; overflow: visible; }
+.flame rect { fill: var(--ember); }
+.flame .hot { fill: #ffc46b; }
+.flame .tip { animation: flame-tip 1.1s steps(1) infinite; }
+.flame .tip + .tip { animation-delay: -0.4s; animation-duration: 1.7s; }
+.tab:not(.active) .flame .tip { animation: none; }
+@keyframes flame-tip { 0%, 100% { opacity: 1; } 34% { opacity: 0.25; } 52% { opacity: 0.8; } 70% { opacity: 0; } }
+
+.tab.burner.active .lit { background: linear-gradient(var(--ember-soft), var(--ember-soft)), var(--capsule); box-shadow: inset 0 0 0 1px var(--ember-line), var(--sheen); }
+.tab.burner.active .lit::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 0; height: 1.5px; border-radius: 1px; background: linear-gradient(90deg, transparent, var(--ember), transparent); }
+.tab.burner.pinned .flame { position: absolute; right: 2px; bottom: 2px; width: 7px; height: 9px; }
+
+#burner-badge {
+  flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px 5px 9px; border-radius: 999px;
+  background: var(--ember-soft); color: var(--ember-text); font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+}
+#burner-badge[hidden] { display: none; }
+body.burner #omnibox:focus-within { border-color: var(--ember-line); box-shadow: 0 0 0 3px var(--ember-soft); }
+
+#burn { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 60; pointer-events: none; }
+#burn[hidden] { display: none; }
+#ashes {
+  position: fixed; z-index: 61; transform: translate(-50%, 8px); opacity: 0; pointer-events: none; display: flex; align-items: center; gap: 12px;
+  height: 38px; padding: 0 18px 0 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--canvas); box-shadow: var(--shadow);
+  color: var(--fg); font-size: 13px; white-space: nowrap; transition: opacity 0.22s ease, transform 0.42s var(--spring);
+}
+#ashes[hidden] { display: none; }
+#ashes.on { opacity: 1; transform: translate(-50%, 0); }
+#ashes small { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.02em; color: var(--fg-dim); }

@@ -157,17 +157,21 @@ api.onGroupRename((groupId) => {
 function renderPageFrames(frames) {
   const container = $('page-frames');
   if (!container) return;
+  const before = new Map([...container.children].filter((e) => e.dataset.id).map((e) => [e.dataset.id, e.getBoundingClientRect()]));
   container.textContent = '';
   renderDeviceBars((frames || []).filter((f) => f.device));
   if (!frames || !frames.length) return;
   for (const f of frames) {
     const el = document.createElement('div');
-    el.className = 'page-frame' + (f.device ? ' device-stage' : '');
+    el.className = 'page-frame' + (f.device ? ' device-stage' : '') + (f.front ? ' front' : '');
     el.style.left = `${f.x}px`;
     el.style.top = `${f.y}px`;
     el.style.width = `${f.width}px`;
     el.style.height = `${f.height}px`;
+    el.dataset.id = f.id;
     container.append(el);
+    const was = f.glide && before.get(String(f.id)); // the page is on its way there (lib/split.js)
+    if (was) el.animate([{ left: `${was.x}px`, top: `${was.y}px`, width: `${was.width}px`, height: `${was.height}px` }, {}], { duration: 260, easing: 'ease-out' });
     // a hairline ring around each device's screen (the page views sit inside them)
     for (const d of f.device ? f.device.panes : []) {
       const ring = document.createElement('div');
@@ -418,7 +422,7 @@ function moveTabs(before) {
 
 // Only what changed is made again: a page that loads tells about itself several times a second, and a
 // full strip has hundreds of elements.
-const LOOK = ['id', 'title', 'loading', 'favicon', 'pinned', 'account', 'groupId', 'split', 'multi', 'sleeping', 'capture', 'audible', 'muted'];
+const LOOK = ['id', 'title', 'loading', 'favicon', 'pinned', 'account', 'groupId', 'split', 'multi', 'sleeping', 'burner', 'veiled', 'capture', 'audible', 'muted', 'with'];
 function renderTabs(state) {
   const have = new Map([...tablist.children].filter((e) => !e.classList.contains('ghost')).map((e) => [e.dataset.id ? `t${e.dataset.id}` : `g${e.dataset.groupId}`, e]));
   const want = [];
@@ -440,7 +444,7 @@ function renderTabs(state) {
       use(`g${g.id}`, JSON.stringify([g, renamingGroupId === g.id]), () => renderGroupHeader(g));
     }
     const active = t.id === state.activeId;
-    if (g && g.collapsed && !active && t.id !== state.splitId) continue;
+    if (g && g.collapsed && !active && !(state.split && state.split.includes(t.id))) continue;
     use(`t${t.id}`, JSON.stringify([LOOK.map((k) => t[k]), g ? g.color : null]), () => renderTab(t, g ? g.color : null));
     const e = want[want.length - 1];
     e.classList.toggle('active', active);
@@ -458,12 +462,14 @@ function renderTabs(state) {
 
 function renderTab(t, groupColor) {
   const el = document.createElement('div');
+  const split = t.split ? JSON.parse(t.split) : null; // its place among up to four pages (lib/split.js)
   el.className =
     'tab' +
     (t.pinned ? ' pinned' : '') +
     (t.sleeping ? ' sleeping' : '') +
     (t.multi ? ' multi' : '') +
-    (t.split ? ' split' : '') +
+    (t.burner ? ' burner' : '') +
+    (split ? ' split' + (split.on ? ' together' : '') + (split.first ? ' split-first' : '') + (split.last ? ' split-last' : '') : '') +
     (t.groupId ? ' grouped' : '');
   if (groupColor) el.style.setProperty('--group-color', groupColor);
   if (t.account) {
@@ -471,7 +477,7 @@ function renderTab(t, groupColor) {
     el.style.setProperty('--account-color', t.account.color);
   }
   el.setAttribute('role', 'tab');
-  el.setAttribute('aria-label', t.title + (t.account ? `, ${t.account.name}` : '') + (t.audible ? ', playing audio' : '') + (t.muted ? ', muted' : ''));
+  el.setAttribute('aria-label', t.title + (t.account ? `, ${t.account.name}` : '') + (t.burner ? ', burner tab' : '') + (t.audible ? ', playing audio' : '') + (t.muted ? ', muted' : ''));
   el.draggable = true;
   const lit = document.createElement('i');
   lit.className = 'lit';
@@ -495,19 +501,23 @@ function renderTab(t, groupColor) {
   } else {
     el.append(makeLetter());
   }
+  if (t.veiled) el.querySelector('.letter, .spinner').replaceWith(Object.assign(document.createElement('span'), { className: 'letter blank' }));
 
   if (!t.pinned) {
     const title = document.createElement('span');
     title.className = 'title';
-    title.textContent = t.title;
+    if (t.veiled) title.append(calling.veil(t.veiled, t.id)); // others are watching (lib/sharing.js)
+    else title.textContent = t.title;
     el.append(title);
   }
 
-  if (t.split) {
+  if (t.burner) el.append(burning.flame());
+  if (t.with) el.append(crowd.onTab(t.with));
+  if (split) {
     const badge = document.createElement('span');
     badge.className = 'split-badge';
-    badge.textContent = 'SPLIT';
-    badge.title = 'Side-by-side split view';
+    badge.innerHTML = `<svg viewBox="0 0 16 11" aria-hidden="true">${split.cells.map(([x, y, w, h, mine]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.2"${mine ? ' class="mine"' : ''}/>`).join('')}</svg>`;
+    badge.title = 'Beside other pages: drag it onto the page to move it';
     el.append(badge);
   }
 
@@ -571,10 +581,11 @@ function renderTab(t, groupColor) {
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData(TAB_DRAG_TYPE, String(t.id)); // lets another Operecs window take it
     el.classList.add('dragging');
+    if (!document.body.classList.contains('app')) splits.drag(t.id); // the page takes it too (split.js)
   });
   el.addEventListener('dragend', (e) => {
-    // dropped where nothing took it (outside the tab strip): open the tab in a new window
-    if (e.dataTransfer.dropEffect === 'none') api.tearOffTab(t.id);
+    // dropped where nothing took it (outside the window): open the tab in a new window
+    if (!splits.dragEnd() && e.dataTransfer.dropEffect === 'none') api.tearOffTab(t.id);
     dragId = null;
     el.classList.remove('dragging');
     for (const x of tablist.querySelectorAll('.drop-before, .drop-after')) x.classList.remove('drop-before', 'drop-after');
@@ -610,6 +621,7 @@ function renderTab(t, groupColor) {
 }
 
 function render(state) {
+  if (typeof spaces !== 'undefined') spaces.update(state); // (once the accent is set)
   if (typeof room !== 'undefined') room.update(state);
   const active = state.tabs.find((t) => t.id === state.activeId);
   document.body.classList.toggle('private', state.private);
@@ -659,6 +671,8 @@ function render(state) {
   }
   hideExtensionButtons(state.hiddenActions || []);
   $('private-badge').hidden = !state.private;
+  $('burner-badge').hidden = !state.burner;
+  document.body.classList.toggle('burner', !!state.burner);
   $('private-badge').textContent = state.agent ? 'Agent' : 'Private';
 
   const shield = state.shield;
@@ -671,11 +685,14 @@ function render(state) {
 
   const focusedTab = tablist.contains(document.activeElement) ? document.activeElement.dataset.id : null;
   const before = tabPlaces();
+  crowd.before();
   renderTabs(state);
+  crowd.show(state.shared);
   if (focusedTab) tablist.querySelector(`.tab[data-id="${focusedTab}"]`)?.focus(); // keep keyboard focus across re-renders
   const activeEl = tablist.querySelector('.tab.active');
   if (activeEl) activeEl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   moveTabs(before);
+  crowd.after();
 
   $('back').disabled = !active || !active.canGoBack;
   $('forward').disabled = !active || !active.canGoForward;
@@ -709,7 +726,8 @@ function render(state) {
   $('later').classList.toggle('on', laterState.saved);
   $('later').title = laterState.saved ? 'Saved for later — show the list' : laterState.can ? api.keys('Save for later (⇧⌘L)') : 'Saved for later';
   $('split-btn').hidden = !tb.split;
-  $('split-btn').classList.toggle('on', !!state.splitId);
+  $('split-btn').classList.toggle('on', !!state.split);
+  $('shelf-edge').hidden = !state.shelf;
   $('screenshot-btn').hidden = !tb.screenshot;
   $('device-btn').hidden = !tb.device;
   $('device-btn').classList.toggle('on', !!state.deviceMode);
@@ -733,7 +751,12 @@ function render(state) {
   }
 
   renderBookmarkBar(state.bookmarkBar);
-  const cap = state.capture;
+  calling.sharing(state.sharing);
+  routineNow.show(state.routine, state.replay);
+  if (state.sharing) for (const e of document.querySelectorAll('.tab, #bmbar .bm')) if (!e.style.getPropertyValue('--at')) e.style.setProperty('--at', String(Math.round((e.getBoundingClientRect().left / innerWidth) * 520)));
+  // (a call and the shared screen have their own place in the toolbar)
+  const inCall = calling.here && calling.here.id === state.activeId;
+  const cap = state.capture && !(state.capture.screen ? state.sharing : inCall) ? state.capture : null;
   $('capture').hidden = !cap;
   if (cap) {
     const what = [cap.camera && 'Camera', cap.microphone && 'Microphone', cap.screen && 'Screen'].filter(Boolean).join(' + ');
@@ -888,38 +911,6 @@ $('tabstrip').addEventListener('contextmenu', (e) => {
 });
 
 
-// ---- workspaces: a two-finger swipe on the tab strip (or the sidebar) moves to the one beside it
-let swiped = 0;
-let swipeDone = false; // one step per swipe, however long it keeps rolling
-let swipeEnd = null;
-$('tabstrip').addEventListener('wheel', (e) => {
-  if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) * 1.3 || e.ctrlKey || e.shiftKey) return; // (Shift turns a mouse wheel sideways)
-  const list = $('tablist');
-  const more = e.deltaX > 0 ? list.scrollLeft + list.clientWidth < list.scrollWidth - 1 : list.scrollLeft > 0;
-  clearTimeout(swipeEnd);
-  swipeEnd = setTimeout(() => {
-    swiped = 0;
-    swipeDone = false;
-  }, 160);
-  if (more && list.contains(e.target)) swipeDone = true; // the tabs themselves scroll first
-  if (swipeDone) return;
-  swiped += e.deltaX;
-  if (Math.abs(swiped) < 70) return;
-  swipeDone = true;
-  api.stepWorkspace(swiped > 0 ? 1 : -1);
-}, { passive: true });
-
-let pillTimer = null;
-api.onWorkspaceShown(({ name, index, count }) => {
-  const pill = $('spacepill');
-  const dots = el('span');
-  for (let i = 0; i < count; i++) dots.append(el('i', i === index ? 'here' : ''));
-  pill.replaceChildren(document.createTextNode(name), dots);
-  pill.classList.add('on');
-  clearTimeout(pillTimer);
-  pillTimer = setTimeout(() => pill.classList.remove('on'), 1300);
-});
-
 $('notes-btn').addEventListener('click', () => api.toggleNotes());
 $('markup').addEventListener('click', () => api.markUpPdf());
 $('newtab').addEventListener('click', () => api.newTab());
@@ -928,7 +919,12 @@ $('forward').addEventListener('click', () => api.forward());
 $('reload').addEventListener('click', () => api.reload());
 $('star').addEventListener('click', () => api.starPage());
 $('reader').addEventListener('click', () => api.toggleReader());
-$('split-btn').addEventListener('click', () => api.toggleSplit());
+$('split-btn').addEventListener('click', () => splits.arrange());
+$('shelf-edge').addEventListener('click', () => api.toggleShelf());
+let edgeTimer = null; // resting on it is enough
+$('shelf-edge').addEventListener('pointerenter', () => (edgeTimer = setTimeout(() => api.toggleShelf(true), 220)));
+$('shelf-edge').addEventListener('pointerleave', () => clearTimeout(edgeTimer));
+$('shelf-edge').addEventListener('pointerdown', () => clearTimeout(edgeTimer));
 $('screenshot-btn').addEventListener('click', () => api.takeScreenshot('ask'));
 $('device-btn').addEventListener('click', () => api.toggleDevice());
 $('translate-btn').addEventListener('click', () => api.translatePage());
@@ -954,6 +950,8 @@ function setOverlay(now = false) {
     document.body.classList.contains('bmbar-hovered') ||
     document.body.classList.contains('bare-peek') ||
     (typeof room !== 'undefined' && room.up) || // Step back (room.js)
+    (typeof splits !== 'undefined' && splits.up) || // arranging pages, or a tab over them (split.js)
+    (typeof burning !== 'undefined' && burning.up) || // a burner tab going up in flames (burner.js)
     ['suggest', 'sitepopup', 'screenpicker', 'devicepicker', 'dialog', 'palette', 'dlpanel', 'bmpopup', 'laterpopup', 'tabpreview', 'sidesize', 'side-drop'].some((id) => !$(id).hidden);
   // a field in a panel that is on its way out no longer gets what is typed
   const typing = document.activeElement;
@@ -1462,6 +1460,7 @@ function anchorPopup(pop, button) {
 let lastMedia = [];
 const PLAY = icon('<path d="M5.5 3.75v8.5L12 8z" fill="currentColor"/>');
 const PAUSE = icon('<path d="M5.75 4v8M10.25 4v8"/>');
+const FILM = icon('<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M5.250 3v10M10.750 3v10M2 6.330h3.250M2 9.670h3.250M10.750 6.330H14M10.750 9.670H14"/>');
 const PIP = icon('<rect x="2" y="3" width="12" height="10" rx="2"/><rect x="8" y="7.5" width="4" height="3.25" rx=".75" fill="currentColor" stroke="none"/>');
 function renderMediaPopup() {
   const pop = $('sitepopup');
@@ -1487,7 +1486,12 @@ function renderMediaPopup() {
     btn.innerHTML = m.playing ? PAUSE : PLAY;
     btn.title = m.playing ? 'Pause' : 'Play';
     btn.addEventListener('click', () => api.toggleMedia(m.id));
-    row.append(info, pip, btn);
+    const film = el('button', 'media-btn');
+    film.innerHTML = FILM;
+    film.title = 'Video tools';
+    film.hidden = !!m.app;
+    film.addEventListener('click', () => { closeSitePopup(); api.videoTools(m.id); });
+    row.append(info, film, pip, btn);
     pop.append(row, volumeRow(m));
   }
   if (focused) pop.querySelector(`[data-volume="${focused}"]`)?.focus();
@@ -1663,6 +1667,7 @@ function closeScreenPicker(sourceId) {
   if (screenPick) api.chooseScreen(screenPick.id, sourceId);
   screenPick = null;
   $('screenpicker').hidden = true;
+  $('sp-grid').replaceChildren(); // (pictures of your tabs and windows)
   setOverlay();
 }
 
@@ -1676,7 +1681,10 @@ api.onScreenPicker((pick) => {
   $('sp-title').textContent = `Choose what to share with ${pick.site}`;
   const grid = $('sp-grid');
   grid.textContent = '';
-  for (const s of pick.sources) {
+  const KINDS = { screen: 'Screens', window: 'Windows', tab: 'Tabs' };
+  const sorted = Object.keys(KINDS).flatMap((kind) => pick.sources.filter((s) => s.kind === kind));
+  for (const [i, s] of sorted.entries()) {
+    if (!i || sorted[i - 1].kind !== s.kind) grid.append(el('div', 'sp-kind', KINDS[s.kind]));
     const item = el('div', 'sp-item');
     if (s.thumbnail) {
       const img = document.createElement('img');
@@ -1685,19 +1693,23 @@ api.onScreenPicker((pick) => {
     } else {
       item.append(el('div', 'ph'));
     }
-    item.append(el('div', 'nm', s.kind === 'screen' ? `Screen: ${s.name}` : s.kind === 'tab' ? `Tab: ${s.name}` : s.name));
+    item.append(el('div', 'nm', s.name));
     item.addEventListener('click', () => {
       screenChoice = s.id;
       for (const x of grid.children) x.classList.toggle('sel', x === item);
+      const seen = s.kind !== 'tab'; // only a tab: there is nothing else to see
+      $('sp-safe').closest('label').classList.toggle('idle', !seen);
       $('sp-share').disabled = false;
     });
     item.addEventListener('dblclick', () => closeScreenPicker(s.id));
     grid.append(item);
   }
   $('sp-share').disabled = true;
+  $('sp-safe').checked = pick.safe !== false;
   $('screenpicker').hidden = false;
   setOverlay();
 });
+$('sp-safe').addEventListener('change', (e) => api.setSafeSharing(e.target.checked));
 $('sp-cancel').addEventListener('click', () => closeScreenPicker(null));
 $('sp-share').addEventListener('click', () => screenChoice && closeScreenPicker(screenChoice));
 document.addEventListener('keydown', (e) => {
@@ -2004,6 +2016,9 @@ function renderBookmarkBar(items) {
       img.width = img.height = 14;
       img.alt = '';
       item.append(img, el('span', '', b.title));
+    } else if (b.veiled) {
+      item.append(calling.veil(Math.ceil(b.veiled / 3), i));
+      item.title = 'Hidden while you share your screen';
     } else {
       item.append(bmIcon(b.type === 'folder' ? 'folder' : 'star'), el('span', '', b.title));
     }
@@ -2397,6 +2412,7 @@ function renderLater(list) {
   section('To read', unread);
   section('Read', read);
   $('later-clear').hidden = !read.length;
+  $('later-paper').hidden = !unread.length;
 }
 
 async function openLater() {
@@ -2427,6 +2443,7 @@ $('later').addEventListener('click', async () => {
   }
   openLater();
 });
+$('later-paper').addEventListener('click', () => { closeLater(); api.openPaper(); });
 $('later-save').addEventListener('click', async () => {
   const r = await api.toggleLater();
   laterState.saved = r.saved;

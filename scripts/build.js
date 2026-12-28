@@ -19,6 +19,20 @@ esbuild.buildSync({
 });
 console.log('built gen/preload.js');
 
+// The tools that work inside web pages (page-tools/), brought by lib/pagetools.js when one is used
+esbuild.buildSync({
+  entryPoints: [path.join(__dirname, '..', 'page-tools', 'index.js')],
+  outfile: path.join(__dirname, '..', 'gen', 'page-tools.js'),
+  bundle: true,
+  minify: true,
+  platform: 'browser',
+  format: 'iife',
+  target: 'chrome140',
+  loader: { '.woff2': 'binary' },
+  logLevel: 'warning',
+});
+console.log('built gen/page-tools.js');
+
 // pages/vendor: the PDF editor (pages/pdf-editor.src.js with pdf.js and pdf-lib in it), pdf.js's
 // worker, and the fonts and decoders pdf.js reads
 {

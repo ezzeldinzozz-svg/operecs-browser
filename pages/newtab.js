@@ -6,33 +6,34 @@ document.getElementById('f').addEventListener('submit', (e) => {
 });
 
 let settings = null;
+// Others are watching the screen (lib/sharing.js): only the search box stays
+browserAPI.onVeil((on) => document.body.classList.toggle('veiled', on));
 const $ = (id) => document.getElementById(id);
 
-// ---- background and sections (Customize panel)
-
-const SWATCHES = ['#2a1f4d', '#13294b', '#0f3b33', '#4a1d2f', '#3d2b12', '#1d1d24', '#e9e3ff', '#f4ecd8'];
+// ---- background and sections (Customize panel); the space's own look: newtab-space.js
 
 async function applyLook() {
   const look = settings.newtab;
-  document.body.classList.remove('bg-color', 'bg-image');
-  document.body.style.removeProperty('--newtab-bg');
-  document.body.style.backgroundImage = '';
-  if (look.background === 'color') {
-    document.body.classList.add('bg-color');
+  const own = document.body.classList.contains('look');
+  const image = await browserAPI.getNewtabImage();
+  document.body.classList.toggle('bg-image', !!image);
+  document.body.style.backgroundImage = image ? `linear-gradient(rgba(5, 2, 11, 0.25), rgba(5, 2, 11, 0.45)), url("${image}")` : '';
+  const plain = !own && !image && look.background === 'color';
+  document.body.classList.toggle('bg-color', plain);
+  if (plain) {
     document.body.style.setProperty('--newtab-bg', look.color);
-    // light swatches get dark text
+    // light colors get dark text
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(look.color.slice(i, i + 2), 16));
     document.body.classList.toggle('bg-light', r * 0.299 + g * 0.587 + b * 0.114 > 160);
-  } else if (look.background === 'image') {
-    const image = await browserAPI.getNewtabImage();
-    if (image) {
-      document.body.classList.add('bg-image');
-      document.body.style.backgroundImage = `linear-gradient(rgba(5, 2, 11, 0.25), rgba(5, 2, 11, 0.45)), url("${image}")`;
-    }
   }
   $('tiles').hidden = !look.showTiles;
   $('bookmarks-section').hidden = !look.showBookmarks;
 }
+document.addEventListener('space', async (e) => {
+  if (!settings) return;
+  settings.newtab = (await browserAPI.getSettings()).newtab;
+  if (e.detail.image) applyLook();
+});
 
 async function saveLook(change) {
   settings.newtab = { ...settings.newtab, ...change };
@@ -42,41 +43,17 @@ async function saveLook(change) {
 
 function buildCustomize() {
   const panel = $('customize-panel');
-  const swatches = $('swatches');
-  swatches.textContent = '';
-  const none = document.createElement('button');
-  none.className = 'swatch none';
-  none.title = 'No background';
-  none.setAttribute('aria-label', 'No background');
-  none.addEventListener('click', () => saveLook({ background: 'none' }));
-  swatches.append(none);
-  for (const color of SWATCHES) {
-    const b = document.createElement('button');
-    b.className = 'swatch';
-    b.style.background = color;
-    b.title = color;
-    b.setAttribute('aria-label', `Background ${color}`);
-    b.addEventListener('click', () => saveLook({ background: 'color', color }));
-    swatches.append(b);
-  }
-  $('custom-color').value = settings.newtab.color;
   $('show-tiles').checked = settings.newtab.showTiles;
   $('show-today').checked = settings.newtab.showToday !== false;
   showPlace();
   $('show-bookmarks').checked = settings.newtab.showBookmarks;
   $('show-stats').checked = settings.privacyStats !== false;
   panel.hidden = false;
+  document.dispatchEvent(new Event('customize'));
 }
 
 $('customize').addEventListener('click', () => ($('customize-panel').hidden ? buildCustomize() : ($('customize-panel').hidden = true)));
 $('customize-close').addEventListener('click', () => ($('customize-panel').hidden = true));
-$('custom-color').addEventListener('change', (e) => saveLook({ background: 'color', color: e.target.value }));
-$('choose-image').addEventListener('click', async () => {
-  if (await browserAPI.chooseNewtabImage()) {
-    settings.newtab = { ...settings.newtab, background: 'image' };
-    applyLook();
-  }
-});
 $('show-today').addEventListener('change', async (e) => {
   await saveLook({ showToday: e.target.checked });
   loadToday();
@@ -250,6 +227,7 @@ browserAPI.getSettings().then((s) => {
   settings = s;
   $('q').placeholder = `Search ${s.searchEngineName} or enter address`;
   applyLook();
+  if (location.hash === '#look') buildCustomize(); // “Look of …” in the menu
   loadWeather();
   loadTiles();
 });

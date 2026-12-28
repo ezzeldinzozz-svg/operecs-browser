@@ -1,0 +1,45 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Routines</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src data:">
+  <link rel="stylesheet" href="page.css">
+  <link rel="stylesheet" href="routines.css">
+</head>
+<body class="routines">
+  <main>
+    <h1>Routines<i class="stop"></i></h1>
+
+    <form id="say">
+      <div id="field">
+        <div id="echo" aria-hidden="true"></div>
+        <textarea id="words" rows="1" aria-label="Say a routine: when, and what it does" autocomplete="off" spellcheck="false" maxlength="600"></textarea>
+        <div id="ghost" aria-hidden="true"></div>
+      </div>
+      <div id="got">
+        <div id="parts" role="status" aria-live="polite"></div>
+        <button id="add" class="primary" disabled>Add</button>
+      </div>
+      <div id="ideas"></div>
+    </form>
+
+    <section id="week" aria-label="Your week">
+      <div id="hours" aria-hidden="true"></div>
+      <div id="days"></div>
+      <div id="now" aria-hidden="true"><span></span></div>
+      <div id="tip" aria-hidden="true" hidden></div>
+    </section>
+
+    <section id="list" aria-label="Your routines"></section>
+
+    <section id="tapes">
+      <h2 class="big">Repeat with one key<i class="stop"></i></h2>
+      <p class="lead" id="how"></p>
+      <div id="recs"></div>
+    </section>
+  </main>
+  <script src="routine-words.js"></script>
+  <script src="routines.js"></script>
+</body>
+</html>

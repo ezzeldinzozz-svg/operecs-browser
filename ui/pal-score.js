@@ -31,6 +31,8 @@ function palScore(text, q) {
 const PAL_ICONS = {
   command: '<path d="m3.25 4.75 3.25 3.25-3.25 3.25M8.25 11.25h4.5"/>',
   settings: '<path d="M2.25 5h6M11.75 5h2M2.25 11h2M7.75 11h6"/><circle cx="10" cy="5" r="1.75"/><circle cx="6" cy="11" r="1.75"/>',
+  replay: '<path d="M13 8a5 5 0 1 1-1.6-3.65"/><path d="M13.25 2.5v2.75H10.5M6.75 6v4l3.25-2z"/>',
+  routine: '<rect x="2.25" y="3" width="3" height="3" rx=".75"/><rect x="2.25" y="10" width="3" height="3" rx=".75"/><path d="M8 4.5h5.75M8 11.5h5.75"/>',
   tab: '<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M2 6.25h12"/>',
   bookmark: '<path d="m8 2.25 1.75 3.6 3.95.55-2.87 2.77.7 3.93L8 11.23 4.47 13.1l.7-3.93L2.3 6.4l3.95-.55z"/>',
   later: '<path d="M8 4.5C6.8 3.6 5 3.25 2.5 3.25v8.5c2.5 0 4.3.35 5.5 1.25 1.2-.9 3-1.25 5.5-1.25v-8.5C11 3.25 9.2 3.6 8 4.5z"/><path d="M8 4.5V13"/>',

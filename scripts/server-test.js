@@ -10,7 +10,7 @@ const os = require('os');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
-const PORT = 8798;
+const PORT = 8789;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let failures = 0;
 const check = (name, ok, detail) => {
@@ -30,6 +30,28 @@ async function ask(method, id, body, token = TOKEN) {
   const text = await res.text();
   return { status: res.status, body: text ? JSON.parse(text) : null };
 }
+
+// Listens to a chain like a browser in a shared space does; `got` fills with [event, data]
+async function listen(id, me, token = TOKEN) {
+  const stop = new AbortController();
+  const res = await fetch(`http://127.0.0.1:${PORT}/v1/chains/${id}/events?me=${me}`, { headers: { authorization: `Bearer ${token}` }, signal: stop.signal });
+  const got = [];
+  if (res.ok) {
+    (async () => {
+      let text = '';
+      for await (const part of res.body.pipeThrough(new TextDecoderStream())) {
+        text += part;
+        for (let end = text.indexOf('\n\n'); end >= 0; end = text.indexOf('\n\n')) {
+          const [, event, value] = /^event: (\w+)\ndata: (.*)$/m.exec(text.slice(0, end)) || [];
+          if (event) got.push([event, value]);
+          text = text.slice(end + 2);
+        }
+      }
+    })().catch(() => {});
+  } else await res.body?.cancel();
+  return { status: res.status, got, last: (name) => got.findLast(([e]) => e === name)?.[1], close: () => stop.abort() };
+}
+const say = (id, me, blob, token = TOKEN) => fetch(`http://127.0.0.1:${PORT}/v1/chains/${id}/send?me=${me}`, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify({ blob }) }).then(async (r) => ({ status: r.status, body: await r.json().catch(() => null) }));
 
 (async () => {
   const data = fs.mkdtempSync(path.join(os.tmpdir(), 'operecs-server-'));
@@ -62,6 +84,24 @@ async function ask(method, id, body, token = TOKEN) {
     check('…and is counted once', row.records === 3 && row.bytes === 12, JSON.stringify(row));
     check('a bad record stores nothing', (await ask('PUT', chain(1), { records: [record(9), { id: 'x', blob: 'A' }] })).status === 400 && (await ask('GET', chain(1))).body.records.length === 3);
 
+    // the live channel: what one device stores the others hear at once, and messages pass without being kept
+    const [ME, YOU] = ['1'.repeat(16), '2'.repeat(16)];
+    const [a, b] = [await listen(chain(1), ME), await listen(chain(1), YOU)];
+    await sleep(150);
+    check('two devices listen, and each hears who is there', a.status === 200 && b.status === 200 && JSON.stringify(JSON.parse(a.last('here')).sort()) === JSON.stringify([ME, YOU]), a.last('here'));
+    const kept = await fetch(`http://127.0.0.1:${PORT}/v1/chains/${chain(1)}/records?me=${ME}`, { method: 'PUT', headers: { authorization: `Bearer ${TOKEN}` }, body: JSON.stringify({ records: [record(8, 'BBBB')] }) }).then((r) => r.json());
+    const sent = await say(chain(1), ME, 'CCCC');
+    await sleep(150);
+    const news = JSON.parse(b.last('new') || '{}');
+    check('what one stores the other hears at once', news.seq === kept.seq && JSON.stringify(news.records || []).includes('BBBB'), b.last('new'));
+    check('a message reaches the other, not its sender', sent.status === 200 && sent.body.delivered === 1 && b.last('msg') === 'CCCC' && !a.last('msg'), JSON.stringify([sent, a.got]));
+    check('…and isn’t kept', !JSON.stringify((await ask('GET', chain(1))).body).includes('CCCC'));
+    check('another token can’t listen or speak', (await listen(chain(1), ME, 'b'.repeat(64))).status === 403 && (await say(chain(1), ME, 'DDDD', 'b'.repeat(64))).status === 403);
+    check('nobody can listen where nothing is', (await listen(chain(9), ME)).status >= 400);
+    b.close();
+    await sleep(200);
+    check('one that left isn’t there any more', a.last('here') === JSON.stringify([ME]), a.last('here'));
+
     // a chain deleted by one device while another is in the middle of an upload
     const slow = http.request({ host: '127.0.0.1', port: PORT, method: 'PUT', path: `/v1/chains/${chain(1)}/records`, headers: { authorization: `Bearer ${TOKEN}` } });
     const answer = new Promise((resolve, reject) => slow.on('response', (r) => (r.resume(), resolve(r.statusCode))).on('error', reject));
@@ -70,7 +110,8 @@ async function ask(method, id, body, token = TOKEN) {
     check('a chain can be deleted', (await ask('DELETE', chain(1))).status === 204);
     slow.end(`${JSON.stringify(record(9))}]}`);
     check('an upload that was on its way doesn’t bring it back', (await answer) === 410);
-    check('…and its devices are told', (await ask('GET', chain(1))).status === 410);
+    check('…and its devices are told', (await ask('GET', chain(1))).status === 410 && a.last('gone') === '1');
+    a.close();
     check('deleting a chain that never was does nothing', (await ask('DELETE', chain(4))).status === 204 && (await ask('PUT', chain(4), { records: [record(1)] })).status === 200);
 
     const home = await fetch(`http://127.0.0.1:${PORT}/`);

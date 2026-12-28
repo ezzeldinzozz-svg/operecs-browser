@@ -69,7 +69,7 @@ async function openNote(file) {
   ask(null);
   $('title').value = n.title;
   $('text').value = n.text;
-  $('list-view').hidden = $('tasks-view').hidden = true;
+  $('list-view').hidden = $('tasks-view').hidden = $('marks-view').hidden = true;
   $('note-view').hidden = false;
   status('');
   drawSatchel();
@@ -390,8 +390,9 @@ $('from-satchel').addEventListener('click', async () => {
 });
 
 addEventListener('DOMContentLoaded', async () => { // tasks-panel.js is there too by then
-  // the panel's other half (tasks-panel.js); it doesn't wait for the notes to be read
-  if ((await api.todoTab()) === 'tasks') return void (await half('tasks', true), loadList());
+  // the panel's other parts (tasks-panel.js, marks-panel.js); they don't wait for the notes to be read
+  const part = await api.todoTab();
+  if (part !== 'notes') return void (await half(part, true), loadList());
   await loadList();
   const last = await api.notesCurrent();
   if (last) openNote(last);

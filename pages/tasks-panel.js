@@ -1,22 +1,24 @@
 'use strict';
 
-// The Tasks half of the notes panel (lib/todo.js). Uses $ and api from notes.js.
+// The Tasks part of the notes panel (lib/todo.js), and changing between its parts. Uses $ and api from notes.js.
 
 const NOTE_X = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg>';
-for (const id of ['close', 'close2', 'close3']) $(id).innerHTML = NOTE_X;
+for (const id of ['close', 'close2', 'close3', 'close4']) $(id).innerHTML = NOTE_X;
 $('back').innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.75 3.750 5.500 8l4.250 4.250"/></svg>';
-$('close3').addEventListener('click', () => api.notesClose());
+for (const id of ['close3', 'close4']) $(id).addEventListener('click', () => api.notesClose());
 
 async function half(name, write = false) {
-  if (name === 'tasks' && !$('note-view').hidden) await back(); // saves the open note
+  if (name !== 'notes' && !$('note-view').hidden) await back(); // saves the open note
   $('note-view').hidden = true;
-  $('list-view').hidden = name === 'tasks';
+  $('list-view').hidden = name !== 'notes';
   $('tasks-view').hidden = name !== 'tasks';
+  $('marks-view').hidden = name !== 'marks';
   api.todoTab(name);
   if (name === 'tasks') {
     await drawTasks();
     if (write) $('task').focus();
   }
+  if (name === 'marks') drawMarks(true);
 }
 for (const b of document.querySelectorAll('[data-half]')) b.addEventListener('click', () => half(b.dataset.half, true));
 

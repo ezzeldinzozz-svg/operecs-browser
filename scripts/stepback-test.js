@@ -101,11 +101,11 @@ async function room() {
   await gone();
 
   // side by side: both pages shrink from where they are, and return there
-  await t.main("const [a, b] = w.tabs.filter((x) => /^(a1|b2) page/.test(x.wc.getTitle())); M.selectTab(w, a.id); M.toggleSplitView(w, b.id); await sleep(700); return 1");
+  await t.main("const [a, b] = w.tabs.filter((x) => /^(a1|b2) page/.test(x.wc.getTitle())); M.selectTab(w, a.id); req('./lib/split').toggle(w, b.id); await sleep(700); return 1");
   await back();
   check('two pages side by side both step back', (await t.ui('return [...room.cards.values()].filter((c) => c.sharp).length')) === 2);
   await press('Escape');
-  check('…and return side by side', (await gone()) && (await t.main('return !!w.splitId')));
+  check('…and return side by side', (await gone()) && (await t.main('return w.splits.length === 1 && w.tabs.filter((x) => x.view.getVisible()).length === 2')));
 }
 
 async function closing() {

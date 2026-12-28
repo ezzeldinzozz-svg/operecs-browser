@@ -132,6 +132,7 @@ setTimeout(() => {
   await new Promise((r) => site.listen(PORT, r));
   const extra = process.platform === 'linux' ? ['--password-store=basic'] : process.platform === 'darwin' ? ['--use-mock-keychain'] : [];
   const app = spawn(require('electron'), [`--inspect=${MAIN}`, '.', `--remote-debugging-port=${PAGES}`, ...extra], { cwd: ROOT, env: { ...process.env, OPERECS_TEST_BACKGROUND: '1', BROWSER_PROFILE_DIR: profile }, stdio: process.env.VERBOSE ? 'inherit' : 'ignore' });
+  process.on('exit', () => app.kill('SIGKILL')); // also when the time is up: one left behind would answer the next run
   try {
     await until(() => evaluate(MAIN, "(() => { const E = process.mainModule.require('electron'); return E.app.isReady() && E.BaseWindow.getAllWindows().length > 0 })()"), 30000);
     await sleep(2500);

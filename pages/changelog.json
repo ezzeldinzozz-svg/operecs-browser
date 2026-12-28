@@ -1,6 +1,23 @@
 {
   "_comment": "Shown on browser://whatsnew after an update. Add user-visible changes to \"next\" as they land; `npm run release` renames \"next\" to the version it releases (and refuses to release without notes).",
-  "next": [],
+  "next": [
+    "Shared spaces (⌃⌥P): send a link and see the same tabs together, live, with who is on which page. Only people with the link can read it; our server can’t",
+    "Time machine and Trails: go back to how your tabs were at any moment, and see the path that led you to a page",
+    "Live pieces: cut a part out of any page and keep it alive on the new tab page, or floating over your apps",
+    "Spaces with their own look: a color, a texture or your own picture for each one",
+    "Up to four pages side by side, in any arrangement, with layouts you can keep",
+    "Restyle any site: its colors, type and spacing, remembered for that site",
+    "Highlighter: mark text on any page, add a note, and find all your marks in Notes",
+    "Morning paper: the pages you saved for later, laid out as a newspaper you can read offline",
+    "Shelf: a place at the edge of the window for pictures, links, text and files on their way somewhere",
+    "Routines: pages that open, sites that close and a look that changes, at the time you choose",
+    "Record and replay: do something once on a site, and let the browser do it again. It stops before anything is sent",
+    "Video tools: loop a part, change the speed, and keep moments with a note",
+    "Call mode and safe screen sharing: your call stays in reach, and private things are covered while you share",
+    "Burner tab: a tab that leaves nothing behind when it closes",
+    "Point and fix, for people who make websites: point at something on your page and hand the change to Claude Code",
+    "“Export my data” and Restore include your highlights, saved pages, routines, recordings, site restyles and space looks"
+  ],
   "0.31.0": [
     "Step back (⇧⌘\\, or pinch the page smaller): the page shrinks into a room with every tab as a picture, the ones you used last in front. Click one to go in, type to find a tab, a site or a command, flick a page up to close it",
     "Quiet, in Step back: put away every tab you haven’t looked at for three days with one click, and bring them all back with another",

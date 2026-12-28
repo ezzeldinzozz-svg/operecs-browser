@@ -4,7 +4,9 @@
 // settings changed and reset. In throwaway profiles against a local site. Run after `npm run build`:
 //   node scripts/core-test.js   (or one part: forgetting, tabs, pages, settings)
 
+const fs = require('fs');
 const http = require('http');
+const path = require('path');
 const { check, harness, same, sleep } = require('./test-harness');
 
 const ICON = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
@@ -17,7 +19,33 @@ const t = harness({ file: __filename, ports: 9760, site, parts: { forgetting, ta
 const titles = () => t.main('return M.visibleTabs(w).map((x) => x.wc.getTitle())');
 const H = "const H = req('./history-db');";
 
+// Two files that need each other: one of them gets the other before it's ready, without its functions
+function circles() {
+  const needs = new Map();
+  const read = (file) => {
+    if (needs.has(file)) return;
+    needs.set(file, []);
+    for (const [, to] of fs.readFileSync(file, 'utf8').matchAll(/^(?:const|let) [^=]*= require\('(\.[^']+)'\)/gm)) {
+      const next = require.resolve(path.resolve(path.dirname(file), to));
+      if (next.endsWith('.js')) needs.get(file).push(next), read(next);
+    }
+  };
+  read(path.join(__dirname, '..', 'main.js'));
+  const found = [];
+  const walk = (file, way) => {
+    if (way.includes(file)) return void found.push([...way.slice(way.indexOf(file)), file].map((f) => path.basename(f, '.js')).join(' > '));
+    if (!done.has(file)) for (const next of needs.get(file)) walk(next, [...way, file]);
+    done.add(file);
+  };
+  const done = new Set();
+  for (const file of needs.keys()) walk(file, []);
+  return { found, files: needs.size };
+}
+
 async function forgetting() {
+  const { found, files } = circles();
+  check('no two files need each other to start', files > 60 && !found.length, found.join(', ') || `${files} files`);
+
   const known = () => t.main(`${H} return { visits: H.count(), icons: ['one.localhost', 'two.localhost'].filter((s) => H.siteIcon(s)), closed: w.closedTabs.length }`);
   const one = await t.open(t.at('one', '/a'));
   await t.open(t.at('two', '/b'));
@@ -61,10 +89,10 @@ async function tabs() {
   check('…and before the first', (await t.until(async () => (await strip()) === 'dbca')) === true, await strip());
 
   // a tab leaves its group and its split view when it moves to a window of its own
-  await t.main(`w.groups = [{ id: 'g', name: 'Group', color: 'blue', collapsed: false }]; M.getTab(w, ${ids.b}).groupId = 'g'; M.selectTab(w, ${ids.c}); M.toggleSplitView(w, ${ids.a}); return 1`);
-  check('two tabs side by side, one tab in a group', await t.main(`return w.activeId === ${ids.c} && w.splitId === ${ids.a} && w.groups.length === 1`));
+  await t.main(`w.groups = [{ id: 'g', name: 'Group', color: 'blue', collapsed: false }]; M.getTab(w, ${ids.b}).groupId = 'g'; M.selectTab(w, ${ids.c}); req('./lib/split').toggle(w, ${ids.a}); return 1`);
+  check('two tabs side by side, one tab in a group', await t.main(`return w.activeId === ${ids.c} && w.splits.length === 1 && M.getTab(w, ${ids.a}).view.getVisible() && w.groups.length === 1`));
   await t.main(`M.moveTabToNewWindow(M.getTab(w, ${ids.c})); for (const x of M.windows) x.win.setOpacity(0); return 1`);
-  check('moving one half to a new window leaves the other half open, alone', await t.main(`return w.activeId === ${ids.a} && !w.splitId && M.windows.length === 2`));
+  check('moving one half to a new window leaves the other half open, alone', await t.main(`return w.activeId === ${ids.a} && !w.splits.length && M.windows.length === 2`));
   await t.main(`const other = M.windows.find((x) => x !== w); M.adoptTab(other, ${ids.b}); return 1`);
   check('a group goes with its last tab', await t.main('return w.groups.length === 0'));
   check('…which the other window has, at the end', same(await t.main("return M.windows.find((x) => x !== w).tabs.map((x) => x.wc.getTitle())"), ['c', 'b']));

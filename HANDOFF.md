@@ -5,9 +5,19 @@ in the same commit as any change to features, architecture, setup, or plans.
 
 The steps from a change to a release, in order: [`WORKFLOW.md`](WORKFLOW.md).
 
-_Last updated: 2026-12-27 · Current release: v0.31.0 (Apple silicon + Intel Mac, Windows; Linux dropped, stays on v0.23.0)_
+_Last updated: 2026-12-28 · Current release: v0.31.0 (Apple silicon + Intel Mac, Windows; Linux dropped, stays on v0.23.0)_
 
-**v0.31.0 adds:** Step back and the shared motion, and the fixes of a review of the whole code (2026-12-27): fingerprinting protection that really runs, history that is forgotten everywhere and goes on syncing after it's cleared, tabs that land where they're dropped, Reset settings that takes effect. The sync server's fixes and the website's Changes page need a redeploy on Coolify.
+**On main, not released yet (2026-12-28):** 17 features the owner picked: live pieces, time machine, restyle, space looks, highlighter, shelf, split up to four, morning paper, routines, record and replay, trails, video tools, call mode, safe sharing, burner tab, shared spaces, point and fix. What users see of them is in `"next"` in `pages/changelog.json`.
+
+- Where they live: one module each in `lib/` (`pieces, timeline, trails, restyle, spaces, marks, shelf, split, arrange, later, article-page, routines, replay, video, calls, sharing, burner, fix, shared`), their toolbar parts in `ui/`, their pages in `pages/`. What runs inside web pages is `page-tools/`, bundled to `gen/page-tools.js` by `npm run build` and started through `lib/pagetools.js`.
+- Shared spaces: `lib/shared.js` keeps the records (tab, group, person, look; the last writer wins), `lib/vault.js` encrypts (also used by `sync.js`), `lib/stream.js` listens (also used by `lib/remote.js`). The server gained `GET /v1/chains/:chain/events` and `POST /v1/chains/:chain/send`. **The sync server and the website (`website/space.html`) must be redeployed at release**; until then the browser asks every 10 s and shows nobody's presence.
+- New tests: `past-test.js`, `desk-test.js`, `pagetools-test.js`, `live-test.js`, `shared-test.js` (two browsers).
+- "Export my data" and Restore include highlights, saved pages, restyles, space looks, layouts, recordings and routines (`restored` in each module checks what comes in). Live pieces, the shelf, a space's own picture and the pictures of video moments aren't in it.
+- The test harness stops its browsers however a run ends, refuses a port on which another run's browser still answers, and keeps the Mac awake (2026-12-28; a run cut off by sleep had left browsers open, and later runs were talking to those).
+- Tests that need an unlocked Mac with its screen on (macOS lets no page be captured and pauses media otherwise): `panel-test.js` volume, `browsing-test.js` from Floating video on, `pagetools-test.js cutting`, `live-test.js sharing`, `desk-test.js` videos, `stepback-test.js` pictures, `remote-test.js` “and then shuts down”. `core-test.js` also checks that no two files need each other to start.
+- Still open: Point and fix was tested with a stand-in, not yet with an edit by the real Claude Code; a real drag into and out of the shelf, and sponsor skipping against the real service, need a person.
+
+**v0.31.0 adds:** Step back and the shared motion, and the fixes of a review of the whole code (2026-12-27): fingerprinting protection that really runs, history that is forgotten everywhere and goes on syncing after it's cleared, tabs that land where they're dropped, Reset settings that takes effect. The website and the sync server's fixes are live (redeployed 2026-12-27).
 
 **v0.30.0 added:** the floating welcome window, apps in the side panel, volume for each tab, link rules, Check This Page, Arc's favorites and pinned tabs and every Chromium profile on import, WhatsApp Web and Teams opening, and a page outline that no longer piles up.
 

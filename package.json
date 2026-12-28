@@ -31,6 +31,7 @@
       "main.js",
       "lib/**",
       "gen/preload.js",
+      "gen/page-tools.js",
       "gen/licenses.json",
       "capture-preload.js",
       "updater.js",
@@ -124,6 +125,13 @@
         "schemes": [
           "http",
           "https"
+        ],
+        "role": "Viewer"
+      },
+      {
+        "name": "Operecs shared space",
+        "schemes": [
+          "operecs"
         ],
         "role": "Viewer"
       }

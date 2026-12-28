@@ -5,10 +5,18 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src data: crx:">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="room.css">
+  <link rel="stylesheet" href="split.css">
+  <link rel="stylesheet" href="burner.css">
+  <link rel="stylesheet" href="call.css">
+  <link rel="stylesheet" href="routine.css">
+  <link rel="stylesheet" href="shared.css">
 </head>
 <body>
   <div id="room-floor" hidden></div>
+  <canvas id="space-canvas" aria-hidden="true" hidden></canvas>
   <div id="page-frames" aria-hidden="true"></div>
+  <div id="page-grips"></div>
+  <button id="shelf-edge" title="Shelf (⌥⌘B)" aria-label="Shelf" hidden><i></i></button>
   <div id="devicebars"></div>
   <div id="side" role="complementary" aria-label="Side panel" hidden>
     <div id="side-head"></div>
@@ -32,6 +40,7 @@
       <button id="home" title="Home" aria-label="Home" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.75 7.25 8 2.75l5.25 4.5v5.25a1 1 0 0 1-1 1h-8.5a1 1 0 0 1-1-1z"/></svg></button>
     </div>
     <span id="private-badge" hidden>Private</span>
+    <span id="burner-badge" title="Burner tab: close it and its cookies, history and permissions are gone" hidden></span>
     <div id="omnibox">
       <button id="site" hidden></button>
       <div id="addrwrap">
@@ -44,6 +53,10 @@
       <button id="later" title="Save for later (⇧⌘L)" aria-label="Save for later" aria-haspopup="dialog"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 4.5C6.8 3.6 5 3.25 2.5 3.25v8.5c2.5 0 4.3.35 5.5 1.25 1.2-.9 3-1.25 5.5-1.25v-8.5C11 3.25 9.2 3.6 8 4.5z"/><path d="M8 4.5V13"/></svg></button>
       <div id="suggest" role="listbox" aria-label="Suggestions" hidden></div>
     </div>
+    <div id="comeover" role="status" hidden></div>
+    <button id="people" aria-haspopup="dialog" hidden></button>
+    <button id="routine" hidden></button>
+    <div id="call" hidden><div id="share-part" role="group" aria-label="Screen sharing" hidden></div><div id="call-part" role="group" aria-label="Call" hidden></div></div>
     <div class="cluster" id="toolcluster">
       <button id="record" hidden aria-label="Stop recording"><i></i><span></span></button>
       <button id="markup" hidden title="Highlight, draw, type or sign on this PDF">Mark up</button>
@@ -124,7 +137,7 @@
       <button id="later-save" class="primary"></button>
     </div>
     <div id="later-list" role="list"></div>
-    <div class="later-foot"><button id="later-clear" class="link" hidden>Clear read pages</button></div>
+    <div class="later-foot"><button id="later-paper" class="link" hidden>Read as a paper</button><button id="later-clear" class="link" hidden>Clear read pages</button></div>
   </div>
   <form id="bmpopup" role="dialog" aria-labelledby="bm-heading" hidden>
     <div class="bm-title" id="bm-heading"></div>
@@ -151,6 +164,7 @@
       <div class="sp-title" id="sp-title"></div>
       <div class="sp-grid" id="sp-grid"></div>
       <div class="sp-actions">
+        <label class="sp-safe"><input id="sp-safe" type="checkbox"> <span>Hide my other tabs, bookmarks and notifications</span></label>
         <button id="sp-cancel">Cancel</button>
         <button id="sp-share" class="primary" disabled>Share</button>
       </div>
@@ -173,12 +187,34 @@
     <div id="room-cards" role="listbox" aria-label="Open tabs"></div>
     <div id="room-acts"></div>
     <div id="room-foot">
-      <div id="room-count" aria-live="polite"><span id="room-n"></span>&nbsp;open<i id="room-dot"></i></div>
+      <div id="room-count" aria-live="polite"><span id="room-open"><span id="room-n"></span>&nbsp;open</span><span id="room-when"></span><i id="room-dot"></i></div>
       <button id="room-quiet" tabindex="-1" hidden></button>
-      <div id="room-tips"><span><b>Type</b> to find</span><span><b>Click</b> to go in</span><span><b>Flick up</b> to close</span><span><b>Esc</b> to go back</span></div>
+      <button id="room-back" tabindex="-1" hidden></button>
+      <button id="room-tonow" tabindex="-1" hidden>Back to now</button>
+      <div id="room-spaces"></div>
+      <div id="room-tips"><span><b>Type</b> to find</span><span><b>Click</b> to go in</span><span><b>Flick up</b> to close</span><span><b>Swipe sideways</b> to go back in time</span></div>
     </div>
     <div id="room-box"><input id="room-q" type="text" spellcheck="false" autocomplete="off" aria-label="Find a tab, a site or a command" role="combobox" aria-expanded="true" aria-controls="room-cards"></div>
+    <canvas id="room-tape" role="img" aria-label="Your last days. Option and the arrow keys go back and forward in time."></canvas>
+    <div id="room-tip" hidden></div>
     <canvas id="room-fx" aria-hidden="true" hidden></canvas>
+  </div>
+  <div id="veil-line" aria-hidden="true" hidden></div>
+  <canvas id="burn" aria-hidden="true" hidden></canvas>
+  <div id="ashes" role="status" hidden></div>
+  <div id="split" tabindex="-1" role="dialog" aria-label="Arrange pages" hidden>
+    <div id="split-back"></div>
+    <div id="split-catch"></div>
+    <div id="split-kept"></div>
+    <div id="split-slot" hidden></div>
+    <div id="split-ground"></div>
+    <div id="split-stage"></div>
+    <div id="split-pulls"></div>
+    <div id="split-say" aria-live="polite"></div>
+    <div id="split-foot">
+      <div id="split-shapes"></div>
+      <div id="split-tray"></div>
+    </div>
   </div>
   <div id="dialog" hidden>
     <div class="dlg-box" role="alertdialog" aria-modal="true" aria-labelledby="dlg-message" aria-describedby="dlg-detail">
@@ -197,10 +233,20 @@
     </div>
   </div>
   <script src="pal-score.js"></script>
+  <script src="split-shape.js"></script>
   <script src="ui.js"></script>
+  <script src="space-look.js"></script>
+  <script src="spaces.js"></script>
   <script src="record.js"></script>
   <script src="volume.js"></script>
   <script src="side.js"></script>
+  <script src="split.js"></script>
+  <script src="burner.js"></script>
+  <script src="call-shared.js"></script>
+  <script src="call.js"></script>
+  <script src="routine.js"></script>
+  <script src="shared.js"></script>
+  <script src="past.js"></script>
   <script src="room.js"></script>
 </body>
 </html>

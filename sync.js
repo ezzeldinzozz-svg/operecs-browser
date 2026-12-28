@@ -23,6 +23,7 @@
 const crypto = require('crypto');
 const os = require('os');
 const { safeStorage, net } = require('electron');
+const { vault } = require('./lib/vault');
 
 const DEFAULT_SERVER = 'https://browser.operecs.com'; // ours (Coolify on the VPS, see HANDOFF.md)
 const ROUND_EVERY = 2 * 60 * 1000; // background sync
@@ -93,37 +94,10 @@ function decodeCode(text) {
   return Buffer.from(out.slice(0, 32));
 }
 
-function deriveKeys(secret) {
-  const hk = (info, len) => Buffer.from(crypto.hkdfSync('sha256', secret, 'operecs-sync-v1', info, len));
-  return {
-    chain: hk('chain', 16).toString('hex'),
-    token: hk('token', 32).toString('hex'),
-    enc: hk('enc', 32),
-    id: hk('id', 32),
-  };
-}
-
-const recordId = (t, k) => crypto.createHmac('sha256', keys.id).update(`${t}\n${k}`).digest('hex');
-
-function seal(id, record) {
-  const iv = crypto.randomBytes(12);
-  const c = crypto.createCipheriv('aes-256-gcm', keys.enc, iv);
-  c.setAAD(Buffer.from(id));
-  const body = Buffer.concat([c.update(JSON.stringify(record), 'utf8'), c.final()]);
-  return Buffer.concat([iv, body, c.getAuthTag()]).toString('base64');
-}
-function open(id, blob) {
-  try {
-    const buf = Buffer.from(blob, 'base64');
-    const d = crypto.createDecipheriv('aes-256-gcm', keys.enc, buf.subarray(0, 12));
-    d.setAAD(Buffer.from(id));
-    d.setAuthTag(buf.subarray(buf.length - 16));
-    const json = Buffer.concat([d.update(buf.subarray(12, buf.length - 16)), d.final()]).toString('utf8');
-    return JSON.parse(json);
-  } catch {
-    return null; // not ours or damaged: ignored
-  }
-}
+const deriveKeys = (secret) => vault(secret, 'operecs-sync-v1');
+const recordId = (t, k) => keys.id(t, k);
+const seal = (id, record) => keys.seal(id, record);
+const open = (id, blob) => keys.open(id, blob);
 
 // JSON with sorted keys, so the same value always hashes the same
 function stable(v) {
@@ -772,4 +746,4 @@ const otherExtensions = () => {
   return [...out.values()];
 };
 
-module.exports = { LOCAL_SETTINGS, keychainReady, init, start, stop, round, code, status, setTypes, setDeviceName, localChanged, historyDeleted, sendTab, otherDevices, otherTabs, otherExtensions, validServer, _test: { encodeCode, decodeCode, deriveKeys, stable, store: () => ctx.store } };
+module.exports = { DEFAULT_SERVER, LOCAL_SETTINGS, keychainReady, init, start, stop, round, code, status, setTypes, setDeviceName, localChanged, historyDeleted, sendTab, otherDevices, otherTabs, otherExtensions, validServer, _test: { encodeCode, decodeCode, deriveKeys, stable, store: () => ctx.store } };

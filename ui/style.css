@@ -735,8 +735,8 @@ body.bmbar-hover-mode #bmbar-overflow { width: 30px; height: 30px; border-radius
 .later-item .x:hover { background: var(--surface-hover); color: var(--fg); }
 .later-empty { padding: 26px 16px 30px; text-align: center; color: var(--fg-dim); font-size: 13px; line-height: 1.5; }
 .later-empty b { display: block; margin-bottom: 4px; color: var(--fg); font-weight: 500; }
-.later-foot { display: flex; justify-content: flex-end; padding: 4px 8px 2px; }
-.later-foot:has(#later-clear[hidden]) { display: none; }
+.later-foot { display: flex; justify-content: space-between; padding: 4px 8px 2px; }
+.later-foot:has(#later-clear[hidden]):has(#later-paper[hidden]) { display: none; }
 #later-clear { border: 0; background: none; color: var(--quiet); font-size: 12px; padding: 4px 6px; border-radius: 8px; }
 #later-clear:hover { color: var(--fg); }
 
@@ -841,6 +841,32 @@ body.bmbar-hover-mode #bmbar-overflow { width: 30px; height: 30px; border-radius
   pointer-events: none;
   border-radius: 12px;
   box-shadow: 0 0 0 1px var(--capsule-line), 0 8px 24px -8px rgba(0, 0, 0, 0.32);
+}
+.page-frame.front { box-shadow: 0 0 0 1.5px var(--violet), 0 8px 24px -8px rgba(0, 0, 0, 0.32); }
+
+/* the shelf's mark in the margin at the window's edge, while there is something on it (lib/shelf.js) */
+#shelf-edge { position: fixed; right: 0; top: calc(50% + var(--bar) / 2); z-index: 4; width: 8px; height: 88px; padding: 0; transform: translateY(-50%); display: grid; place-items: center; -webkit-app-region: no-drag; }
+#shelf-edge[hidden] { display: none; }
+#shelf-edge i { width: 3px; height: 40px; border-radius: 2px; background: var(--quiet); transition: height 0.18s var(--ease), background-color 0.12s; }
+#shelf-edge:is(:hover, :focus-visible) i { height: 72px; background: var(--violet); }
+#shelf-edge:focus-visible { outline: none; }
+
+/* ---------------------------------------------------------------- a space's own look (ui/spaces.js) */
+
+#space-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+#space-canvas[hidden] { display: none; }
+#room-floor:not([hidden]) ~ #space-canvas { clip-path: none !important; } /* stepped back it is the floor */
+body.look #room-floor, body.look :is(#tabstrip, #toolbar, #bmbar) { background: transparent; }
+body.look.vertical.collapsed.sidebar-hover #tabstrip { background: var(--canvas); }
+body.look :is(#tabstrip, #toolbar, #bmbar) {
+  --raised: rgba(255, 255, 255, 0.82); --surface: rgba(255, 255, 255, 0.6); --capsule: rgba(255, 255, 255, 0.62); --surface-hover: rgba(255, 255, 255, 0.5);
+  --fg-dim: #47434f; --quiet: #625e6b;
+}
+@media (prefers-color-scheme: dark) {
+  body.look :is(#tabstrip, #toolbar, #bmbar) {
+    --raised: rgba(255, 255, 255, 0.14); --surface: rgba(0, 0, 0, 0.26); --capsule: rgba(0, 0, 0, 0.28); --surface-hover: rgba(255, 255, 255, 0.09);
+    --fg-dim: #c6c2cf; --quiet: #a5a0b0;
+  }
 }
 
 /* ---------------------------------------------------------------- device mode */
@@ -985,8 +1011,8 @@ body.vertical.collapsed.sidebar-hover #tabstrip {
   color: var(--fg); font-size: 13px; transition: opacity 0.16s ease, transform 0.16s ease;
 }
 #spacepill.on { opacity: 1; transform: translate(-50%, 0); }
-#spacepill i { width: 5px; height: 5px; border-radius: 50%; background: var(--fg-dim); opacity: 0.45; }
-#spacepill i.here { background: var(--violet); opacity: 1; }
+#spacepill i { width: 6px; height: 6px; border-radius: 1.5px; background: var(--c, var(--fg-dim)); opacity: 0.45; transition: transform .2s; }
+#spacepill i.here { background: var(--c, var(--violet)); opacity: 1; transform: scale(1.35); }
 #spacepill span { display: flex; gap: 5px; }
 body.vertical #spacepill { top: auto; bottom: 12px; left: calc(var(--side) / 2); transform: translate(-50%, 6px); }
 body.vertical #spacepill.on { transform: translate(-50%, 0); }
@@ -1011,11 +1037,20 @@ body.vertical.collapsed #spacepill { left: 8px; bottom: auto; top: 5px; transfor
   border-radius: 2px; background: var(--group-color, var(--violet));
 }
 
-.tab.split { box-shadow: inset 0 0 0 1px var(--violet-line); }
-.tab .split-badge {
-  font-family: var(--mono); font-size: 10px; padding: 1px 5px; border-radius: 5px;
-  background: var(--violet-soft); color: var(--violet-text); flex: none;
-}
+.tab .split-badge { display: grid; place-items: center; flex: none; width: 16px; height: 11px; }
+.tab .split-badge svg { width: 16px; height: 11px; }
+.tab .split-badge rect { fill: currentColor; opacity: 0.32; }
+.tab .split-badge rect.mine { fill: var(--violet); opacity: 1; }
+/* the tabs of the pages on screen together are one piece in the strip */
+.tab.together { background: var(--surface); border-radius: 0; box-shadow: inset 0 1px 0 var(--capsule-line), inset 0 -1px 0 var(--capsule-line); }
+.tab.together.split-first { border-radius: var(--r) 0 0 var(--r); box-shadow: inset 1px 1px 0 var(--capsule-line), inset 0 -1px 0 var(--capsule-line); }
+.tab.together.split-last { border-radius: 0 var(--r) var(--r) 0; box-shadow: inset -1px -1px 0 var(--capsule-line), inset 0 1px 0 var(--capsule-line); }
+.tab.together:not(.split-last) { margin-right: calc(-1 * var(--tabgap, 2px)); }
+.tab.together .lit { border-radius: var(--r); }
+body.vertical .tab.together { margin-right: 0; border-radius: 0; box-shadow: inset 1px 0 0 var(--capsule-line), inset -1px 0 0 var(--capsule-line); }
+body.vertical .tab.together:not(.split-last) { margin-bottom: -2px; }
+body.vertical .tab.together.split-first { border-radius: var(--r) var(--r) 0 0; box-shadow: inset 1px 1px 0 var(--capsule-line), inset -1px 0 0 var(--capsule-line); }
+body.vertical .tab.together.split-last { border-radius: 0 0 var(--r) var(--r); box-shadow: inset -1px -1px 0 var(--capsule-line), inset 1px 0 0 var(--capsule-line); }
 
 #tabpreview {
   position: fixed; z-index: 25; width: 224px;

@@ -1,0 +1,142 @@
+/* Up to four pages in a window (ui/split.js): the lines between them, a tab dropped on them, and the scene
+   they are arranged in. */
+
+/* ---- the lines between the live pages */
+.page-grip { position: fixed; z-index: 3; display: grid; place-items: center; cursor: row-resize; touch-action: none; }
+.page-grip.upright { cursor: col-resize; }
+.page-grip:focus-visible { outline: none; }
+.page-grip i { width: 36px; height: 3px; border-radius: 2px; background: var(--line-strong); transition: width 0.18s var(--ease), height 0.18s var(--ease), background-color 0.12s, box-shadow 0.12s; }
+.page-grip.upright i { width: 3px; height: 36px; }
+.page-grip:is(:hover, .on, :focus-visible) i { width: 72px; background: var(--violet); }
+.page-grip.upright:is(:hover, .on, :focus-visible) i { width: 3px; height: 72px; }
+.page-grip.caught i { box-shadow: 0 0 0 1px var(--violet), 0 0 12px var(--violet); }
+
+/* ---- the scene */
+#split { --p: 0; position: fixed; inset: 0; z-index: 31; overflow: hidden; outline: 0; user-select: none; -webkit-app-region: no-drag; }
+#split[hidden] { display: none; }
+#split.gone { opacity: 0; transition: opacity 0.16s linear; }
+#split-back { position: absolute; inset: 0; background: var(--canvas); }
+#split[data-mode='arrange'] #split-back::after {
+  content: ''; position: absolute; inset: 0; opacity: var(--p);
+  background: radial-gradient(70% 46% at 50% 94%, var(--room-low) 0%, transparent 100%), radial-gradient(60% 50% at 50% 30%, var(--room-high) 0%, transparent 100%), var(--room);
+}
+/* a tab over the page: the bars stay as they are, only the page's part is taken */
+#split[data-mode='drop'] { pointer-events: none; }
+#split[data-mode='drop'] :is(#split-back, #split-foot, #split-kept, #split-pulls) { display: none; }
+#split-catch { position: absolute; background: var(--canvas); }
+#split[data-mode='arrange'] #split-catch { display: none; }
+body:has(#split:not([hidden], .gone)) #page-frames, body:has(#split:not([hidden], .gone)) #page-grips { visibility: hidden; }
+/* in a space with its own look, that is what lies under the pages */
+body.look #split-catch { background: none; }
+body:has(#split:not([hidden], .gone)) #space-canvas { clip-path: none !important; }
+
+/* one shadow under all of them, so none falls on its neighbour */
+#split-ground { position: absolute; left: 0; top: 0; transform-origin: 0 0; border-radius: 16px; opacity: var(--p); box-shadow: 0 34px 80px -26px rgba(0, 0, 0, 0.5), 0 8px 24px -12px rgba(0, 0, 0, 0.3); }
+
+#split-stage { position: absolute; inset: 0; pointer-events: none; }
+.split-pane { position: absolute; left: 0; top: 0; container-type: size; pointer-events: auto; will-change: transform, width, height; cursor: grab; }
+#split[data-mode='drop'] .split-pane { pointer-events: none; }
+.split-face {
+  position: absolute; inset: 0; overflow: hidden; border-radius: 12px; background: var(--panel);
+  box-shadow: 0 0 0 1px var(--capsule-line);
+  transition: box-shadow 0.16s;
+}
+.split-face > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 0 0; }
+.split-blank { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 0 16px; background: color-mix(in srgb, var(--tint, var(--violet)) 11%, var(--panel)); }
+.split-blank img { width: 34px; height: 34px; border-radius: 8px; }
+.split-blank .letter { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--surface-hover); color: var(--fg-dim); font-size: 16px; font-weight: 600; }
+.split-blank b { max-width: 84cqw; overflow: hidden; font-size: 14px; font-weight: 500; letter-spacing: -0.01em; white-space: nowrap; text-overflow: ellipsis; }
+.split-pane.new .split-face { box-shadow: 0 0 0 2px var(--violet), 0 18px 50px -18px color-mix(in srgb, var(--violet) 60%, transparent); }
+.split-pane.new .split-face::after { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--violet) 12%, transparent); }
+.split-pane:hover .split-face { box-shadow: 0 0 0 1.5px var(--violet); }
+.split-pane.held { z-index: 5; cursor: grabbing; }
+.split-pane.held .split-face { box-shadow: 0 0 0 2px var(--violet), 0 40px 80px -24px rgba(0, 0, 0, 0.7); }
+
+.split-name {
+  position: absolute; left: 10px; bottom: 10px; display: flex; align-items: center; gap: 7px; max-width: calc(100% - 20px); height: 28px; padding: 0 10px 0 8px;
+  border-radius: 9px; background: var(--panel); box-shadow: 0 0 0 1px var(--line-strong), 0 6px 18px -8px rgba(0, 0, 0, 0.5); font-size: 12px; opacity: 0; transform: translateY(4px);
+  transition: opacity 0.14s, transform 0.18s var(--ease); pointer-events: none;
+}
+.split-name img { width: 14px; height: 14px; border-radius: 3px; flex: none; }
+.split-name .letter { flex: none; color: var(--quiet); font-weight: 600; }
+.split-name .letter .ico { width: 12px; height: 12px; }
+.split-name > span:last-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#split[data-mode='arrange']:not(.out, .moving, .pulling) .split-pane:hover .split-name, .split-pane.held .split-name { opacity: 1; transform: none; }
+.split-out {
+  position: absolute; right: 10px; top: 10px; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border-radius: 50%;
+  background: var(--ink); color: var(--on-ink); box-shadow: 0 4px 14px -4px rgba(0, 0, 0, 0.6); opacity: 0; transform: scale(0.8); transition: opacity 0.14s, transform 0.18s var(--ease);
+}
+.split-out .ico { width: 12px; height: 12px; }
+#split[data-mode='arrange']:not(.out, .moving, .pulling) .split-pane:hover .split-out, .split-out:focus-visible { opacity: 1; transform: none; }
+.split-pane:only-child .split-out, #split[data-mode='drop'] .split-out { display: none; }
+
+#split-slot { position: absolute; border-radius: 12px; background: color-mix(in srgb, var(--violet) 14%, transparent); box-shadow: inset 0 0 0 1.5px var(--violet-line); transition: left 0.22s var(--ease), top 0.22s var(--ease), width 0.22s var(--ease), height 0.22s var(--ease); }
+#split-slot[hidden] { display: none; }
+
+#split-say { position: absolute; left: 50%; top: 50%; padding: 9px 15px; border-radius: 10px; background: var(--ink); color: var(--on-ink); font-size: 13px; font-weight: 500; transform: translate(-50%, -50%); box-shadow: 0 14px 40px -12px rgba(0, 0, 0, 0.6); pointer-events: none; }
+#split-say:empty { display: none; }
+#split.away .split-face { opacity: 0.45; }
+
+/* ---- the lines, here */
+#split-pulls { position: absolute; inset: 0; pointer-events: none; opacity: var(--p); }
+#split.moving #split-pulls, #split.out #split-pulls { display: none; }
+.split-pull { position: absolute; display: grid; place-items: center; cursor: row-resize; pointer-events: auto; }
+.split-pull.upright { cursor: col-resize; }
+.split-pull i { width: 26px; height: 3px; border-radius: 2px; background: var(--quiet); opacity: 0.5; transition: width 0.18s var(--ease), height 0.18s var(--ease), opacity 0.12s, background-color 0.12s; }
+.split-pull.upright i { width: 3px; height: 26px; }
+.split-pull:hover i { width: 54px; opacity: 1; background: var(--violet); }
+.split-pull.upright:hover i { width: 3px; height: 54px; }
+
+/* ---- layouts by name */
+#split-kept { position: absolute; left: 24px; right: 24px; top: 0; height: 62px; display: flex; align-items: center; justify-content: safe center; gap: 8px; overflow-x: auto; scrollbar-width: none; opacity: var(--p); pointer-events: none; }
+#split-kept p { margin: 0; color: var(--quiet); font-size: 13px; }
+.split-chip { display: flex; align-items: center; flex: none; height: 32px; border-radius: 10px; background: var(--panel); box-shadow: 0 0 0 1px var(--line-strong); pointer-events: auto; }
+.split-chip > button:first-child { display: flex; align-items: center; gap: 8px; height: 100%; padding: 0 4px 0 11px; border-radius: 10px 0 0 10px; color: var(--fg); font-size: 12.5px; }
+.split-chip > button:first-child span { max-width: 180px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.split-chip:hover { box-shadow: 0 0 0 1px var(--violet-line); }
+.split-chip .split-forget { display: grid; place-items: center; width: 24px; height: 24px; margin-right: 4px; padding: 0; border-radius: 7px; color: var(--quiet); }
+.split-chip .split-forget:hover { background: var(--surface-hover); color: var(--fg); }
+.split-forget .ico { width: 10px; height: 10px; }
+.split-chip.fresh { animation: split-fresh 0.5s var(--ease); }
+@keyframes split-fresh { from { transform: translateY(26px) scale(0.86); opacity: 0; } 60% { box-shadow: 0 0 0 2px var(--violet); } }
+
+.split-glyph { flex: none; display: block; }
+.split-glyph rect { fill: currentColor; opacity: 0.55; }
+
+/* ---- the shapes, and the other tabs */
+#split-foot { position: absolute; left: 0; right: 0; bottom: 0; height: 214px; opacity: var(--p); transform: translateY(calc((1 - var(--p)) * 36px)); }
+#split-shapes { display: flex; align-items: center; justify-content: center; gap: 10px; height: 64px; }
+.split-group { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--panel); box-shadow: 0 0 0 1px var(--line-strong); }
+.split-shape { display: grid; place-items: center; width: 40px; height: 32px; padding: 0; border-radius: 9px; color: var(--quiet); }
+.split-shape:hover { background: var(--surface-hover); color: var(--fg); }
+.split-shape[aria-pressed='true'] { background: var(--violet-soft); color: var(--violet); box-shadow: inset 0 0 0 1px var(--violet-line); }
+.split-shape[aria-pressed='true'] rect { opacity: 1; }
+.split-keep, .split-done { display: flex; align-items: center; gap: 7px; height: 38px; padding: 0 13px; border-radius: 12px; font-size: 13px; }
+.split-keep { background: var(--panel); box-shadow: 0 0 0 1px var(--line-strong); color: var(--fg-dim); }
+.split-keep[hidden] { display: none; }
+.split-keep:hover { color: var(--fg); box-shadow: 0 0 0 1px var(--violet-line); }
+.split-keep .ico { width: 14px; height: 14px; }
+.split-done { background: var(--ink); color: var(--on-ink); font-weight: 500; }
+.split-done kbd { font-family: var(--mono); font-size: 11px; opacity: 0.6; }
+.split-naming { width: 190px; height: 38px; padding: 0 13px; border: 0; border-radius: 12px; outline: 0; background: var(--panel); box-shadow: 0 0 0 1.5px var(--violet); color: var(--fg); font: inherit; font-size: 13px; }
+
+#split-tray {
+  display: flex; gap: 12px; align-items: flex-start; justify-content: safe center; height: 150px; padding: 8px 40px 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+  mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+}
+.split-card { flex: none; display: block; width: 148px; padding: 0; text-align: start; color: var(--fg-dim); touch-action: pan-x; cursor: grab; }
+.split-thumb {
+  position: relative; display: grid; place-items: center; width: 148px; height: 92px; border-radius: 9px; overflow: hidden; background: color-mix(in srgb, var(--tint) 11%, var(--panel));
+  box-shadow: 0 0 0 1px var(--line-strong); transition: transform 0.2s var(--ease), box-shadow 0.14s;
+}
+.split-thumb > img:not(.mark) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.split-thumb .mark { width: 24px; height: 24px; border-radius: 6px; }
+.split-thumb .letter { color: var(--fg-dim); font-size: 17px; font-weight: 600; }
+.split-card[data-id='new'] .split-thumb { background: none; box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--quiet); }
+.split-card:hover .split-thumb { transform: translateY(-4px); box-shadow: 0 0 0 1.5px var(--violet), 0 14px 28px -14px rgba(0, 0, 0, 0.55); }
+.split-title { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; }
+.split-title img { width: 13px; height: 13px; border-radius: 3px; flex: none; }
+.split-title span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.split-card:hover { color: var(--fg); }
+#split :is(button, input):focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { #split, #split * { transition-duration: 0.01s !important; animation-duration: 0.01s !important; } }

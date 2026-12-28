@@ -1,0 +1,55 @@
+/* The call, floating over every app (callfloat.js, lib/calls.js). Always dark: it lies on a picture. */
+:root { color-scheme: dark; }
+html, body.floating { width: 100%; height: 100%; margin: 0; background: transparent; overflow: hidden; user-select: none; }
+body.floating {
+  --fg: #f4f1f8; --fg-dim: #b5afc0; --violet: #9b6cff; --danger: #ff6a60; --amber: #ffbe55; --line-strong: rgba(255, 255, 255, .2);
+  display: block; color: var(--fg); font-family: Outfit, sans-serif;
+}
+#float {
+  position: absolute; inset: 14px 14px 22px; border-radius: 18px; overflow: hidden; background: #0b0a0f; -webkit-app-region: drag;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .11), 0 10px 22px -6px rgba(0, 0, 0, .55), 0 2px 5px rgba(0, 0, 0, .4);
+  transition: transform .4s var(--spring), opacity .18s ease;
+}
+.gone #float { transform: scale(.9) translateY(10px); opacity: 0; transition: transform .17s ease-in, opacity .15s ease-in; }
+#float-view { position: absolute; inset: 0; overflow: hidden; opacity: 0; transition: opacity .4s; }
+.pictured #float-view { opacity: 1; }
+#float-video { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; }
+#float-shade { position: absolute; inset: 0; background: linear-gradient(rgba(6, 5, 10, .62), transparent 34%, transparent 48%, rgba(6, 5, 10, .82)); opacity: .55; transition: opacity .2s; }
+#float:hover #float-shade, .muted #float-shade { opacity: 1; }
+#float-voice { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -62%); transition: transform .42s var(--spring), opacity .25s; }
+.pictured #float-voice { transform: translate(-50%, -62%) scale(.6); opacity: 0; }
+header { position: absolute; left: 13px; right: 12px; top: 10px; display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+#float-icon { flex: none; width: 16px; height: 16px; border-radius: 4px; background: center / cover no-repeat; }
+#float-icon.letter { display: grid; place-items: center; background: var(--violet); color: #0b0614; font-size: 10px; font-weight: 700; }
+#float-name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; }
+#float-time { flex: none; font-family: var(--mono); font-size: 11px; font-variant-numeric: tabular-nums; color: var(--fg-dim); transition: opacity .15s, transform .3s var(--spring); }
+#float:hover #float-time { transform: translateX(-22px); }
+#float-away { position: absolute; right: 7px; top: 7px; width: 22px; height: 22px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--fg-dim); opacity: 0; transition: opacity .15s; -webkit-app-region: no-drag; }
+#float:hover #float-away, #float-away:focus-visible { opacity: 1; }
+#float-away:hover { background: rgba(255, 255, 255, .14); color: var(--fg); }
+footer { position: absolute; left: 0; right: 0; bottom: 11px; display: flex; justify-content: center; gap: 7px; }
+footer button {
+  display: flex; align-items: center; justify-content: center; gap: 0; width: 38px; height: 34px; padding: 0; border: 0; border-radius: 11px; color: var(--fg); font: 600 12px Outfit, sans-serif;
+  background: rgba(38, 34, 48, .78); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); backdrop-filter: blur(14px); transition: background-color .14s, width .32s var(--spring), transform .12s; -webkit-app-region: no-drag;
+}
+footer button:hover { background: rgba(70, 64, 86, .88); }
+footer button:active { transform: scale(.94); }
+footer button:focus-visible, #float-away:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+footer button[hidden] { display: none; }
+footer .ico { width: 17px; height: 17px; }
+footer button.off { background: #f4f1f8; color: #16121f; }
+#float-leave { color: #fff; background: #d8372f; box-shadow: none; overflow: hidden; white-space: nowrap; }
+#float-leave:hover { background: #e8463d; }
+#float-leave span { display: none; }
+#float-leave.sure { width: 92px; gap: 7px; }
+#float-leave.sure span { display: inline; }
+#float-say { position: absolute; left: 0; right: 0; top: 38px; margin: 0; text-align: center; font-size: 13px; font-weight: 500; color: var(--amber); opacity: 0; transform: translateY(-5px); transition: opacity .16s, transform .32s var(--spring); pointer-events: none; }
+.talking #float-say { opacity: 1; transform: none; }
+.talking #float { box-shadow: 0 0 0 2px var(--amber), 0 10px 22px -6px rgba(0, 0, 0, .55); }
+.talking #float-mic { animation: call-nudge .5s var(--ease) 3; }
+
+/* only the word, when the key is pressed and the window isn't wanted */
+.hud #float { inset: auto 60px 22px; height: 52px; border-radius: 16px; }
+.hud :is(#float-view, #float-voice, #float-shade, header, footer, #float-away) { display: none; }
+.hud #float-say { top: 0; line-height: 52px; font-size: 15px; color: var(--fg); opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { #float, #float-voice { transition: none; } }

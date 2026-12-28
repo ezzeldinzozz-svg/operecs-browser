@@ -4,7 +4,8 @@
 // profile folder. Replaces the old `history` array in browser-data.json, which was rewritten in
 // full on every page visit.
 //
-//   visits      one row per visit (url, title, time in Unix ms)
+//   visits      one row per visit (url, title, time in Unix ms; parent: the visit it came from, and how:
+//               'link', 'typed', 'back' or 'open'. Trails draws these; both are only on this computer)
 //   pages       one row per URL: latest title, visit count, last visit (suggestions, tiles)
 //   last_visit  the highest visit id there has been. SQLite would give the ids of deleted visits out
 //               again, and sync, which goes by them, would take the new visits for ones already sent
@@ -57,12 +58,14 @@ function open(file) {
       INSERT INTO visits_fts (rowid, title, url) VALUES (new.id, new.title, new.url);
     END;
   `);
+  const has = new Set(db.prepare('PRAGMA table_info(visits)').all().map((c) => c.name));
+  if (!has.has('parent')) db.exec("ALTER TABLE visits ADD COLUMN parent INTEGER; ALTER TABLE visits ADD COLUMN how TEXT NOT NULL DEFAULT ''");
   const lastId = 'MAX(COALESCE((SELECT MAX(id) FROM visits), 0), COALESCE((SELECT id FROM last_visit), 0))';
   q = {
     lastId: db.prepare(`SELECT ${lastId} AS id`),
     keepLastId: db.prepare(`INSERT INTO last_visit (only, id) VALUES (1, ${lastId}) ON CONFLICT (only) DO UPDATE SET id = excluded.id`),
     latest: db.prepare('SELECT id, url FROM visits ORDER BY time DESC, id DESC LIMIT 1'),
-    insert: db.prepare(`INSERT INTO visits (id, url, title, time) VALUES (1 + ${lastId}, ?, ?, ?)`),
+    insert: db.prepare(`INSERT INTO visits (id, url, title, time, parent, how) VALUES (1 + ${lastId}, ?, ?, ?, ?, ?)`),
     touch: db.prepare('UPDATE visits SET time = ? WHERE id = ?'),
     upsertPage: db.prepare(`
       INSERT INTO pages (url, title, visits, last) VALUES (?, ?, 1, ?)
@@ -110,17 +113,18 @@ const deletion = (fn) => transaction(() => {
 });
 
 // A page visit. Visiting the same URL again right away (reloads, redirects to itself) only
-// refreshes the time of that visit.
-function addVisit(url, title, time = Date.now()) {
-  transaction(() => {
+// refreshes the time of that visit. from: the visit it came from. Returns the visit's id.
+function addVisit(url, title, time = Date.now(), { from = null, how = '' } = {}) {
+  return transaction(() => {
     const latest = q.latest.get();
     if (latest && latest.url === url) {
       q.touch.run(time, latest.id);
       q.touchPage.run(time, url);
-    } else {
-      q.insert.run(url, title || '', time);
-      q.upsertPage.run(url, title || '', time);
+      return latest.id;
     }
+    const { lastInsertRowid } = q.insert.run(url, title || '', time, from, how);
+    q.upsertPage.run(url, title || '', time);
+    return Number(lastInsertRowid);
   });
 }
 
@@ -211,7 +215,7 @@ function importVisits(rows) {
   transaction(() => {
     for (const r of rows) {
       if (!r || !r.url || !(r.time > 0) || q.has.get(r.url, r.time)) continue;
-      q.insert.run(r.url, r.title || '', r.time);
+      q.insert.run(r.url, r.title || '', r.time, null, '');
       added++;
     }
     rebuildPages();
@@ -236,6 +240,10 @@ const removeIcons = (test) => transaction(() => {
 const setSiteIcon = (site, icon) => q.setIcon.run(site, icon, Date.now());
 const siteIcon = (site) => (q.getIcon.get(site) || {}).icon || '';
 
+// Trails: the visits between two moments, oldest first, with where each came from.
+const trail = (from, to, limit = 6000) => db.prepare('SELECT id, url, title, time, parent, how FROM visits WHERE time >= ? AND time < ? ORDER BY time DESC, id DESC LIMIT ?').all(from, to, limit).reverse();
+const firstTime = () => db.prepare('SELECT MIN(time) AS t FROM visits').get().t || 0;
+
 // Sync: visits added after a row id (oldest first), and the last id given out.
 const visitsAfter = (id, limit = 1000) => db.prepare('SELECT id, url, title, time FROM visits WHERE id > ? ORDER BY id LIMIT ?').all(id, limit);
 const countVisitsAfter = (id) => db.prepare('SELECT COUNT(*) AS n FROM visits WHERE id > ?').get(id).n;
@@ -244,5 +252,6 @@ const lastVisitId = () => q.lastId.get().id;
 const all = () => q.all.all();
 const count = () => q.count.get().n;
 const close = () => db && db.close();
+const connection = () => db; // for tables that live here because they are forgotten with the history (lib/timeline.js)
 
-module.exports = { sites, removeIcons, setSiteIcon, siteIcon, open, addVisit, updateTitle, list, pagesMatching, topPages, recentPages, removeUrl, removeWhere, removeBefore, removeSince, clear, importVisits, visitsAfter, countVisitsAfter, lastVisitId, all, count, close };
+module.exports = { connection, firstTime, trail, transaction, sites, removeIcons, setSiteIcon, siteIcon, open, addVisit, updateTitle, list, pagesMatching, topPages, recentPages, removeUrl, removeWhere, removeBefore, removeSince, clear, importVisits, visitsAfter, countVisitsAfter, lastVisitId, all, count, close };

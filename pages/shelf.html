@@ -1,0 +1,25 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Shelf</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src data:">
+  <link rel="stylesheet" href="page.css">
+  <link rel="stylesheet" href="shelf.css">
+</head>
+<body>
+  <div id="pocket" aria-hidden="true"><div id="fan"></div><span>Shelf</span></div>
+  <section id="shelf" aria-label="Shelf">
+    <header>
+      <h1>Shelf<i></i></h1>
+      <button id="all" title="Drag all of it out at once" aria-label="Drag all of it out at once" draggable="true" hidden></button>
+      <button id="clear" title="Take everything off" aria-label="Take everything off" hidden></button>
+      <button id="close" title="Close" aria-label="Close the shelf"></button>
+    </header>
+    <div id="list" role="list"></div>
+    <p id="empty">Drop a picture, a link, some text or a file here. Drag it out again anywhere.</p>
+    <footer id="undo" hidden><span></span><button>Put back</button></footer>
+  </section>
+  <script src="shelf.js"></script>
+</body>
+</html>

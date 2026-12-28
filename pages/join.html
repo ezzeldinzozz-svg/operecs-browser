@@ -1,0 +1,27 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>A shared space</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src data:">
+  <link rel="stylesheet" href="page.css">
+  <link rel="stylesheet" href="join.css">
+</head>
+<body class="join">
+  <canvas id="space" aria-hidden="true"></canvas>
+  <main id="in" aria-live="polite">
+    <div id="faces" aria-hidden="true"></div>
+    <p id="who"></p>
+    <h1 id="name"></h1>
+    <ul id="tabs"></ul>
+    <form id="come" hidden>
+      <button type="button" id="face" title="Another color" aria-label="Another color"></button>
+      <input id="me" type="text" maxlength="40" aria-label="Your name, as the others see it" spellcheck="false" autocomplete="off">
+      <button id="go" class="primary">Come in</button>
+    </form>
+    <p id="note"></p>
+  </main>
+  <script src="space-look.js"></script>
+  <script src="join.js"></script>
+</body>
+</html>

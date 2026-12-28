@@ -1,0 +1,29 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Call</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src data:; media-src blob: mediastream:">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="call.css">
+  <link rel="stylesheet" href="callfloat.css">
+</head>
+<body class="floating gone">
+  <div id="float" role="group" aria-label="Call">
+    <div id="float-view"><video id="float-video" muted autoplay playsinline></video></div>
+    <canvas id="float-voice"></canvas>
+    <div id="float-shade"></div>
+    <header><span id="float-icon"></span><span id="float-name"></span><span id="float-time"></span></header>
+    <p id="float-say" role="status"></p>
+    <footer>
+      <button id="float-mic"></button>
+      <button id="float-cam"></button>
+      <button id="float-go"></button>
+      <button id="float-leave"></button>
+    </footer>
+    <button id="float-away" title="Hide for this call" aria-label="Hide for this call"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 4.5 7 7M11.5 4.5l-7 7"/></svg></button>
+  </div>
+  <script src="call-shared.js"></script>
+  <script src="callfloat.js"></script>
+</body>
+</html>

@@ -3,6 +3,7 @@
 const params = new URLSearchParams(location.search);
 const url = params.get('url') || '';
 const desc = params.get('desc') || '';
+let keeper = 'browser://focus/'; // what keeps this site closed
 
 const danger = /^dangerous-(phishing|malware)$/.exec(desc);
 if (danger) {
@@ -28,8 +29,13 @@ if (danger) {
   document.getElementById('detail').textContent = 'You asked to be kept away from this site for a while.';
   document.getElementById('desc').textContent = '';
   document.getElementById('retry').textContent = 'Back to focus';
-  browserAPI.focusState().then((s) => {
-    if (s.until) document.getElementById('detail').textContent = `You asked to be kept away from this site until ${new Date(s.until).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}.`;
+  browserAPI.focusWhy(url).then((s) => {
+    if (!s) return;
+    const time = new Date(s.until).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    document.getElementById('detail').textContent = s.by ? `Your routine \u201c${s.by}\u201d keeps this site closed until ${time}.` : `You asked to be kept away from this site until ${time}.`;
+    if (!s.by) return;
+    keeper = 'browser://routines/';
+    document.getElementById('retry').textContent = 'Your routines';
   });
 } else if (desc === 'https-only') {
   document.title = 'Secure connection not available';
@@ -84,6 +90,6 @@ document.getElementById('url').textContent = url;
 if (desc !== 'crashed' && desc !== 'https-only' && !danger) document.getElementById('desc').textContent = desc;
 document.getElementById('retry').addEventListener('click', () => {
   if (danger) return history.length > 1 ? history.back() : browserAPI.go('browser://newtab/');
-  if (desc === 'focus') return browserAPI.go('browser://focus/');
+  if (desc === 'focus') return browserAPI.go(keeper);
   return desc === 'https-only' || !url ? history.back() : browserAPI.go(url);
 });

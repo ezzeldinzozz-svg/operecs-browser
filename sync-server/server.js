@@ -11,6 +11,14 @@
 //                                                                      later requests for it get 410 Gone)
 //   GET    /v1/health                                                -> { ok: true }
 //
+// Live, for spaces several people share (lib/shared.js in the browser): what is stored reaches the
+// others at once, and small sealed messages (who is where) pass between them without being stored.
+// me: a random id each listener chose for itself; it doesn't hear its own.
+//
+//   GET    /v1/chains/:chain/events?me=ID    -> text/event-stream: "new" { from, seq, records? }, "msg" <blob>,
+//                                               "here" [ids], "gone" (the chain was deleted)
+//   POST   /v1/chains/:chain/send?me=ID      { blob }  -> { delivered }
+//
 // Phone remote (lib/remote.js in the browser, website/remote.html on the phone): the server only
 // passes encrypted messages between the computer and the phone that share a room, live and in
 // memory; nothing is stored, and it can't read them. A room exists while someone is connected.
@@ -108,7 +116,7 @@ function rateLimited(chain) {
   }
   return ++h.count > RATE_PER_MINUTE;
 }
-setInterval(() => hits.clear(), 10 * 60 * 1000).unref();
+setInterval(() => (hits.clear(), said.clear()), 10 * 60 * 1000).unref();
 
 function send(res, status, body) {
   const json = body === undefined ? '' : JSON.stringify(body);
@@ -139,7 +147,7 @@ function readBody(req) {
 
 // Whether this request may use the chain; answers it if not. A chain is registered by its first upload,
 // so asking for one that doesn't exist (a mistyped code) takes no room.
-function authorize(req, res, chain) {
+function authorize(req, res, chain, counted = true) {
   const m = /^Bearer ([0-9a-f]{64})$/.exec(req.headers.authorization || '');
   if (!m) return send(res, 401, { error: 'token required' }), false;
   const hash = sha256(m[1]);
@@ -147,7 +155,7 @@ function authorize(req, res, chain) {
   if (q.wasDeleted.get(chain)) return send(res, 410, { error: 'deleted' }), false;
   const row = q.chain.get(chain);
   if (row && !sameHash(row.token_hash, hash)) return send(res, 403, { error: 'wrong token' }), false;
-  if (rateLimited(chain)) return send(res, 429, { error: 'slow down' }), false;
+  if (counted && rateLimited(chain)) return send(res, 429, { error: 'slow down' }), false;
   const now = Date.now();
   if (row) q.touch.run(now, chain);
   else if (req.method === 'PUT') {
@@ -170,7 +178,7 @@ function transaction(fn) {
   }
 }
 
-async function putRecords(req, res, chain) {
+async function putRecords(req, res, chain, me) {
   let body;
   try {
     body = JSON.parse(await readBody(req));
@@ -195,11 +203,16 @@ async function putRecords(req, res, chain) {
     if (!old) added++;
   }
   if (row.records + added > MAX_RECORDS_PER_CHAIN || row.bytes + bytes > MAX_BYTES_PER_CHAIN) return send(res, 507, { error: 'chain storage full' });
+  const from = (q.seq.get(chain) || { seq: 0 }).seq;
   transaction(() => {
     for (const r of latest) q.upsert.run(chain, r.id, r.blob, q.nextSeq.get(chain).seq);
     q.stats.run(bytes, added, chain);
   });
-  send(res, 200, { seq: (q.seq.get(chain) || { seq: 0 }).seq });
+  const { seq } = q.seq.get(chain) || { seq: 0 };
+  // small changes come along; for more, the others ask
+  const small = latest.reduce((n, r) => n + r.blob.length, 0) < 64 * 1024;
+  tell(chain, me, 'new', JSON.stringify({ from, seq, ...(small ? { records: latest.map(({ id, blob }) => ({ id, blob })) } : {}) }));
+  send(res, 200, { seq });
 }
 
 function getRecords(res, chain, url) {
@@ -221,7 +234,64 @@ function deleteChain(res, chain) {
       q.markDeleted.run(chain, Date.now());
     });
   }
+  tell(chain, '', 'gone', '1');
+  for (const { res: line } of listeners.get(chain) || []) line.end();
   res.writeHead(204).end();
+}
+
+// ---- live: what happens in a chain, to everyone listening to it
+
+const listeners = new Map(); // chain -> Set<{ me, res }>
+const MAX_LISTENING = 40; // per chain
+const MESSAGES_PER_MINUTE = 3000; // per chain
+const ME_RE = /^[0-9a-f]{16,64}$/;
+const said = new Map(); // chain -> { minute, count }
+
+function tell(chain, me, type, data) {
+  let n = 0;
+  for (const l of listeners.get(chain) || []) {
+    if (l.me === me) continue;
+    l.res.write(`event: ${type}\ndata: ${data}\n\n`);
+    n++;
+  }
+  return n;
+}
+const whoIsHere = (chain) => tell(chain, '', 'here', JSON.stringify([...new Set([...(listeners.get(chain) || [])].map((l) => l.me))]));
+
+function listen(req, res, chain, me) {
+  if (!q.chain.get(chain)) return send(res, 409, { error: 'nothing here yet' });
+  const all = listeners.get(chain) || new Set();
+  if (all.size >= MAX_LISTENING) return send(res, 429, { error: 'too many connections' });
+  listeners.set(chain, all);
+  res.writeHead(200, {
+    'content-type': 'text/event-stream',
+    'cache-control': 'no-store, no-transform',
+    'x-accel-buffering': 'no',
+    'x-content-type-options': 'nosniff',
+  });
+  const one = { me, res };
+  all.add(one);
+  res.on('close', () => {
+    all.delete(one);
+    if (all.size) whoIsHere(chain);
+    else if (listeners.get(chain) === all) listeners.delete(chain);
+  });
+  whoIsHere(chain);
+}
+
+async function pass(req, res, chain, me) {
+  const minute = Math.floor(Date.now() / 60000);
+  const s = said.get(chain);
+  if (!s || s.minute !== minute) said.set(chain, { minute, count: 1 });
+  else if (++s.count > MESSAGES_PER_MINUTE) return send(res, 429, { error: 'slow down' });
+  let blob;
+  try {
+    blob = JSON.parse(await readBody(req)).blob;
+  } catch (err) {
+    return send(res, err.status || 400, { error: 'bad json' });
+  }
+  if (typeof blob !== 'string' || blob.length > 16 * 1024 || !BLOB_RE.test(blob)) return send(res, 400, { error: 'bad message' });
+  return send(res, 200, { delivered: tell(chain, me, 'msg', blob) });
 }
 
 // The website: static files, "/changes" finds changes.html, unknown paths get the 404 page.
@@ -293,6 +363,7 @@ const HEARTBEAT = 20000; // keeps proxies from closing quiet streams, and lets c
 
 setInterval(() => {
   for (const r of rooms.values()) for (const res of [...r.pc, ...r.phone]) res.write(': beat\n\n');
+  for (const all of listeners.values()) for (const { res } of all) res.write(': beat\n\n');
 }, HEARTBEAT).unref();
 
 function announce(r) {
@@ -354,6 +425,15 @@ const server = http.createServer(async (req, res) => {
     if (WEBSITE && !url.pathname.startsWith('/v1/')) return serveWebsite(req, res, url);
     const rm = /^\/v1\/remote\/([0-9a-f]{32})\/(events|send)$/.exec(url.pathname);
     if (rm) return await remote(req, res, rm[1], rm[2], url.searchParams.get('role'));
+    const lm = /^\/v1\/chains\/([0-9a-f]{32})\/(events|send)$/.exec(url.pathname);
+    if (lm) {
+      const [, chain, what] = lm;
+      const me = url.searchParams.get('me') || '';
+      if (req.method !== (what === 'events' ? 'GET' : 'POST')) return send(res, 405, { error: 'method not allowed' });
+      if (!ME_RE.test(me)) return send(res, 400, { error: 'me' });
+      if (!authorize(req, res, chain, what === 'events')) return;
+      return what === 'events' ? listen(req, res, chain, me) : await pass(req, res, chain, me);
+    }
     const m = /^\/v1\/chains\/([^/]+)(\/records)?$/.exec(url.pathname);
     if (!m || !CHAIN_RE.test(m[1])) return send(res, 404, { error: 'not found' });
     const chain = m[1];
@@ -362,7 +442,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 405, { error: 'method not allowed' });
     }
     if (!authorize(req, res, chain)) return;
-    if (req.method === 'PUT') return await putRecords(req, res, chain);
+    if (req.method === 'PUT') return await putRecords(req, res, chain, url.searchParams.get('me') || '');
     if (req.method === 'GET') return getRecords(res, chain, url);
     return deleteChain(res, chain);
   } catch (err) {

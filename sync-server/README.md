@@ -53,7 +53,20 @@ The image also serves the Operecs website (the repository's `website/` folder) o
 `Dockerfile.dockerignore` keeps everything but `server.js` and `website/` out of the build. Run
 without `WEBSITE` set, the server only answers `/v1/`.
 
+## Shared spaces
+
+A shared space is a chain like any other: its key is in the link, so the server can't read it either.
+Two addresses make it live, for whoever holds the chain's token:
+
+| | |
+| --- | --- |
+| `GET /v1/chains/:chain/events?me=ID` | `text/event-stream`: `new` (records just stored, with `from` and `seq`), `msg` (a message from another device), `here` (who is listening), `gone` (the chain was deleted) |
+| `POST /v1/chains/:chain/send?me=ID` | `{ "blob": … }` to everyone else listening; encrypted, up to 16 KB, never stored |
+
+`ID` is a random name (16–64 hex digits) a device takes for itself. Per chain: 40 listeners, 3,000 messages a
+minute. A browser that can't reach these asks for new records every 10 seconds instead.
+
 ## Phone remote
 
 `/v1/remote/…` passes encrypted messages between a computer and a phone that share a room, live and
-from memory; nothing is stored. The proxy in front must not buffer `text/event-stream`.
+from memory; nothing is stored. The proxy in front must not buffer `text/event-stream` (shared spaces need that too).

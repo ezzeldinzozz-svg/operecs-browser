@@ -220,17 +220,35 @@ const server = http.createServer((req, res) => {
         H.addVisit('https://backup.example/page', 'A page', Date.now() - 5000);
         M.store.data.settings.mutedSites = ['loud.example'];
         M.store.data.permissions['https://backup.example'] = { camera: 'allow' };
+        const D = M.store.data;
+        const style = { theme: null, font: 'serif', size: 120, line: 150, letters: 0, corners: -1, pictures: 'soft', base: { bg: '#ffffff', fg: '#111111', hue: null } };
+        D.marks = [{ id: 'a'.repeat(16), page: 'https://backup.example/m', url: 'https://backup.example/m', title: 'M', text: 'some words', exact: 'somewords', before: '', after: '', at: 4, ink: 'fern', note: 'mine', time: 5 }];
+        D.later = [{ id: req('crypto').randomUUID(), url: 'https://backup.example/later', title: 'Later', icon: '', added: 7, read: true }];
+        D.restyles = { 'backup.example': style };
+        D.spaces = { Reading: { color: '#2f8fe5', texture: 'grain', strength: 40, image: 'b'.repeat(16) + '.jpg' } };
+        D.layouts = [{ id: 'l', name: 'Pair', split: { dir: 'cols', lanes: [{ size: 1, cells: [{ id: 0, size: 1 }] }, { size: 1, cells: [{ id: 1, size: 1 }] }] }, tabs: [{ url: 'https://a.example/', title: 'A' }, { url: 'https://b.example/', title: 'B' }] }];
+        D.replays = [{ id: 'p-backup1', name: 'Do it', url: 'https://backup.example/', key: 3, made: 6, used: 2, steps: [{ do: 'go', url: 'https://backup.example/' }] }];
+        D.routines = [{ id: 'r-backup1', name: 'Morning', on: false, days: [1, 2], at: '09:00', till: null, long: null, pages: [{ url: 'https://backup.example/', name: '' }], block: [], quiet: false, look: null, space: null, replay: 'p-backup1', tidy: false, last: null }];
+        const KEYS = ['marks', 'later', 'restyles', 'spaces', 'layouts', 'replays', 'routines'];
         const file = path.join(await M.exportAllData(w), 'operecs-data.json');
         const data = JSON.parse(fs.readFileSync(file));
         Object.assign(data.settings, { theme: 'nonsense', remotePower: true, customEngines: [{ name: 'x', keyword: 'x', url: 'javascript:alert(1)' }] });
         data.permissions['not a site'] = { camera: 'allow' };
         data.history.push({ url: 'javascript:alert(1)', title: '', time: 5 });
+        data.marks.push({ ...data.marks[0], id: '../../x' }, { ...data.marks[0], id: 'c'.repeat(16), url: 'javascript:alert(1)' }, null);
+        data.later.push({ url: 'file:///etc/passwd', title: 'x', added: 1 }, 5);
+        data.restyles['not a site'] = style; data.restyles['bad.example'] = { ...style, size: 9000 };
+        data.spaces.Broken = { color: 'url(x)', texture: 'grain', strength: 1 };
+        data.layouts.push({ name: 'Bad', split: { dir: 'cols', lanes: [] }, tabs: [{ url: 'javascript:1' }] });
+        data.replays.push({ id: 'p-backup2', url: 'https://x.example/', steps: [{ do: 'evil' }] });
+        data.routines.push({ id: 'r-backup2', at: '99:99', days: [1] });
         fs.writeFileSync(file, JSON.stringify(data));
         B.remove(B.findByUrl('https://backup.example/').id);
         const visits = H.count();
         H.removeUrl('https://backup.example/page');
         M.store.data.settings.mutedSites = [];
         delete M.store.data.permissions['https://backup.example'];
+        for (const k of KEYS) D[k] = Array.isArray(D[k]) ? [] : {};
         dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [file] });
         const first = await K.restore(w);
         const again = await K.restore(w);
@@ -240,13 +258,18 @@ const server = http.createServer((req, res) => {
         const s = M.store.data;
         return JSON.stringify({
           first, again, wrong: !!wrong.error, visits: H.count() === visits, muted: s.settings.mutedSites.join(),
+          made: { marks: s.marks.map((m) => m.note + m.page), later: s.later.map((x) => x.url + x.read), restyles: Object.keys(s.restyles), spaces: s.spaces, layouts: s.layouts.map((l) => l.name + l.tabs.length), replays: s.replays.map((x) => x.name + x.key), routines: s.routines.map((x) => x.name + x.replay) },
           camera: s.permissions['https://backup.example']?.camera, title: B.findByUrl('https://backup.example/')?.title,
           bad: [s.settings.theme === 'nonsense', s.settings.remotePower === true, s.settings.customEngines.length > 0, 'not a site' in s.permissions],
         });
       })()`),
     );
     check('restore brings back history, bookmarks, settings and permissions', backup.visits && backup.title === 'Backup & co' && backup.muted === 'loud.example' && backup.camera === 'allow' && backup.first.bookmarks === 1, JSON.stringify(backup.first));
-    check('…adds nothing twice', backup.again.history === 0 && backup.again.bookmarks === 0, JSON.stringify(backup.again));
+    check('…and what was made here, without what isn’t right', backup.first.made === 7 && JSON.stringify(backup.made) === JSON.stringify({
+      marks: ['minehttps://backup.example/m'], later: ['https://backup.example/latertrue'], restyles: ['backup.example'], spaces: { Reading: { color: '#2f8fe5', texture: 'grain', strength: 40 } },
+      layouts: ['Pair2'], replays: ['Do it3'], routines: ['Morningp-backup1'],
+    }), JSON.stringify([backup.first, backup.made]));
+    check('…adds nothing twice', backup.again.history === 0 && backup.again.bookmarks === 0 && backup.again.made === 0, JSON.stringify(backup.again));
     check('…and ignores broken values, other files and per-computer settings', backup.wrong && !backup.bad.includes(true), JSON.stringify(backup.bad));
 
     console.log('Unsaved changes');

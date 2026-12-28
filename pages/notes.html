@@ -10,7 +10,7 @@
 <body class="notes">
   <section id="list-view">
     <header>
-      <div class="halves" role="tablist"><button role="tab" aria-selected="true" data-half="notes">Notes</button><button role="tab" aria-selected="false" data-half="tasks">Tasks</button></div>
+      <div class="halves" role="tablist"><button role="tab" aria-selected="true" data-half="notes">Notes</button><button role="tab" aria-selected="false" data-half="marks">Highlights</button><button role="tab" aria-selected="false" data-half="tasks">Tasks</button></div>
       <button id="new" class="primary">New note</button><button id="close" aria-label="Close notes"></button>
     </header>
     <input id="find" type="search" placeholder="Search notes" aria-label="Search notes" autocomplete="off" spellcheck="false">
@@ -20,7 +20,7 @@
 
   <section id="tasks-view" hidden>
     <header>
-      <div class="halves" role="tablist"><button role="tab" aria-selected="false" data-half="notes">Notes</button><button role="tab" aria-selected="true" data-half="tasks">Tasks</button></div>
+      <div class="halves" role="tablist"><button role="tab" aria-selected="false" data-half="notes">Notes</button><button role="tab" aria-selected="false" data-half="marks">Highlights</button><button role="tab" aria-selected="true" data-half="tasks">Tasks</button></div>
       <button id="close3" aria-label="Close tasks"></button>
     </header>
     <form id="task-form">
@@ -29,6 +29,16 @@
     </form>
     <div id="tasks" role="list"></div>
     <footer><button id="clear-done" hidden>Clear finished</button></footer>
+  </section>
+
+  <section id="marks-view" hidden>
+    <header>
+      <div class="halves" role="tablist"><button role="tab" aria-selected="false" data-half="notes">Notes</button><button role="tab" aria-selected="true" data-half="marks">Highlights</button><button role="tab" aria-selected="false" data-half="tasks">Tasks</button></div>
+      <button id="close4" aria-label="Close highlights"></button>
+    </header>
+    <div class="mark-top"><input id="mark-find" type="search" placeholder="Search highlights" aria-label="Search highlights" autocomplete="off" spellcheck="false"><div id="mark-inks" role="group" aria-label="Show"></div></div>
+    <div id="marks" role="list"></div>
+    <footer><button id="mark-pen">Highlight on this page</button><button id="mark-undo" hidden>Undo remove</button></footer>
   </section>
 
   <section id="note-view" hidden>
@@ -55,6 +65,7 @@
   </dialog>
   <script src="notes.js"></script>
   <script src="tasks-panel.js"></script>
+  <script src="marks-panel.js"></script>
   <script src="notes-menu.js"></script>
 </body>
 </html>

@@ -2,7 +2,8 @@
 
 // Step back: the page you're on shrinks into a room, and every tab of the space lies there, the last
 // used closest. Type to find one, click to go in, flick a page up to close it, or quiet the old ones.
-// lib/stepback.js has the pictures and does the closing; this file is the room and how it moves.
+// lib/stepback.js has the pictures and does the closing; this file is the room and how it moves. The
+// tape at the bottom (past.js) takes the room back in time: then it shows cards of pages from that moment.
 //
 // Everything follows springs, so any movement can be turned around halfway. A card's place is the
 // middle of its picture and its width in the window; `a` says how far back we are: 0 on the page,
@@ -20,6 +21,8 @@ const room = (() => {
   const FAR = 0.64; // how much smaller each row is than the one before it
   const FOG = [1, 0.94, 0.72, 0.42]; // rows further back than this aren't drawn
   const KEYS = ['x', 'y', 'w', 'o', 'r'];
+  const FIND = 'Find a tab, a site or a command';
+  const CLOCK = '<circle cx="8" cy="8" r="5.75"/><path d="M8 4.75V8l2.25 1.5"/>';
   const X = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg>';
 
   let up = false; // the room is on screen (also on the way in and out)
@@ -39,7 +42,7 @@ const room = (() => {
   let found = null; // { cards, list, at } while something is typed
   let chosen = null; // the card the arrow keys are on
   let items = null; // what ⌘K knows: commands, bookmarks…
-  let past = [];
+  let visited = []; // pages from the history that fit what is typed
   let shownCount = 0;
   let running = false;
   let last = 0;
@@ -91,7 +94,7 @@ const room = (() => {
   };
 
   function dress(c, info) {
-    const same = c.info && ['title', 'host', 'icon', 'tint', 'audible'].every((k) => c.info[k] === info[k]) && ago(c.info.seen) === ago(info.seen) && JSON.stringify(c.info.group) === JSON.stringify(info.group);
+    const same = c.info && ['title', 'host', 'icon', 'tint', 'audible', 'note'].every((k) => c.info[k] === info[k]) && ago(c.info.seen) === ago(info.seen) && JSON.stringify(c.info.group) === JSON.stringify(info.group);
     c.info = info;
     if (same) return;
     c.el.setAttribute('aria-label', [info.title, info.host].filter(Boolean).join(', '));
@@ -103,7 +106,7 @@ const room = (() => {
     }
     title.append(el('span', '', info.title));
     if (info.audible) title.insertAdjacentHTML('beforeend', SPEAKER); // fixed markup
-    c.name.replaceChildren(title, el('small', '', [info.host, ago(info.seen)].filter(Boolean).join(' · ')));
+    c.name.replaceChildren(title, el('small', '', [info.host, info.note ?? ago(info.seen)].filter(Boolean).join(' · ')));
     c.face.style.setProperty('--tint', info.tint || (info.group && info.group.color) || '');
     const icon = info.icon ? document.createElement('img') : el('div', 'letter', (info.host || info.title).slice(0, 1).toUpperCase());
     if (info.icon) icon.src = info.icon;
@@ -134,7 +137,8 @@ const room = (() => {
     const ids = new Set(list.map((x) => x.id));
     for (const c of [...cards.values()]) if (!ids.has(c.id)) gone(c);
     for (const info of list) dress(cards.get(info.id) || spawn(info.id), info);
-    order = [...cards.values()].sort((a, b) => frames.has(b.id) - frames.has(a.id) || b.info.seen - a.info.seen);
+    const first = (c) => !past.on && frames.has(c.id);
+    order = [...cards.values()].sort((a, b) => first(b) - first(a) || b.info.seen - a.info.seen);
   }
 
   // Pictures arrive after the room has opened; each once, as long as it's the same picture.
@@ -173,7 +177,7 @@ const room = (() => {
     if (plans.has(key)) return plans.get(key);
     const F = W < 560 ? 1 : W < 820 ? 2 : 3;
     const top = 148;
-    const foot = H - 92;
+    const foot = H - 140;
     const spots = [];
     const row = (from, count, w, pitch, bottom, d, o) => {
       for (let j = 0; j < count; j++) {
@@ -277,14 +281,19 @@ const room = (() => {
 
     for (const c of order) {
       const spot = spots.get(c);
-      const f = frames.get(c.id);
+      const f = past.on ? null : frames.get(c.id);
       const rest = f ? homeOf(c, f) : { x: innerWidth / 2 + (spot.x - innerWidth / 2) * 0.72, y: spot.y - 40, w: spot.w * 0.6, o: 0, r: 0 };
       c.at = spot;
       if (c.wait > 0 || !c.ready) {
         c.wait -= real;
         still = false;
+        if (c.building) { // its blocks are on their way to where it will stand
+          Object.assign(c.p, { x: spot.x, y: spot.y, w: spot.w, o: spot.o, r: 0 });
+          for (const k of KEYS) c.v[k] = 0;
+        }
         continue;
       }
+      c.building = false;
       const held = drag && drag.c === c && drag.moved;
       const home = f && !out && pull === null;
       const [stiff, damp] = calm.matches ? [900, 60] : home ? [230, 29] : c.leaving ? [40, 12] : [165, 22];
@@ -310,7 +319,8 @@ const room = (() => {
         else still = false;
       }
     }
-    draw(spots);
+    if (out && g > 0.5 && past.step(real)) still = false;
+    draw(aims());
     if (bits(real)) still = false;
     if (drag) still = false;
     if (still && !out) land();
@@ -337,7 +347,7 @@ const room = (() => {
       const turn = Math.abs(p.r) > 0.05 ? ` translate(${c.bw / 2}px, ${c.bh / 2}px) perspective(${Math.round(1500 / s)}px) rotateY(${p.r.toFixed(2)}deg) translate(${-c.bw / 2}px, ${-c.bh / 2}px)` : '';
       c.face.style.transform = `translate3d(${left.toFixed(2)}px, ${top.toFixed(2)}px, 0) scale(${s.toFixed(5)})${turn}`;
       c.face.style.opacity = Math.min(1, p.o).toFixed(3);
-      const z = c === (drag && drag.c) || c.leaving ? 200 : c === hovered ? 160 : found ? (found.cards.includes(c) ? 150 : 50) : frames.has(c.id) && !(out && g > 0.98) ? 140 : 100 - Math.round(d * 10);
+      const z = c === (drag && drag.c) || c.leaving ? 200 : c === hovered ? 160 : found ? (found.cards.includes(c) ? 150 : 50) : !past.on && frames.has(c.id) && !(out && g > 0.98) ? 140 : 100 - Math.round(d * 10);
       if (c.z !== z) c.el.style.zIndex = c.z = z;
       // corners and the hairline keep their size in the window (repainted only when it shows)
       const corner = Math.round((10 / Math.max(0.12, s)) / 2) * 2;
@@ -362,8 +372,9 @@ const room = (() => {
     for (const b of bars) b.style.opacity = Math.max(0, 1 - c01 * 1.7).toFixed(3);
     $('room-light').style.opacity = c01.toFixed(3);
     const foot = Math.max(0, c01 * 2 - 1);
-    $('room-foot').style.opacity = foot.toFixed(3);
+    $('room-foot').style.opacity = $('room-tape').style.opacity = foot.toFixed(3);
     $('room-foot').style.transform = `translateY(${((1 - foot) * 14).toFixed(1)}px)`;
+    $('room-tape').style.transform = `translateY(${((1 - foot) * 34).toFixed(1)}px)`;
     // the address bar grows into the room's box
     const wide = Math.min(620, innerWidth - 80);
     const big = { x: (innerWidth - wide) / 2, y: Math.max(56, Math.min(84, innerHeight * 0.09)), w: wide, h: 54 };
@@ -378,7 +389,7 @@ const room = (() => {
 
   // A picture of another shape than the page it becomes: what sticks out below goes as it lands.
   function clip(c, s) {
-    const f = frames.get(c.id);
+    const f = past.on ? null : frames.get(c.id);
     const over = f && !out ? Math.max(0, 1 - g) : 0;
     const extra = over ? Math.max(0, c.bh * s - f.height) : 0;
     const side = over ? Math.max(0, c.bw * s - f.width) / 2 : 0;
@@ -405,6 +416,8 @@ const room = (() => {
       take(data);
       walk = walkTo = 0;
       found = chosen = hovered = null;
+      past.open(theRoom);
+      brought = 0;
       q.value = '';
       acts.replaceChildren();
       const sharp = [];
@@ -416,6 +429,8 @@ const room = (() => {
         c.leaving = false;
         if (f) {
           c.wait = 0;
+          c.own = f.image ? { src: f.image, w: f.width, ratio: f.height / f.width } : null;
+          c.stretch = 0;
           sharp.push(f.image ? picture(c, f.image, f.width, f.height / f.width) : size(c, f.width, f.height / f.width));
           Object.assign(c.p, { x: f.x + f.width / 2, y: f.y + f.height / 2, w: f.width, o: 1, r: 0 });
         } else {
@@ -456,7 +471,7 @@ const room = (() => {
     out = true;
     pull = null;
     root.classList.add('out');
-    q.placeholder = 'Find a tab, a site or a command';
+    q.placeholder = FIND;
     q.focus({ preventScroll: true });
     run();
     if (!items) {
@@ -468,6 +483,11 @@ const room = (() => {
   // Into a page: the one we came from, or another.
   function enter(c) {
     if (!up) return;
+    if (past.on) {
+      if (c && c.info.stretch) return bringBack([c.info.stretch], c);
+      past.reset();
+      theRoom.now();
+    }
     if (c && !frames.has(c.id)) {
       const [first, ...rest] = [...frames.entries()];
       frames = new Map([[c.id, { ...page(), id: c.id }], ...rest.filter(() => first)]);
@@ -496,6 +516,7 @@ const room = (() => {
     items = null;
     setOverlay(true);
     api.focusPage();
+    past.reset();
     setTimeout(() => {
       if (up) return;
       root.hidden = $('room-floor').hidden = true;
@@ -585,7 +606,7 @@ const room = (() => {
     if (!d.moved) return enter(d.c);
     d.c.v.x = d.vx * 700;
     d.c.v.y = d.vy * 700;
-    if (e.clientY - d.y < -110 || d.vy < -0.7) shut(d.c);
+    if (!past.on && (e.clientY - d.y < -110 || d.vy < -0.7)) shut(d.c);
     run();
   });
   addEventListener('pointercancel', () => (drag = null));
@@ -595,9 +616,12 @@ const room = (() => {
   let rest = null;
   root.addEventListener('wheel', (e) => {
     e.preventDefault();
+    if (out && (e.metaKey || (e.ctrlKey && e.target.id === 'room-tape'))) return past.stretchTape(e.deltaY, e.clientX);
     if (e.ctrlKey) return pinch(e.deltaY);
-    if (!out || found) return;
-    const by = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    if (!out) return;
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.target.id === 'room-tape') return past.swipe(Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY);
+    if (found) return;
+    const by = e.deltaY;
     const max = lastRow();
     walkTo = Math.max(-0.12, Math.min(max + 0.12, walkTo + by / 190));
     clearTimeout(rest);
@@ -638,8 +662,10 @@ const room = (() => {
       if (q.value) {
         q.value = '';
         search();
-      } else enter();
+      } else if (past.on) past.home();
+      else enter();
     } else if (!out) return;
+    else if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) past.hop(e.key === 'ArrowLeft' ? -1 : 1, e.shiftKey);
     else if (e.key === 'Enter') pick();
     else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || (e.key === 'Tab' && !e.metaKey && !e.ctrlKey)) step(e.key === 'ArrowUp' || e.shiftKey ? -1 : 1, true);
     else if (!q.value && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) step(e.key === 'ArrowLeft' ? -1 : 1);
@@ -676,9 +702,10 @@ const room = (() => {
 
   async function search(again = false) {
     const text = q.value.trim();
+    past.look(text);
     if (!text) {
       found = null;
-      past = [];
+      visited = [];
       acts.replaceChildren();
       return mark();
     }
@@ -688,11 +715,14 @@ const room = (() => {
       .map((c) => ({ c, score: Math.max(palScore(c.info.title, low), palScore(c.info.host, low) * 0.95, c.info.group ? palScore(c.info.group.name, low) * 0.7 : 0) }))
       .filter((x) => x.score > (low.length < 3 ? 40 : 14))
       .sort((a, b) => b.score - a.score || b.c.info.seen - a.c.info.seen);
-    const others = palRank(text, { ...known, tabs: known.tabs.filter((t) => !cards.has(t.id)) }, past).flatMap((s) => s.list);
+    const others = palRank(text, { ...known, tabs: known.tabs.filter((t) => !cards.has(t.id)) }, visited).flatMap((s) => s.list);
     const chips = [];
+    const when = past.timeOf(text);
+    if (when) chips.push({ kind: 'time', id: String(when), title: `Go back to ${past.label(when)}`, score: 100 });
     const most = { command: 2, search: 1, bookmark: 2, history: 2, later: 1, tab: 2, settings: 1 };
     const urls = new Set(order.map((c) => c.info.url));
-    for (const it of others) if (!((it.kind === 'history' || it.kind === 'bookmark') && urls.has(it.id)) && chips.length < 5 && (most[it.kind] = (most[it.kind] ?? 1) - 1) >= 0) chips.push(it);
+    const listed = (it) => ['tab', 'history', 'bookmark', 'later'].includes(it.kind) && chips.some((x) => x.title === it.title);
+    for (const it of others) if (!listed(it) && !((it.kind === 'history' || it.kind === 'bookmark') && urls.has(it.id)) && chips.length < 5 && (most[it.kind] = (most[it.kind] ?? 1) - 1) >= 0) chips.push(it);
     const list = [...here.slice(0, 11).map(({ c }) => ({ card: c })), ...chips.map((it) => ({ it }))];
     // what Enter does: go to a tab that fits, or run a command that fits better; else the address or the search
     const tab = here[0] ? here[0].score : 0;
@@ -712,7 +742,7 @@ const room = (() => {
         img.src = it.icon;
         img.alt = '';
         b.append(img);
-      } else b.innerHTML = `<svg class="ico" viewBox="0 0 16 16" aria-hidden="true">${PAL_ICONS[it.kind] || PAL_ICONS.command}</svg>`; // fixed markup
+      } else b.innerHTML = `<svg class="ico" viewBox="0 0 16 16" aria-hidden="true">${it.kind === 'time' ? CLOCK : PAL_ICONS[it.kind] || PAL_ICONS.command}</svg>`; // fixed markup
       b.append(el('span', '', it.title));
       b.addEventListener('mousedown', (e) => e.preventDefault());
       b.addEventListener('click', () => pick({ it }));
@@ -722,7 +752,7 @@ const room = (() => {
     if (again) return;
     const history = await api.paletteHistory(text);
     if (q.value.trim() !== text || !found) return;
-    past = history;
+    visited = history;
     const was = found.list[found.at];
     await search(true);
     const same = found && was && found.list.findIndex((x) => (was.card ? x.card === was.card : x.it && x.it.kind === was.it.kind && x.it.id === was.it.id));
@@ -744,6 +774,11 @@ const room = (() => {
     if (what.card) return enter(what.card);
     const text = q.value.trim();
     const { kind, id } = what.it;
+    if (kind === 'time') {
+      q.value = '';
+      search();
+      return past.go(Number(id));
+    }
     api.runPalette(kind, id, text, true);
     if (!['bookmark', 'history', 'later', 'search'].includes(kind)) enter(); // (those open a tab, and we go into it)
   }
@@ -752,7 +787,7 @@ const room = (() => {
 
   // The page may want to keep you ("Leave site?"), so a card only falls apart once its tab is gone.
   function shut(c) {
-    if (c.leaving) return;
+    if (c.leaving || past.on) return;
     c.leaving = true;
     api.closeTab(c.id);
     setTimeout(() => {
@@ -772,8 +807,12 @@ const room = (() => {
       found.list = found.list.filter((x) => x.card !== c);
       found.at = Math.min(found.at, Math.max(0, found.list.length - 1));
     }
-    if (up && out && c.seen && c.p.o > 0.05 && !calm.matches) crumble(c);
-    else count();
+    const seen = up && out && c.seen && c.p.o > 0.05 && !calm.matches;
+    if (seen && (!past.on || (hurry < 900 && blocks.length < 420))) crumble(c);
+    else {
+      if (seen) return swallow(c);
+      count();
+    }
     c.el.remove();
   }
 
@@ -785,6 +824,7 @@ const room = (() => {
     const [x, y] = dotAt();
     Object.assign(c.p, fromDot > performance.now() ? { x, y, w: 6, o: 0, r: 0 } : { x: innerWidth / 2, y: innerHeight * 0.6, w: innerWidth * 0.12, o: 0, r: 0 });
     c.wait = fromDot > performance.now() ? Math.random() * 0.25 : 0;
+    c.fresh = past.on;
     return c;
   }
 
@@ -797,15 +837,16 @@ const room = (() => {
     const r = $('room-dot').getBoundingClientRect();
     return [r.x + r.width / 2, r.y + r.height / 2];
   };
+  function canvas() {
+    const px = Math.min(2, devicePixelRatio);
+    fx.width = innerWidth * px;
+    fx.height = innerHeight * px;
+    fx.hidden = false;
+    ctx = fx.getContext('2d');
+    ctx.setTransform(px, 0, 0, px, 0, 0);
+  }
   function crumble(c) {
-    if (fx.hidden) {
-      const px = Math.min(2, devicePixelRatio);
-      fx.width = innerWidth * px;
-      fx.height = innerHeight * px;
-      fx.hidden = false;
-      ctx = fx.getContext('2d');
-      ctx.setTransform(px, 0, 0, px, 0, 0);
-    }
+    if (fx.hidden) canvas();
     const many = blocks.length > 700;
     const [nx, ny] = many ? [7, 4] : c.p.w > 160 ? [14, 8] : [9, 5];
     const cv = new OffscreenCanvas(nx, ny);
@@ -830,6 +871,36 @@ const room = (() => {
       }
     }
   }
+  // The other way around: a page that was closed comes out of the full stop, block by block.
+  function assemble(c, spot) {
+    if (fx.hidden) canvas();
+    const [nx, ny] = spot.w > 200 ? [14, 8] : [9, 5];
+    const cv = new OffscreenCanvas(nx, ny);
+    const cx = cv.getContext('2d', { willReadFrequently: true });
+    cx.fillStyle = getComputedStyle(c.blank).backgroundColor || '#333';
+    cx.fillRect(0, 0, nx, ny);
+    if (!c.img.hidden && c.img.naturalWidth) cx.drawImage(c.img, 0, 0, nx, ny);
+    const px = cx.getImageData(0, 0, nx, ny).data;
+    const [dx, dy] = dotAt();
+    for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
+      const i = (y * nx + x) * 4;
+      blocks.push({ to: c, u: (x + 0.5) / nx - 0.5, v: (y + 0.5) / ny - 0.5, nx, ny, x: dx, y: dy, age: -Math.random() * 0.16 - Math.hypot(x / nx - 0.5, y / ny - 0.5) * 0.08, bend: (Math.random() - 0.5) * 220, a: (Math.random() - 0.5) * 5, c: `rgb(${px[i]}, ${px[i + 1]}, ${px[i + 2]})` });
+    }
+    c.wait = BUILD;
+    c.building = true;
+  }
+  const BUILD = 0.56;
+  // Too many at once for blocks: a page just shrinks into the full stop.
+  function swallow(c) {
+    const [x, y] = dotAt();
+    c.name.remove();
+    c.shut.remove();
+    c.el.style.zIndex = 90;
+    const a = c.face.animate([{ transform: c.face.style.transform, opacity: c.face.style.opacity }, { transform: `translate3d(${x}px, ${y}px, 0) scale(0.01)`, opacity: 0.2 }], { duration: 300, easing: 'cubic-bezier(.45, 0, .85, .45)', fill: 'forwards' });
+    a.onfinish = () => c.el.remove();
+    count();
+  }
+
   function bits(dt) {
     if (!blocks.length && gulp < 0.01) {
       if (!fx.hidden) {
@@ -844,6 +915,24 @@ const room = (() => {
     ctx.clearRect(0, 0, innerWidth, innerHeight);
     blocks = blocks.filter((b) => {
       b.age += dt;
+      if (b.to) {
+        const k = Math.max(0, Math.min(1, b.age / 0.4));
+        if (!b.to.building || (k === 1 && b.to.wait <= 0)) return false;
+        const e = 1 - (1 - k) ** 3;
+        const { p } = b.to;
+        const [tw, th] = [p.w, p.w * (b.to.bh / b.to.bw)];
+        const [tx, ty] = [p.x + b.u * tw, p.y + b.v * th];
+        const arc = Math.sin(k * Math.PI) * b.bend * (1 - e * 0.5);
+        const size = 0.12 + 0.88 * e;
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, k * 5) * Math.min(1, p.o);
+        ctx.translate(dx + (tx - dx) * e + arc, dy + (ty - dy) * e - Math.abs(arc) * 0.35);
+        ctx.rotate(b.a * (1 - e));
+        ctx.fillStyle = b.c;
+        ctx.fillRect((-tw / b.nx / 2) * size - 0.3, (-th / b.ny / 2) * size - 0.3, (tw / b.nx) * size + 0.6, (th / b.ny) * size + 0.6);
+        ctx.restore();
+        return true;
+      }
       if (b.age > 0) {
         const t = Math.max(0, b.age - 0.2);
         const ex = dx - b.x;
@@ -880,6 +969,7 @@ const room = (() => {
     return true;
   }
   function count(one = false) {
+    if (past.on) return;
     shownCount = one ? Math.max(shownCount - 1, cards.size) : cards.size;
     $('room-n').textContent = shownCount;
   }
@@ -890,14 +980,208 @@ const room = (() => {
   function take(data) {
     old = data.old;
     undo = data.canPutBack && !old.length;
-    quietButton.hidden = !old.length && !undo;
-    quietButton.classList.toggle('undo', undo);
+    if (past.on) return;
+    quietButton.hidden = !old.length && !undo && !brought;
+    quietButton.classList.toggle('undo', undo || !!brought);
+    if (brought) {
+      quietButton.textContent = brought === 1 ? 'Take it away again' : `Take the ${brought} away again`;
+      return count();
+    }
     quietButton.textContent = undo ? 'Put them back' : old.length === 1 ? 'Quiet the one from days ago' : `Quiet the ${old.length} from days ago`;
     if (!blocks.length) count();
   }
+  // ---------------------------------------------------------------- back in time (past.js)
+
+  let hurry = 0; // how fast the tape runs, px per second
+  let bringing = false;
+  let brought = 0; // pages just brought back, for "Take them away again"
+  let hush = null;
+  const liveKeys = () => new Map((theRoom.live || []).map((x) => [x.key, x.id]));
+
+  const theRoom = {
+    live: null, // the cards of now, while the room shows another time
+    run,
+    // The room as it was at that moment.
+    show(m, changed, speed) {
+      hurry = speed;
+      when(m);
+      if (!changed) return;
+      if (!theRoom.live) {
+        theRoom.live = [...cards.values()].map((c) => c.info);
+        root.classList.add('past');
+        q.placeholder = 'Find a page, or type a time like “yesterday 3pm”';
+        walkTo = 0;
+        chosen = null;
+      }
+      const ids = liveKeys();
+      const icons = past.icons();
+      const before = new Set(cards.keys());
+      sync(m.list.map((s) => ({
+        id: ids.get(s.key) ?? `p${s.key}`, key: s.key, title: s.title || s.site, url: s.url, host: s.site, seen: s.seen, icon: icons[s.site] || '', tint: s.tint, group: null, sleeping: false, audible: false,
+        picture: 0, ratio: s.ratio, stretch: s.id, note: s.end === null ? 'still open' : '',
+      })));
+      const spots = aims();
+      for (const c of order) {
+        if (before.has(c.id) || !c.fresh) continue;
+        c.fresh = false;
+        const spot = spots.get(c);
+        if (!calm.matches && hurry < 900 && blocks.length < 420 && spot.d < 2.5) assemble(c, spot);
+        else {
+          const [x, y] = dotAt();
+          Object.assign(c.p, { x, y, w: 6, o: 0, r: 0 });
+        }
+      }
+      pastPictures();
+      if (found) search(true);
+      run();
+    },
+    // …and back to now.
+    now() {
+      if (!theRoom.live) return;
+      const live = theRoom.live;
+      theRoom.live = null;
+      root.classList.remove('past');
+      if (out) q.placeholder = FIND;
+      fromDot = performance.now() + 60; // what is open now comes out of the full stop
+      sync(live);
+      for (const c of order) {
+        c.fresh = false;
+        if (!c.stretch) continue;
+        c.stretch = 0;
+        if (c.own) picture(c, c.own.src, c.own.w, c.own.ratio);
+        else {
+          c.picture = 0;
+          if (!c.info.picture) bare(c);
+        }
+      }
+      fetchPictures();
+      when(null);
+      api.roomNow().then((d) => d && up && !past.on && (sync(d.cards), take(d), run()));
+      run();
+    },
+  };
+
+  function bare(c) {
+    c.img.hidden = true;
+    c.blank.hidden = false;
+    size(c, BASE, shape());
+  }
+
+  // The pictures from that time; while the tape flies past, the ones there are.
+  async function pastPictures() {
+    for (const c of order) {
+      if (!c.info.stretch || c.stretch === c.info.stretch) continue;
+      c.stretch = c.info.stretch;
+      c.sharp = false;
+      if (c.info.ratio) size(c, BASE, c.info.ratio);
+      c.img.hidden = true;
+      c.blank.hidden = false;
+    }
+    clearTimeout(hush);
+    hush = setTimeout(async () => {
+      const want = order.filter((c) => c.info.stretch && c.info.ratio && c.img.hidden).slice(0, 40);
+      const got = new Map((await past.pictures(want.map((c) => c.info.stretch))).map((p) => [p.id, p]));
+      for (const c of want) {
+        const p = got.get(c.info.stretch);
+        if (!p || !past.on || !cards.has(c.id) || c.stretch !== p.id) continue;
+        c.img.src = p.image;
+        await c.img.decode().catch(() => {});
+        if (c.stretch !== p.id || !past.on) continue;
+        size(c, BASE, p.ratio);
+        c.img.hidden = false;
+        c.img.animate([{ opacity: 0 }, { opacity: 1 }], 180);
+      }
+      run();
+    }, hurry > 1500 ? 140 : 30);
+  }
+
+  // What the foot says: how many are open, or the time you're looking at.
+  let saying = '';
+  function when(m) {
+    const missing = m ? m.list.filter((s) => s.end !== null) : [];
+    const text = m ? past.label(m.t) : '';
+    const sig = m ? `${text}|${missing.length}|${m.list.length}|${m.here}|${[...m.spaces].join()}` : '';
+    if (sig === saying) return;
+    saying = sig;
+    $('room-when').textContent = text;
+    $('room-count').classList.toggle('then', !!m);
+    $('room-back').hidden = !m || !missing.length;
+    $('room-back').textContent = missing.length === m?.list.length ? `Bring all ${missing.length} back` : `Bring the ${missing.length} closed ones back`;
+    if (missing.length === 1) $('room-back').textContent = 'Bring the closed one back';
+    $('room-tonow').hidden = !m;
+    if (m) quietButton.hidden = true;
+    else if (!past.on) take({ old, canPutBack: undo });
+    $('room-spaces').replaceChildren(...(m && m.spaces.size > 1 ? [...m.spaces].map(([name, n]) => {
+      const b = document.createElement('button');
+      b.tabIndex = -1;
+      b.append(el('span', '', name), el('small', '', String(n)));
+      b.classList.toggle('sel', name === m.here);
+      b.addEventListener('mousedown', (e) => e.preventDefault());
+      b.addEventListener('click', () => past.inSpace(name));
+      return b;
+    }) : []));
+  }
+
+  async function bringBack(ids, into) {
+    if (bringing) return;
+    bringing = true;
+    const made = await api.roomBring(ids).catch(() => []);
+    bringing = false;
+    if (!made.length || !up) return;
+    // the cards stay the same ones: they become the tabs that were just opened
+    const byStretch = new Map(made.map((m) => [m.id, m.tab]));
+    for (const c of [...cards.values()]) {
+      const tab = byStretch.get(c.info.stretch);
+      if (!tab || cards.has(tab)) continue;
+      cards.delete(c.id);
+      Object.assign(c, { id: tab, own: null });
+      c.el.id = `room-card-${tab}`;
+      cards.set(tab, c);
+    }
+    const kept = [...cards.values()].filter((c) => made.some((m) => m.tab === c.id));
+    past.reset();
+    theRoom.live = null;
+    root.classList.remove('past');
+    saying = 'x';
+    when(null);
+    const d = await api.roomNow();
+    if (!d || !up) return;
+    frames = new Map(d.frames.map((f) => [f.id, f]));
+    fromDot = performance.now() + 60;
+    sync(d.cards);
+    brought = made.filter((m) => !m.there).length;
+    take(d);
+    for (const c of order) {
+      c.fresh = false;
+      if (!c.stretch || kept.includes(c)) continue;
+      c.stretch = 0;
+      if (c.own) picture(c, c.own.src, c.own.w, c.own.ratio);
+      else (c.picture = 0), c.info.picture || bare(c);
+    }
+    for (const c of kept) (c.stretch = 0), (c.picture = c.info.picture);
+    fetchPictures();
+    const target = into && (cards.get(made[0].tab) || null);
+    if (target) enter(target);
+    else if (into) api.selectTab(made[0].tab); // in another space: update() goes into it
+    run();
+  }
+  for (const id of ['room-back', 'room-tonow']) $(id).addEventListener('mousedown', (e) => e.preventDefault());
+  $('room-back').addEventListener('click', () => past.moment && bringBack(past.moment.list.filter((s) => s.end !== null).map((s) => s.id)));
+  $('room-tonow').addEventListener('click', () => past.home());
+
+  // History → Time Machine: the room, and a first step back.
+  async function goBack() {
+    await back();
+    setTimeout(() => up && out && past.hop(-1), calm.matches ? 0 : 420);
+  }
+  api.onRoomPast(goBack);
+
   quietButton.addEventListener('mousedown', (e) => e.preventDefault());
   quietButton.addEventListener('click', async () => {
-    if (undo) {
+    if (brought) {
+      brought = 0;
+      await api.roomTakeAway();
+    } else if (undo) {
       fromDot = performance.now() + 1500;
       gulp = 1.2;
       if (fx.hidden) crumbleNothing();
@@ -918,6 +1202,10 @@ const room = (() => {
     if (!up) return;
     const front = [...frames.keys()][0];
     const activeId = state.activeId;
+    if (past.on) {
+      if (activeId === front || bringing) return;
+      past.reset(); // something was opened from here: that's now
+    }
     const closed = !state.tabs.some((t) => t.id === front);
     const known = new Set(state.tabs.map((t) => t.id));
     const changed = state.tabs.length !== cards.size || [...cards.keys()].some((id) => !known.has(id));
@@ -942,8 +1230,9 @@ const room = (() => {
     }
   }
 
+  dark.addEventListener('change', () => past.restyle());
   addEventListener('resize', () => {
-    if (!up) return;
+    if (!up || past.on) return void run();
     api.roomNow().then((d) => {
       if (!d || !up) return;
       frames = new Map(d.frames.map((f) => [f.id, f]));
@@ -954,5 +1243,5 @@ const room = (() => {
   api.onRoomToggle(toggle);
   api.onRoomPinch(pinch);
 
-  return { back, cards, enter, warmUp, pinch, shut, toggle, update, get up() { return up; }, get state() { return { up, out, g, walk, open: cards.size, blocks: blocks.length, running, slow: Math.round(slow), found: found && { cards: found.cards.map((c) => c.id), at: found.at, list: found.list.length } }; } };
+  return { back, cards, goBack, enter, warmUp, pinch, shut, toggle, update, get up() { return up; }, get state() { return { up, out, g, walk, open: cards.size, blocks: blocks.length, running, slow: Math.round(slow), found: found && { cards: found.cards.map((c) => c.id), at: found.at, list: found.list.length } }; } };
 })();

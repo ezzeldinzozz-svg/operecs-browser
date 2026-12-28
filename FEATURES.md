@@ -101,6 +101,25 @@ Edit freely: move lines between sections, delete what you don't want, add your o
 - [ ] Split `main.js` further (about 5,300 lines): context menu, permissions, bookmarks, extensions, profiles each in a file of its own
 - [ ] Automatic code checks (lint) on GitHub, and the panel, welcome, Step back and core suites there too
 
+**Picked by the owner, 2026-12-27: "perfect execution, jaw-dropping UI and UX"** (all built 2026-12-28; what is still open about them: `HANDOFF.md`)
+- [x] Time machine: a timeline of your tabs and spaces; go back to any moment and bring back one tab or everything
+- [x] Trails: history as a map of how you got from page to page
+- [x] Live pieces: cut out a part of a page; it stays live on the new tab page or floats over other apps
+- [x] Restyle any site: colors, font and spacing with sliders, remembered per site
+- [x] Spaces with their own look: color, texture and new tab page, blending as you swipe between them
+- [x] Highlighter: highlights stay on the page and are collected in Notes
+- [x] Morning paper: saved-for-later pages laid out like a newspaper, offline, read aloud in a row
+- [x] Point and fix: on a local site, click what looks wrong and type a note; it goes to Claude Code with a picture (the owner's own Claude, not built-in AI)
+- [x] Video tools: any speed, loop a part, save a frame, notes that jump to the moment, skip sponsors
+- [x] Split view with up to four pages, in layouts that can be saved
+- [x] Shelf: drop pictures, links, text and files at the window's edge, drag them out anywhere
+- [x] Call mode: one mute key from any app, notifications paused, the call floating
+- [x] Safe screen sharing: bookmarks, other tabs and notifications hidden while sharing
+- [x] Burner tab: forgets everything when it closes
+- [x] Routines: "weekdays at 9, open these tabs and block social media"
+- [x] Record and replay: do a task on a site once, repeat it with one key
+- [x] Shared spaces: an encrypted space shared by link, tabs changing live for both
+
 **Picked by the owner, 2026-12-25**
 - [x] Apps in the side panel: WhatsApp, Spotify, ChatGPT or any site beside the page (⌥⌘A); size presets, a draggable edge, left or right
 - [x] Onboarding that shows what Operecs is about: a small floating window, "loud, then quiet", built around 27 live 3D blocks. Closing it skips it for good; Help → Welcome to Operecs brings it back

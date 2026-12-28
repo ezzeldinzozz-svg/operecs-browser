@@ -38,11 +38,11 @@ body.notes footer { display: flex; align-items: center; gap: 8px; flex-wrap: wra
 body.notes [hidden] { display: none !important; }
 
 /* icons on the small buttons */
-#close, #close2, #close3, #back { display: grid; place-items: center; width: 28px; border-color: transparent; color: var(--dim); }
+#close, #close2, #close3, #close4, #back { display: grid; place-items: center; width: 28px; border-color: transparent; color: var(--dim); }
 body.notes button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 /* Notes | Tasks */
 .halves { display: flex; flex: 1; gap: 2px; }
-body.notes .halves button { border-color: transparent; padding: 0 8px; color: var(--quiet); font-size: 16px; font-weight: 500; }
+body.notes .halves button { border-color: transparent; padding: 0 8px; color: var(--quiet); font-size: 15px; font-weight: 500; }
 body.notes .halves button:hover { background: none; color: var(--fg); }
 body.notes .halves button[aria-selected=true] { color: var(--fg); }
 .halves button:first-child { margin-left: -8px !important; }
@@ -74,3 +74,50 @@ body.notes .halves button[aria-selected=true] { color: var(--fg); }
 #slash b { flex: none; width: 22px; font: 500 12px var(--mono); color: var(--quiet); }
 #slash span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #slash small { flex: none; color: var(--quiet); font-size: 11px; }
+
+/* highlights (pages/marks-panel.js): the words as they were marked */
+[data-ink=honey] { --ink: 255 200 0; } [data-ink=fern] { --ink: 40 200 110; } [data-ink=rose] { --ink: 255 84 140; } [data-ink=violet] { --ink: 150 100 255; }
+.mark-top { display: flex; align-items: center; gap: 10px; }
+#mark-find { flex: 1; min-width: 0; height: 32px; margin: 0; }
+#mark-inks { display: flex; gap: 2px; }
+body.notes #mark-inks button { width: 24px; height: 28px; padding: 0; border: 0; background: none; display: grid; place-items: center; }
+#mark-inks button::before { content: ''; width: 14px; height: 14px; border-radius: 4px; background: rgb(var(--ink)); transition: scale .18s cubic-bezier(.2, 1.6, .4, 1), opacity .15s; }
+#mark-inks button:hover::before { scale: 1.15; }
+#mark-inks button[aria-pressed=false]::before { opacity: .28; scale: .8; }
+#marks { flex: 1; overflow: auto; margin: 0 -16px; padding: 0 16px 24px; }
+.mark-page { padding: 14px 0 18px; border-top: 1px solid var(--border); }
+.mark-page:first-child { padding-top: 2px; border-top: 0; }
+.mark-page > header { position: sticky; top: 0; z-index: 1; gap: 10px; margin: 0 -16px 4px; padding: 8px 16px; background: var(--bg); }
+.mark-page > header img { width: 16px; height: 16px; border-radius: 4px; }
+.mark-page > header div { flex: 1; min-width: 0; }
+.mark-page > header b { display: block; font-weight: 600; font-size: 13.5px; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mark-page > header small { color: var(--quiet); font-size: 12px; }
+.mark { position: relative; padding: 7px 0; overflow: hidden; }
+body.notes .mark-text { display: block; width: 100%; height: auto; padding: 0; border: 0; background: none; color: var(--fg); font-family: ui-serif, 'New York', Georgia, serif; font-size: 15px; font-weight: 400; line-height: 24px; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.mark-text span { display: inline; }
+[data-ink]:is(.mark-text span, .marks-none span) { padding: 2px 4px; margin-left: -4px; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; background: linear-gradient(100deg, rgb(var(--ink) / .34), rgb(var(--ink) / .46) 6%, rgb(var(--ink) / .36) 94%, rgb(var(--ink) / .26)); transition: background-color .15s; }
+.mark-text:hover span { background-color: rgb(var(--ink) / .14); }
+.mark-text { max-height: 192px; overflow: hidden; }
+.mark-note { position: relative; margin: 6px 0 2px; padding-left: 13px; color: var(--dim); font-size: 13px; line-height: 19px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mark-note::before { content: ''; position: absolute; left: 0; top: 7px; width: 5px; height: 5px; border-radius: 1px; background: var(--accent); }
+body.notes .mark-moment { display: flex; gap: 12px; align-items: flex-start; width: 100%; height: auto; padding: 0; border: 0; background: none; color: var(--fg); text-align: left; white-space: normal; }
+.moment-pic { flex: none; position: relative; width: 128px; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; background: var(--card-hover); box-shadow: 0 0 0 1px var(--border); }
+.moment-pic img { width: 100%; height: 100%; object-fit: cover; display: block; transition: scale .35s cubic-bezier(.2, .9, .3, 1); }
+.mark-moment:hover .moment-pic img { scale: 1.06; }
+.moment-pic b { position: absolute; left: 5px; bottom: 5px; padding: 1px 6px; border-radius: 5px; background: rgb(11 6 20 / .82); color: #fff; font: 500 11px/16px 'Azeret Mono', ui-monospace, monospace; }
+.moment-note { flex: 1; min-width: 0; padding-top: 1px; font-size: 14px; font-weight: 400; line-height: 20px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.mark-moment.bare .moment-note { color: var(--quiet); }
+.mark-acts { position: absolute; right: 0; top: 5px; display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--bg); box-shadow: 0 0 0 1px var(--border); opacity: 0; translate: 4px 0; transition: opacity .14s, translate .14s; }
+.mark:hover .mark-acts, .mark:focus-within .mark-acts { opacity: 1; translate: 0 0; }
+.mark-acts .x, .mark-page > header .x { display: grid; place-items: center; width: 26px; height: 26px !important; padding: 0 !important; border-color: transparent; background: none; color: var(--quiet); }
+.mark-acts .x:hover, .mark-page > header .x:hover { color: var(--fg); background: var(--card-hover); }
+.mark-acts .did { color: var(--accent-text) !important; }
+.marks-none { padding: 26vh 24px 0; text-align: center; }
+.marks-none p { margin: 0 0 14px; font: 400 22px/32px ui-serif, 'New York', Georgia, serif; }
+.marks-none small { display: block; max-width: 260px; margin: 0 auto; color: var(--quiet); font-size: 13px; line-height: 19px; }
+@media (prefers-reduced-motion: no-preference) {
+  /* opened: the pen goes over them again */
+  #marks.fresh [data-ink] { background-size: 0 100%; background-repeat: no-repeat; animation: pen .5s cubic-bezier(.3, .1, .2, 1) calc(var(--nth, 0) * 45ms) forwards; }
+  @keyframes pen { to { background-size: 100% 100%; } }
+}
+@media (prefers-color-scheme: light) { [data-ink]:is(.mark-text span, .marks-none span) { background: linear-gradient(100deg, rgb(var(--ink) / .38), rgb(var(--ink) / .5) 6%, rgb(var(--ink) / .4) 94%, rgb(var(--ink) / .3)); } }

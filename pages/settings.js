@@ -1,5 +1,7 @@
 'use strict';
 
+const CALL_CHECKS = [['call-mode', 'callMode'], ['call-float', 'callFloat'], ['call-quiet', 'callQuiet'], ['safe-sharing', 'safeSharing']];
+
 const NAMES = {
   camera: 'Camera',
   microphone: 'Microphone',
@@ -295,6 +297,9 @@ async function loadSettings() {
   document.getElementById('run-in-background').checked = !!s.runInBackground;
   document.getElementById('run-in-background-row').hidden = !document.documentElement.dataset.platform; // a Mac app always stays open
   document.getElementById('history-keep').value = String(s.historyKeepDays || 0);
+  document.getElementById('time-machine').checked = s.timeMachine !== false;
+  document.getElementById('time-machine-days').value = String(s.timeMachineDays || 30);
+  document.getElementById('time-machine-keep').hidden = s.timeMachine === false;
   for (const k of ['history', 'downloads', 'cookies', 'cache']) document.getElementById(`quit-${k}`).checked = !!(s.clearOnQuit && s.clearOnQuit[k]);
   const uiSelect = document.getElementById('ui-language');
   if (uiSelect.options.length === 1) for (const l of s.uiLanguages) uiSelect.append(new Option(l.name, l.id));
@@ -342,6 +347,8 @@ async function loadSettings() {
   document.getElementById('trim-referrer').checked = !!s.trimReferrer;
   document.getElementById('hide-local-address').checked = !!s.hideLocalAddress;
   document.getElementById('float-video').checked = s.floatVideo !== false;
+  document.getElementById('shelf-on-drag').checked = s.shelfOnDrag !== false;
+  for (const [id, key] of CALL_CHECKS) document.getElementById(id).checked = s[key] !== false;
   document.getElementById('passwords-card').hidden = !s.applePasswordsHere;
   document.getElementById('apple-passwords').checked = !!s.applePasswordsOn;
   document.getElementById('newtab-typing').value = s.newtabTyping === 'address' ? 'address' : 'page';
@@ -349,6 +356,7 @@ async function loadSettings() {
   document.getElementById('draw-shots').checked = s.drawOnShots !== false;
   document.getElementById('one-sound').checked = s.oneSound !== false;
   document.getElementById('youtube-ads').checked = s.youtubeAds === true;
+  document.getElementById('skip-sponsors').checked = s.skipSponsors === true;
   document.getElementById('hide-keys').textContent = /Mac/.test(navigator.platform) ? '⇧⌘H' : 'Ctrl+Shift+H';
   renderPaginatedList(
     document.getElementById('hidden-elements'),
@@ -808,6 +816,8 @@ for (const id of ['adblock', 'reject-cookies', 'fingerprinting-protection', 'gpc
 }
 document.getElementById('trim-referrer').addEventListener('change', (e) => browserAPI.setSetting('trimReferrer', e.target.checked));
 document.getElementById('hide-local-address').addEventListener('change', (e) => browserAPI.setSetting('hideLocalAddress', e.target.checked));
+for (const [id, key] of CALL_CHECKS) document.getElementById(id).addEventListener('change', (e) => browserAPI.setSetting(key, e.target.checked));
+document.getElementById('shelf-on-drag').addEventListener('change', (e) => browserAPI.setSetting('shelfOnDrag', e.target.checked));
 document.getElementById('float-video').addEventListener('change', (e) => browserAPI.setSetting('floatVideo', e.target.checked));
 
 // ---- Third-party cookies
@@ -1165,7 +1175,7 @@ document.getElementById('restore-data').addEventListener('click', async () => {
   if (!r) return;
   if (!r.error) await loadSettings();
   const n = (count, one, many) => `${count.toLocaleString()} ${count === 1 ? one : many}`;
-  document.getElementById('export-result').textContent = r.error || `Restored. Added ${n(r.history, 'visit', 'visits')} and ${n(r.bookmarks, 'bookmark', 'bookmarks')}.`;
+  document.getElementById('export-result').textContent = r.error || `Restored. Added ${n(r.history, 'visit', 'visits')}, ${n(r.bookmarks, 'bookmark', 'bookmarks')} and ${n(r.made, 'other thing', 'other things')} you made.`;
 });
 
 // ---- interface language (applies after a restart)
@@ -1177,6 +1187,11 @@ document.getElementById('ui-language-restart-now').addEventListener('click', () 
 
 // ---- history retention and clear on quit
 document.getElementById('history-keep').addEventListener('change', (e) => browserAPI.setSetting('historyKeepDays', Number(e.target.value)));
+document.getElementById('time-machine').addEventListener('change', (e) => {
+  browserAPI.setSetting('timeMachine', e.target.checked);
+  document.getElementById('time-machine-keep').hidden = !e.target.checked;
+});
+document.getElementById('time-machine-days').addEventListener('change', (e) => browserAPI.setSetting('timeMachineDays', Number(e.target.value)));
 for (const k of ['history', 'downloads', 'cookies', 'cache']) {
   document.getElementById(`quit-${k}`).addEventListener('change', () => {
     const value = {};
@@ -2185,6 +2200,7 @@ document.getElementById('launcher').addEventListener('change', (e) => browserAPI
 document.getElementById('draw-shots').addEventListener('change', (e) => browserAPI.setSetting('drawOnShots', e.target.checked));
 document.getElementById('one-sound').addEventListener('change', (e) => browserAPI.setSetting('oneSound', e.target.checked));
 document.getElementById('youtube-ads').addEventListener('change', (e) => browserAPI.setSetting('youtubeAds', e.target.checked));
+document.getElementById('skip-sponsors').addEventListener('change', (e) => browserAPI.setSetting('skipSponsors', e.target.checked));
 
 // ---- Notes and Satchel (lib/notes.js, lib/satchel.js)
 let satchelTimer = 0;
