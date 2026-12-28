@@ -1,6 +1,7 @@
 {
   "_comment": "Shown on browser://whatsnew after an update. Add user-visible changes to \"next\" as they land; `npm run release` renames \"next\" to the version it releases (and refuses to release without notes).",
-  "next": [
+  "next": [],
+  "0.32.0": [
     "Shared spaces (⌃⌥P): send a link and see the same tabs together, live, with who is on which page. Only people with the link can read it; our server can’t",
     "Time machine and Trails: go back to how your tabs were at any moment, and see the path that led you to a page",
     "Live pieces: cut a part out of any page and keep it alive on the new tab page, or floating over your apps",

@@ -5,7 +5,14 @@
   <link href="https://browser.operecs.com/changes.xml" rel="self"/>
   <link href="https://browser.operecs.com/changes"/>
   <id>https://browser.operecs.com/changes</id>
-  <updated>2026-12-27T12:00:00Z</updated>
+  <updated>2026-12-28T12:00:00Z</updated>
+  <entry>
+    <title>Operecs 0.32.0</title>
+    <link href="https://browser.operecs.com/changes#v0.32.0"/>
+    <id>https://browser.operecs.com/changes#v0.32.0</id>
+    <updated>2026-12-28T12:00:00Z</updated>
+    <content type="html">&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Shared spaces (⌃⌥P)&lt;/strong&gt; — Send a link and see the same tabs together, live, with who is on which page. Only people with the link can read it; our server can’t&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Time machine and Trails&lt;/strong&gt; — Go back to how your tabs were at any moment, and see the path that led you to a page&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Live pieces&lt;/strong&gt; — Cut a part out of any page and keep it alive on the new tab page, or floating over your apps&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Spaces with their own look&lt;/strong&gt; — A color, a texture or your own picture for each one&lt;/li&gt;&lt;li&gt;Up to four pages side by side, in any arrangement, with layouts you can keep&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Restyle any site&lt;/strong&gt; — Its colors, type and spacing, remembered for that site&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Highlighter&lt;/strong&gt; — Mark text on any page, add a note, and find all your marks in Notes&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Morning paper&lt;/strong&gt; — The pages you saved for later, laid out as a newspaper you can read offline&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Shelf&lt;/strong&gt; — A place at the edge of the window for pictures, links, text and files on their way somewhere&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Routines&lt;/strong&gt; — Pages that open, sites that close and a look that changes, at the time you choose&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Record and replay&lt;/strong&gt; — Do something once on a site, and let the browser do it again. It stops before anything is sent&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Video tools&lt;/strong&gt; — Loop a part, change the speed, and keep moments with a note&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Call mode and safe screen sharing&lt;/strong&gt; — Your call stays in reach, and private things are covered while you share&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Burner tab&lt;/strong&gt; — A tab that leaves nothing behind when it closes&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Point and fix, for people who make websites&lt;/strong&gt; — Point at something on your page and hand the change to Claude Code&lt;/li&gt;&lt;li&gt;“Export my data” and Restore include your highlights, saved pages, routines, recordings, site restyles and space looks&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
   <entry>
     <title>Operecs 0.31.0</title>
     <link href="https://browser.operecs.com/changes#v0.31.0"/>
@@ -208,12 +215,5 @@
     <id>https://browser.operecs.com/changes#v0.19.0</id>
     <updated>2026-10-09T12:00:00Z</updated>
     <content type="html">&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Theme setting&lt;/strong&gt; — Match the system, dark or light&lt;/li&gt;&lt;li&gt;Drag a tab out to open it in its own window, or onto another window's tabs&lt;/li&gt;&lt;li&gt;A media button shows every tab playing audio or video, with play/pause&lt;/li&gt;&lt;li&gt;Sites only ask to show notifications right after you clicked or typed on them&lt;/li&gt;&lt;/ul&gt;</content>
-  </entry>
-  <entry>
-    <title>Operecs 0.18.0</title>
-    <link href="https://browser.operecs.com/changes#v0.18.0"/>
-    <id>https://browser.operecs.com/changes#v0.18.0</id>
-    <updated>2026-10-09T12:00:00Z</updated>
-    <content type="html">&lt;ul&gt;&lt;li&gt;&lt;strong&gt;A new look&lt;/strong&gt; — Tabs in the title bar, a dark canvas with violet accents, and pages in a rounded card&lt;/li&gt;&lt;li&gt;New tab, settings and every Operecs page redesigned to match, in light and dark&lt;/li&gt;&lt;/ul&gt;</content>
   </entry>
 </feed>
