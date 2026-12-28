@@ -71,6 +71,8 @@ const tidy = require('./lib/tidy');
 const stepback = require('./lib/stepback');
 const split = require('./lib/split');
 const shelf = require('./lib/shelf');
+const guide = require('./lib/guide');
+const hints = require('./lib/hints');
 const pictures = require('./lib/pictures');
 const timeline = require('./lib/timeline');
 const pieces = require('./lib/pieces');
@@ -393,7 +395,7 @@ const PRELOAD = path.join(__dirname, 'gen', 'preload.js'); // bundled from prelo
 // The browser's own pages live at browser://<name>/ and are served from pages/<name>.html.
 // The toolbar is browser://ui/. Only these origins may call the privileged IPC API.
 const SCHEME = 'browser';
-const INTERNAL = new Set(['newtab', 'history', 'bookmarks', 'downloads', 'settings', 'error', 'welcome', 'privacy', 'extensions', 'shortcuts', 'licenses', 'tasks', 'reader', 'whatsnew', 'import', 'pdf', 'notes', 'shot', 'focus', 'trails', 'paper', 'shelf', 'routines', 'join']);
+const INTERNAL = new Set(['newtab', 'history', 'bookmarks', 'downloads', 'settings', 'error', 'welcome', 'privacy', 'extensions', 'shortcuts', 'licenses', 'tasks', 'reader', 'whatsnew', 'import', 'pdf', 'notes', 'shot', 'focus', 'trails', 'paper', 'shelf', 'routines', 'join', 'guide', 'hint']);
 const UI_URL = `${SCHEME}://ui/`;
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -1173,6 +1175,7 @@ function layout(w) {
   }
   side.layout(w, panel);
   shelf.layout(w);
+  hints.layout(w);
   if (w.statusView) layoutStatus(w);
 }
 
@@ -1463,6 +1466,7 @@ function onWindowClosed(w) {
   if (!w.chromeView.webContents.isDestroyed()) w.chromeView.webContents.close();
   if (w.notesView && !w.notesView.webContents.isDestroyed()) w.notesView.webContents.close();
   shelf.close(w);
+  hints.close(w);
   if (w.private && !windows.some((o) => o.ses === w.ses)) {
     // Nothing from a private window outlives it.
     w.ses.clearStorageData().catch(() => {});
@@ -1766,7 +1770,7 @@ function openPage(tab) {
     // real popup that keeps window.opener, which those flows need to report back.
     if (disposition === 'new-window' && isWeb(target)) return { action: 'allow', overrideBrowserWindowOptions: popupOptions(features, tab.w) };
     const resolved = resolveInput(target);
-    if (resolved) createTab(tab.w, resolved, { after: tab, background: disposition === 'background-tab' });
+    if (resolved) createTab(tab.w, resolved, { after: tab, background: disposition === 'background-tab' }).fromLink = true;
     return { action: 'deny' };
   });
   wc.on('did-create-window', (popup) => setupPopup(popup, tab));
@@ -1845,7 +1849,10 @@ function openPage(tab) {
   });
   // A page may start one download on its own; more need the user's OK unless they clicked or
   // typed in between (like Chrome).
-  wc.on('before-input-event', (e, input) => handleShortcutBeforeInput(tab.w, e, input));
+  wc.on('before-input-event', (e, input) => {
+    hints.key(tab.w, input);
+    handleShortcutBeforeInput(tab.w, e, input);
+  });
   wc.on('input-event', (_e, input) => {
     if (input.type === 'mouseDown' || input.type === 'rawKeyDown' || input.type === 'keyDown' || input.type === 'touchStart') {
       tab.pageDownloads = 0;
@@ -2072,6 +2079,7 @@ function createTab(w, url, { background = false, after = null, history = null, l
     if (!history && store.data.settings.newtabTyping === 'address' && internalName(url) === 'newtab') focusAddress(w, false);
   }
   saveSession();
+  if (!history) setTimeout(() => liveWindow(w) && hints.opened(w), 1500);
   return tab;
 }
 
@@ -2258,6 +2266,7 @@ function selectTab(w, id, keepSelection = false) {
     }
     exitFullscreen(previous);
     w.statusText = '';
+    hints.switched(w, id);
   }
   w.activeId = id;
   unfloatVideo(tab);
@@ -2342,6 +2351,7 @@ function finishCloseTab(tab, history) {
   const idx = w.tabs.indexOf(tab);
   if (idx === -1) return;
   rememberClosedTab(w, tab, idx, history);
+  hints.closed(w, tab);
   shared.closed(tab);
   takeOut(tab);
   if (!tab.wc.isDestroyed()) tab.wc.close();
@@ -3280,6 +3290,7 @@ function reopenLastClosed(w) {
 function reopenClosedTab(w, position = w.closedTabs.length - 1) {
   const [closed] = w.closedTabs.splice(position, 1);
   if (!closed) return;
+  hints.reopened(w);
   rebuildMenuSoon();
   const tab = createTab(w, closed.history.entries[closed.history.index].url, { history: closed.history });
   // put it back where it was
@@ -4657,6 +4668,9 @@ async function serveInternal(request) {
   if (host === 'ui') {
     rel ||= 'index.html';
     dir = SHARED_FILES[rel] || UI_DIR;
+  } else if (host === 'shortcuts') {
+    // it was a page of its own once
+    return new Response(`<meta http-equiv="refresh" content="0;url=${SCHEME}://settings/#shortcuts">`, { headers: { 'content-type': MIME['.html'] } });
   } else if (INTERNAL.has(host)) {
     dir = SHARED_FILES[rel] || PAGES_DIR;
     rel ||= `${host}.html`;

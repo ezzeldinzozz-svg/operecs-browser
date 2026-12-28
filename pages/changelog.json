@@ -1,6 +1,16 @@
 {
   "_comment": "Shown on browser://whatsnew after an update. Add user-visible changes to \"next\" as they land; `npm run release` renames \"next\" to the version it releases (and refuses to release without notes).",
-  "next": [],
+  "next": [
+    "The Guide (⌥⌘/, Help menu, or the button on the new tab): everything Operecs can do, each with a small moving picture, its keys and a Try it button. It ticks off what you’ve used",
+    "What’s new shows how to use each new feature, and lets you try it right there",
+    "Settings, redone: thirteen clear pages, and a little window that changes as you choose how yours looks",
+    "Find any single setting by searching in Settings, or with ⌘K",
+    "Shortcuts are drawn on a keyboard: hold ⌘, ⌥ or ⇧ to see which keys do something and which are free",
+    "The shelf has a handle at the right edge even when it’s empty, and tells you what it’s for the first time you drag something",
+    "A short hint when a feature would help, such as many open tabs or going back and forth between two. Each comes once, one a day at most; switch them off in Settings",
+    "Fixed: Settings showed “Add New” for every keyboard shortcut instead of its keys",
+    "Fixed: “Customize Toolbar”, “Tab & Sidebar Settings” and the address menu open the right part of Settings"
+  ],
   "0.33.0": [
     "One search box: the address bar, ⌘K, the new tab and the launcher (⇧⌘Space) are now the same thing. It finds open tabs, pages, bookmarks, notes, saved pages, commands and settings, does sums, and turns “call Anna tomorrow at 3” into a reminder",
     "Look before you go: choose a tab, a note or a saved page in the search box and see it beside the list",

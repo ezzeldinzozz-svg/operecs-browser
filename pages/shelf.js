@@ -199,7 +199,8 @@ document.documentElement.addEventListener('pointerleave', () => brief && !mine &
 document.documentElement.addEventListener('pointerenter', () => clearTimeout(leaving));
 $('close').addEventListener('click', () => away(true));
 addEventListener('keydown', (e) => { if (e.key === 'Escape') away(true); });
-browserAPI.onShelfMode(async ({ mode: next, brief: soon }) => {
+browserAPI.onShelfMode(async ({ mode: next, brief: soon, first }) => {
+  if (next === 'pocket') document.querySelector('#pocket > span').textContent = first ? 'Drop it here for later' : 'Shelf';
   if (next !== 'away') await show();
   mode = next;
   brief = soon;

@@ -63,6 +63,7 @@ async function finding() {
   check('…in that order whether the address was finished or not', same([...new Set((await find('gith')).rows.map((r) => r.kind))], ['go', 'tab', 'page']));
   check('nothing is finished while you delete', (await find('git')).inline === '');
   check('⌘K: what fits best first', same(first(await find('downl', { first: 'best' })), ['command', 'Show Downloads']) && same(first(await find('reopen closed t', { first: 'best' })), ['command', 'Reopen Closed Tab']));
+  check('…a command before a setting of the same name', same(await Promise.all(['history', 'shelf', 'zoom', 'tint'].map(async (q) => first(await find(q, { first: 'best' }))[0])), ['command', 'command', 'command', 'settings']));
   check('…its shortcut in the order the Mac writes it', same((await find('reopen closed t', { first: 'best' })).rows[0].keys, ['⇧', '⌘', 'T']));
   check('…a page you go to often beats a search', same(first(await find('you', { first: 'best', complete: true })), ['go', 'youtube.com']));
   check('…words nothing fits are a search', same(first(await find('qqxz vv', { first: 'best' })), ['go', 'qqxz vv']));

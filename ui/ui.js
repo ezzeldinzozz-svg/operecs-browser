@@ -720,7 +720,9 @@ function render(state) {
   $('later').title = laterState.saved ? 'Saved for later — show the list' : laterState.can ? api.keys('Save for later (⇧⌘L)') : 'Saved for later';
   $('split-btn').hidden = !tb.split;
   $('split-btn').classList.toggle('on', !!state.split);
-  $('shelf-edge').hidden = !state.shelf;
+  $('shelf-edge').hidden = state.shelf === null || state.shelf === undefined;
+  $('shelf-edge').classList.toggle('empty', !state.shelf);
+  $('shelf-edge').title = state.shelf ? api.keys('Shelf (⌥⌘B)') : api.keys('Shelf (⌥⌘B): drag pictures, links, text or files here to keep them for later');
   $('screenshot-btn').hidden = !tb.screenshot;
   $('device-btn').hidden = !tb.device;
   $('device-btn').classList.toggle('on', !!state.deviceMode);

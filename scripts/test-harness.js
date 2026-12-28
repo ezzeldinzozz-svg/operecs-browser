@@ -121,7 +121,7 @@ function harness({ file, parts, ports, site, fresh = [], args = [], data = {}, s
   // A browser with a profile of its own, thrown away afterwards
   function begin(name, { MAIN, PAGES, main }) {
     const profile = fs.mkdtempSync(path.join(os.tmpdir(), `operecs-${name}-`));
-    if (!fresh.includes(name)) fs.writeFileSync(path.join(profile, 'browser-data.json'), JSON.stringify({ welcomed: true, lastVersion: require('../package.json').version, cleanExit: true, ...data, settings: { memorySaverMinutes: 20, confirmClose: false, autoplay: 'allow', startup: 'newtab', ...settings } }));
+    if (!fresh.includes(name)) fs.writeFileSync(path.join(profile, 'browser-data.json'), JSON.stringify({ welcomed: true, lastVersion: require('../package.json').version, cleanExit: true, ...data, settings: { memorySaverMinutes: 20, confirmClose: false, autoplay: 'allow', startup: 'newtab', hints: false, ...settings } }));
     const app = spawn(require('electron'), [`--inspect=${MAIN}`, '.', `--remote-debugging-port=${PAGES}`, ...(process.platform === 'darwin' ? ['--use-mock-keychain'] : []), ...args], { cwd: ROOT, env: { ...process.env, OPERECS_TEST_BACKGROUND: '1', BROWSER_PROFILE_DIR: profile, ...env }, stdio: process.env.VERBOSE ? 'inherit' : 'ignore' });
     process.on('exit', () => app.kill('SIGKILL')); // however this ends: one left behind would answer the next run
     const ready = async () => {

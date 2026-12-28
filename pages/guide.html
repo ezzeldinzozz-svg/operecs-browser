@@ -1,0 +1,28 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Guide</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'">
+  <link rel="stylesheet" href="page.css">
+  <link rel="stylesheet" href="scenes.css">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body>
+  <main class="guide">
+    <header class="top">
+      <h1>Everything Operecs can do</h1>
+      <p id="progress"></p>
+      <div class="bar"><input id="q" type="search" placeholder="What do you want to do?" aria-label="Search the guide" autocomplete="off" spellcheck="false"><nav id="jump" aria-label="Parts of the guide"></nav></div>
+    </header>
+    <div id="groups"></div>
+    <p id="none" class="empty" role="status" hidden>Nothing about that. <kbd>⌘</kbd><kbd>K</kbd> also searches every command and setting.</p>
+    <footer class="end"><a href="browser://settings/#shortcuts">All keyboard shortcuts</a><a href="browser://whatsnew/">What’s new</a><a href="browser://settings/#hints">Hints</a></footer>
+  </main>
+  <script src="keys.js"></script>
+  <script src="features.js"></script>
+  <script src="scenes.js"></script>
+  <script src="feature-card.js"></script>
+  <script src="guide.js"></script>
+</body>
+</html>

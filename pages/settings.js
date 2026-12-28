@@ -15,41 +15,6 @@ const NAMES = {
   autoplay: 'Autoplay',
 };
 
-const ACCENT_SWATCHES = [
-  ['violet', 'Violet', '#9b6cff'],
-  ['blue', 'Blue', '#4f8cff'],
-  ['emerald', 'Emerald', '#2ecc8f'],
-  ['amber', 'Amber', '#f5a524'],
-  ['rose', 'Rose', '#f76a8a'],
-  ['cyan', 'Cyan', '#36c2d6'],
-];
-
-const TOOLBAR_ICONS = {
-  back: '<path d="M9.75 3.75 5.5 8l4.25 4.25"/>',
-  forward: '<path d="M6.25 3.75 10.5 8l-4.25 4.25"/>',
-  reload: '<path d="M13 8a5 5 0 1 1-1.46-3.54L13 5.9"/><path d="M13 2.75V5.9H9.85"/>',
-  home: '<path d="M2.75 7.25 8 2.75l5.25 4.5v5.25a1 1 0 0 1-1 1h-8.5a1 1 0 0 1-1-1z"/>',
-  shield: '<path d="M8 2 3.25 3.75v3.9c0 2.9 1.95 5.2 4.75 6.35 2.8-1.15 4.75-3.45 4.75-6.35v-3.9z"/>',
-  extensions: '<rect x="2.5" y="2.5" width="4.25" height="4.25" rx="1.1"/><rect x="2.5" y="9.25" width="4.25" height="4.25" rx="1.1"/><rect x="9.25" y="9.25" width="4.25" height="4.25" rx="1.1"/><path d="m11.375 1.9 2.725 2.725-2.725 2.725L8.65 4.625z"/>',
-  reader: '<path d="M3 4.25h10M3 8h10M3 11.75h6"/>',
-  media: '<path d="M3 6.5v3M6.35 4v8M9.65 5.5v5M13 7v2"/>',
-  apps: '<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M9.5 3v10"/><path d="M11.6 6h.4M11.6 8.25h.4"/>',
-  notes: '<rect x="3" y="2.5" width="10" height="11" rx="1.75"/><path d="M5.75 6h4.5M5.75 9h2.75"/>',
-  star: '<path d="m8 2.25 1.75 3.6 3.95.55-2.87 2.77.7 3.93L8 11.23 4.47 13.1l.7-3.93L2.3 6.4l3.95-.55z"/>',
-  later: '<path d="M8 4.5C6.8 3.6 5 3.25 2.5 3.25v8.5c2.5 0 4.3.35 5.5 1.25 1.2-.9 3-1.25 5.5-1.25v-8.5C11 3.25 9.2 3.6 8 4.5z"/><path d="M8 4.5V13"/>',
-  split: '<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M8 3v10"/>',
-  device: '<rect x="4.5" y="2" width="7" height="12" rx="1.75"/><path d="M7.25 11.75h1.5"/>',
-  screenshot: '<path d="M2.5 5.5V4A1.5 1.5 0 0 1 4 2.5h1.5M10.5 2.5H12A1.5 1.5 0 0 1 13.5 4v1.5M13.5 10.5V12a1.5 1.5 0 0 1-1.5 1.5h-1.5M5.5 13.5H4A1.5 1.5 0 0 1 2.5 12v-1.5"/><circle cx="8" cy="8" r="1.75"/>',
-  translate: '<path d="M2 4h6.25M5.125 2.5V4M7 4c-.5 2.4-2 4.2-4.5 5.25M3.5 4c.5 1.9 1.7 3.3 3.3 4.2"/><path d="M8 13.5l2.75-6.25 2.75 6.25M8.9 11.5h3.7"/>',
-  readAloud: '<path d="M2.75 6.25v3.5H5l3 2.5v-8.5l-3 2.5z"/><path d="M10.5 6.1a2.7 2.7 0 0 1 0 3.8M12.3 4.3a5.2 5.2 0 0 1 0 7.4"/>',
-  bookmarks: '<path d="M4.75 2.5h6.5a1 1 0 0 1 1 1v10L8 10.75 3.75 13.5v-10a1 1 0 0 1 1-1z"/>',
-  history: '<circle cx="8" cy="8" r="5.75"/><path d="M8 4.9V8l2.1 1.4"/>',
-  notifications: '<path d="M4 6.75a4 4 0 0 1 8 0V9.5l1.25 2H2.75L4 9.5z"/><path d="M6.6 13.4a1.5 1.5 0 0 0 2.8 0"/>',
-  downloads: '<path d="M8 2.5v7.5M4.75 6.75 8 10l3.25-3.25M3 13.25h10"/>',
-  profile: '<circle cx="8" cy="5.5" r="2.6"/><path d="M3 13.25c.4-2.5 2.4-4 5-4s4.6 1.5 5 4"/>',
-  settings: '<path d="M2.25 5h6M11.75 5h2M2.25 11h2M7.75 11h6"/><circle cx="10" cy="5" r="1.75"/><circle cx="6" cy="11" r="1.75"/>',
-};
-
 const list = document.getElementById('list');
 const adblock = document.getElementById('adblock');
 const allowlist = document.getElementById('allowlist');
@@ -134,122 +99,10 @@ function renderPaginatedList(container, items, pageSize, renderRow, emptyText, k
   }
 }
 
-// ---- Category Tabs & Tab Footer Pagination
-
-const TAB_ORDER = ['general', 'appearance', 'shortcuts', 'privacy', 'sites', 'profiles', 'sync', 'remote', 'system'];
-const TAB_TITLES = {
-  general: 'General & Search',
-  appearance: 'Appearance & Toolbar',
-  shortcuts: 'Keyboard Shortcuts',
-  privacy: 'Privacy & Security',
-  sites: 'Sites & Permissions',
-  profiles: 'Profiles & Autofill',
-  sync: 'Sync & Notes',
-  remote: 'Phone remote',
-  system: 'Apps, System & About',
-};
-let activeTabId = 'general';
-
-function selectSettingsTab(tabId, { scrollTop = true } = {}) {
-  if (!TAB_ORDER.includes(tabId)) tabId = 'general';
-  if (typeof stopShortcutRecording === 'function') stopShortcutRecording();
-  activeTabId = tabId;
-  const searchInput = document.getElementById('settings-search');
-  if (searchInput && searchInput.value.trim()) {
-    searchInput.value = '';
-    clearSearchFilter();
-  }
-  for (const btn of document.querySelectorAll('.settings-tab')) {
-    const active = btn.dataset.tab === tabId;
-    btn.classList.toggle('active', active);
-    btn.setAttribute('aria-selected', String(active));
-  }
-  for (const panel of document.querySelectorAll('.settings-panel')) {
-    const active = panel.dataset.tab === tabId;
-    panel.classList.toggle('active', active);
-    panel.hidden = !active;
-  }
-  updateTabPager();
-  if (scrollTop) window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-function updateTabPager() {
-  const idx = TAB_ORDER.indexOf(activeTabId);
-  const prevBtn = document.getElementById('tab-prev');
-  const nextBtn = document.getElementById('tab-next');
-  const dotsBox = document.getElementById('tab-dots');
-  if (!prevBtn || !nextBtn || !dotsBox) return;
-
-  if (idx > 0) {
-    prevBtn.disabled = false;
-    prevBtn.textContent = `← ${TAB_TITLES[TAB_ORDER[idx - 1]]}`;
-  } else {
-    prevBtn.disabled = true;
-    prevBtn.textContent = '← Previous';
-  }
-  if (idx < TAB_ORDER.length - 1) {
-    nextBtn.disabled = false;
-    nextBtn.textContent = `${TAB_TITLES[TAB_ORDER[idx + 1]]} →`;
-  } else {
-    nextBtn.disabled = true;
-    nextBtn.textContent = 'Next →';
-  }
-
-  dotsBox.textContent = '';
-  TAB_ORDER.forEach((id, i) => {
-    const dot = document.createElement('button');
-    dot.type = 'button';
-    dot.className = 'tab-dot' + (id === activeTabId ? ' active' : '');
-    dot.title = `${i + 1}. ${TAB_TITLES[id]}`;
-    dot.setAttribute('aria-label', TAB_TITLES[id]);
-    dot.textContent = String(i + 1);
-    dot.addEventListener('click', () => selectSettingsTab(id));
-    dotsBox.append(dot);
-  });
-}
-
-for (const btn of document.querySelectorAll('.settings-tab')) {
-  btn.addEventListener('click', () => selectSettingsTab(btn.dataset.tab));
-}
-document.getElementById('tab-prev').addEventListener('click', () => {
-  const idx = TAB_ORDER.indexOf(activeTabId);
-  if (idx > 0) selectSettingsTab(TAB_ORDER[idx - 1]);
-});
-document.getElementById('tab-next').addEventListener('click', () => {
-  const idx = TAB_ORDER.indexOf(activeTabId);
-  if (idx < TAB_ORDER.length - 1) selectSettingsTab(TAB_ORDER[idx + 1]);
-});
-
-// (here, not with the shortcuts code below: opening Settings at a section uses them right away)
-let recordingShortcutId = null;
-let recordingShortcutEl = null;
-
-function handleHashNavigation() {
-  const h = (location.hash || '').replace(/^#/, '');
-  if (!h) return updateTabPager();
-  if (h === 'clear') {
-    selectSettingsTab('privacy', { scrollTop: false });
-    setTimeout(() => document.getElementById('clear')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
-  } else if (h.startsWith('site=')) {
-    selectSettingsTab('sites', { scrollTop: false });
-    showSite(decodeURIComponent(h.slice(5)));
-  } else if (h === 'profiles') {
-    selectSettingsTab('profiles', { scrollTop: false });
-  } else if (TAB_ORDER.includes(h)) {
-    selectSettingsTab(h, { scrollTop: false });
-  } else {
-    const target = document.getElementById(h);
-    const panel = target && target.closest('.settings-panel');
-    if (panel && panel.dataset.tab) {
-      selectSettingsTab(panel.dataset.tab, { scrollTop: false });
-      setTimeout(() => target.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
-    }
-  }
-}
-window.addEventListener('hashchange', handleHashNavigation);
-handleHashNavigation();
-
 // ---- Settings loading & rendering
+
+let activeTabId = 'general'; // the page shown (settings-nav.js)
+let afterSettings = () => {}; // …which draws what depends on them once they're in the page
 
 let latestToolbarButtons = {};
 let latestToolbarOrder = [];
@@ -257,6 +110,8 @@ let latestToolbarDefs = [];
 let latestShortcutGroups = [];
 let customShortcuts = {};
 
+let settingsArrived;
+const settingsReady = new Promise((r) => (settingsArrived = r));
 async function loadSettings() {
   const s = await browserAPI.getSettings();
   document.documentElement.dataset.accent = s.accentColor || 'violet';
@@ -348,6 +203,7 @@ async function loadSettings() {
   document.getElementById('hide-local-address').checked = !!s.hideLocalAddress;
   document.getElementById('float-video').checked = s.floatVideo !== false;
   document.getElementById('shelf-on-drag').checked = s.shelfOnDrag !== false;
+  document.getElementById('hints').checked = s.hints !== false;
   for (const [id, key] of CALL_CHECKS) document.getElementById(id).checked = s[key] !== false;
   document.getElementById('passwords-card').hidden = !s.applePasswordsHere;
   document.getElementById('apple-passwords').checked = !!s.applePasswordsOn;
@@ -357,7 +213,6 @@ async function loadSettings() {
   document.getElementById('one-sound').checked = s.oneSound !== false;
   document.getElementById('youtube-ads').checked = s.youtubeAds === true;
   document.getElementById('skip-sponsors').checked = s.skipSponsors === true;
-  document.getElementById('hide-keys').textContent = /Mac/.test(navigator.platform) ? '⇧⌘H' : 'Ctrl+Shift+H';
   renderPaginatedList(
     document.getElementById('hidden-elements'),
     Object.entries(s.hiddenElements || {}).sort((a, b) => a[0].localeCompare(b[0])),
@@ -400,127 +255,8 @@ async function loadSettings() {
     },
     'None.',
   );
-}
-
-function renderToolbarButtons(defs, state) {
-  const grid = document.getElementById('toolbar-buttons-grid');
-  if (!grid) return;
-  grid.textContent = '';
-  const order = latestToolbarOrder;
-  const rank = (d) => (order.includes(d.id) ? order.indexOf(d.id) : 100 + defs.indexOf(d));
-  const sorted = [...defs].sort((a, b) => rank(a) - rank(b));
-  const move = async (id, before) => {
-    const ids = sorted.map((d) => d.id).filter((x) => x !== id && x !== 'home');
-    ids.splice(before === null ? ids.length : ids.indexOf(before), 0, id);
-    latestToolbarOrder = ids;
-    await browserAPI.setSetting('toolbarOrder', ids);
-    renderToolbarButtons(latestToolbarDefs, latestToolbarButtons);
-    const again = grid.querySelector(`[data-id="${id}"]`);
-    if (again) again.focus();
-  };
-  // what the toolbar looks like with these buttons, in this order
-  const preview = document.getElementById('toolbar-preview');
-  const ico = (id) => `<svg viewBox="0 0 16 16" aria-hidden="true">${TOOLBAR_ICONS[id] || ''}</svg>`;
-  const shown = sorted.filter((d) => state[d.id] && d.id !== 'home' && d.id !== 'later');
-  preview.innerHTML = `<span class="tp-nav">${['back', 'forward', 'reload'].map(ico).join('')}${state.home ? ico('home') : ''}</span><span class="tp-address">Search or enter address${state.later ? `<i>${ico('later')}</i>` : ''}</span><span class="tp-buttons"></span>`;
-  for (const d of shown) {
-    const b = document.createElement('span');
-    b.title = d.label;
-    b.innerHTML = ico(d.id);
-    preview.querySelector('.tp-buttons').append(b);
-  }
-  for (const d of sorted) {
-    const isOn = !!state[d.id];
-    const card = document.createElement('button');
-    card.type = 'button';
-    card.className = 'toolbar-btn-card' + (isOn ? ' on' : '');
-    card.setAttribute('aria-pressed', String(isOn));
-
-    const iconWrap = document.createElement('span');
-    iconWrap.className = 'toolbar-btn-ico';
-    iconWrap.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${TOOLBAR_ICONS[d.id] || ''}</svg>`;
-
-    const meta = document.createElement('span');
-    meta.className = 'toolbar-btn-meta';
-    const title = document.createElement('span');
-    title.className = 'toolbar-btn-name';
-    title.textContent = d.label;
-    const badge = document.createElement('span');
-    badge.className = 'toolbar-btn-state';
-    badge.textContent = isOn ? 'Shown in toolbar' : 'Hidden';
-    meta.append(title, badge);
-
-    card.append(iconWrap, meta);
-    card.dataset.id = d.id;
-    if (d.id !== 'home') {
-      // the Home button sits at the start of the toolbar, the rest can be put in any order
-      card.draggable = true;
-      card.title = 'Click to show or hide. Drag (or Alt+arrow keys) to move.';
-      card.addEventListener('dragstart', (e) => {
-        e.dataTransfer.setData('text/x-operecs-button', d.id);
-        card.classList.add('dragging');
-      });
-      card.addEventListener('dragend', () => card.classList.remove('dragging'));
-      card.addEventListener('dragover', (e) => {
-        if (!e.dataTransfer.types.includes('text/x-operecs-button')) return;
-        e.preventDefault();
-        card.classList.add('drop-before');
-      });
-      card.addEventListener('dragleave', () => card.classList.remove('drop-before'));
-      card.addEventListener('drop', (e) => {
-        e.preventDefault();
-        const id = e.dataTransfer.getData('text/x-operecs-button');
-        if (id && id !== d.id) move(id, d.id);
-      });
-      card.addEventListener('keydown', (e) => {
-        if (!e.altKey || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
-        e.preventDefault();
-        const ids = sorted.map((x) => x.id).filter((x) => x !== 'home');
-        const i = ids.indexOf(d.id) + (e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 2);
-        if (i >= 0 && i <= ids.length) move(d.id, ids[i] === undefined ? null : ids[i]);
-      });
-    }
-    card.addEventListener('click', async () => {
-      const next = { ...latestToolbarButtons, [d.id]: !isOn };
-      latestToolbarButtons = next;
-      if (d.id === 'home') document.getElementById('show-home').checked = !!next.home;
-      await browserAPI.setSetting('toolbarButtons', next);
-      renderToolbarButtons(latestToolbarDefs, latestToolbarButtons);
-    });
-    grid.append(card);
-  }
-}
-
-document.getElementById('toolbar-reset').addEventListener('click', async () => {
-  const defaults = {};
-  for (const d of latestToolbarDefs) defaults[d.id] = !!d.defaultOn;
-  latestToolbarButtons = defaults;
-  latestToolbarOrder = [];
-  await browserAPI.setSetting('toolbarOrder', []);
-  document.getElementById('show-home').checked = !!defaults.home;
-  await browserAPI.setSetting('toolbarButtons', defaults);
-  renderToolbarButtons(latestToolbarDefs, latestToolbarButtons);
-});
-
-function renderAccentSwatches(current) {
-  const box = document.getElementById('accent-swatches');
-  box.textContent = '';
-  for (const [id, label, hex] of ACCENT_SWATCHES) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'accent-swatch' + (id === current ? ' sel' : '');
-    btn.style.background = hex;
-    btn.title = label;
-    btn.setAttribute('role', 'radio');
-    btn.setAttribute('aria-label', label);
-    btn.setAttribute('aria-checked', String(id === current));
-    btn.addEventListener('click', async () => {
-      document.documentElement.dataset.accent = id;
-      await browserAPI.setSetting('accentColor', id);
-      renderAccentSwatches(id);
-    });
-    box.append(btn);
-  }
+  settingsArrived();
+  afterSettings();
 }
 
 function renderProtocolHandlers(handlers) {
@@ -690,6 +426,8 @@ document.getElementById('perm-add').addEventListener('submit', async (e) => {
 
 load();
 
+window.addEventListener('focus', () => !recording && loadSettings()); // (something may have changed it from a menu)
+
 // ---- About / updates
 
 const aboutStatus = document.getElementById('about-status');
@@ -794,12 +532,13 @@ const LEVEL_NOTES = {
   off: 'Sites can track you and show ads. Warnings about dangerous sites stay on.',
   standard: 'Blocks ads, trackers, cookie banners and fingerprinting. Works with nearly every site.',
   strict: 'Standard, and other sites learn less: no page addresses when you follow a link, no network addresses, and a warning before any site without a secure connection. A few sites may not work right.',
-  custom: 'Your own mix of the switches below. Move the slider to go back to a preset.',
+  custom: 'Your own mix of the switches below. Choose one of the three to go back to a preset.',
 };
 const protection = document.getElementById('protection');
 function showProtection(level) {
   if (level !== 'custom') protection.value = String(LEVELS.indexOf(level));
   protection.classList.toggle('custom', level === 'custom');
+  for (const l of document.querySelectorAll('.level')) l.classList.toggle('on', level !== 'custom' && LEVELS[l.dataset.level] === level);
   protection.setAttribute('aria-valuetext', level === 'custom' ? 'Custom' : level[0].toUpperCase() + level.slice(1));
   document.getElementById('protection-note').textContent = LEVEL_NOTES[level];
 }
@@ -810,6 +549,13 @@ const setProtection = async () => {
 protection.addEventListener('change', setProtection);
 // from "Custom", clicking the stop the handle is already on changes nothing by itself
 protection.addEventListener('click', () => protection.classList.contains('custom') && setProtection());
+for (const l of document.querySelectorAll('.level')) {
+  l.addEventListener('click', () => {
+    protection.value = l.dataset.level;
+    protection.focus();
+    setProtection();
+  });
+}
 // the switches move the slider
 for (const id of ['adblock', 'reject-cookies', 'fingerprinting-protection', 'gpc', 'strip-tracking', 'https-only', 'trim-referrer', 'hide-local-address']) {
   document.getElementById(id).addEventListener('change', () => setTimeout(async () => showProtection((await browserAPI.getSettings()).protectionLevel))); // after the switch itself is saved
@@ -818,6 +564,7 @@ document.getElementById('trim-referrer').addEventListener('change', (e) => brows
 document.getElementById('hide-local-address').addEventListener('change', (e) => browserAPI.setSetting('hideLocalAddress', e.target.checked));
 for (const [id, key] of CALL_CHECKS) document.getElementById(id).addEventListener('change', (e) => browserAPI.setSetting(key, e.target.checked));
 document.getElementById('shelf-on-drag').addEventListener('change', (e) => browserAPI.setSetting('shelfOnDrag', e.target.checked));
+document.getElementById('hints').addEventListener('change', (e) => browserAPI.setSetting('hints', e.target.checked));
 document.getElementById('float-video').addEventListener('change', (e) => browserAPI.setSetting('floatVideo', e.target.checked));
 
 // ---- Third-party cookies
@@ -928,50 +675,6 @@ document.getElementById('reset-settings').addEventListener('click', async (e) =>
   await browserAPI.resetSettings();
   location.reload();
 });
-
-// ---- Cross-tab Search Filtering
-function clearSearchFilter() {
-  document.getElementById('settings-search-empty').hidden = true;
-  document.getElementById('settings-tab-pager').hidden = false;
-  for (const card of document.querySelectorAll('.settings-card')) {
-    card.classList.remove('filtered-out');
-  }
-  for (const panel of document.querySelectorAll('.settings-panel')) {
-    const active = panel.dataset.tab === activeTabId;
-    panel.classList.toggle('active', active);
-    panel.hidden = !active;
-  }
-}
-
-(() => {
-  const cards = [...document.querySelectorAll('.settings-card')].filter((c) => c.id !== 'settings-search-empty');
-  const cardText = (c) =>
-    (c.textContent + ' ' + [...c.querySelectorAll('option, input')].map((el) => el.textContent || el.placeholder || '').join(' ')).toLowerCase();
-
-  document.getElementById('settings-search').addEventListener('input', (e) => {
-    const words = e.target.value.toLowerCase().split(/\s+/).filter(Boolean);
-    if (!words.length) {
-      clearSearchFilter();
-      return;
-    }
-    document.getElementById('settings-tab-pager').hidden = true;
-    let totalShown = 0;
-    for (const panel of document.querySelectorAll('.settings-panel')) {
-      const panelCards = [...panel.querySelectorAll('.settings-card')];
-      let panelMatches = 0;
-      for (const card of panelCards) {
-        const match = words.every((w) => cardText(card).includes(w));
-        card.classList.toggle('filtered-out', !match);
-        if (match) {
-          panelMatches++;
-          totalShown++;
-        }
-      }
-      panel.hidden = panelMatches === 0;
-    }
-    document.getElementById('settings-search-empty').hidden = totalShown > 0;
-  });
-})();
 
 // ---- HTTPS-Only, memory saver, languages
 document.getElementById('https-only').addEventListener('change', (e) => browserAPI.setSetting('httpsOnly', e.target.checked));
@@ -1167,7 +870,7 @@ document.getElementById('import-browser').addEventListener('click', () => {
 });
 document.getElementById('export-all').addEventListener('click', async () => {
   const dir = await browserAPI.exportAllData();
-  document.getElementById('export-result').textContent = dir ? `Saved to ${dir}` : '';
+  if (dir) document.getElementById('export-result').textContent = `Saved to ${dir}`;
 });
 
 document.getElementById('restore-data').addEventListener('click', async () => {
@@ -1426,393 +1129,6 @@ document.getElementById('vertical-newtab-under').addEventListener('change', (e) 
 document.getElementById('reject-cookies').addEventListener('change', (e) => browserAPI.setSetting('rejectCookies', e.target.checked));
 document.getElementById('fingerprinting-protection').addEventListener('change', (e) => browserAPI.setSetting('fingerprintingProtection', e.target.checked));
 
-// ---- Keyboard Shortcuts (Phi-style full customizer)
-
-const CODE_TO_SHORTCUT_KEY = {
-  BracketLeft: '[',
-  BracketRight: ']',
-  Backslash: '\\',
-  Semicolon: ';',
-  Quote: "'",
-  Comma: ',',
-  Period: '.',
-  Slash: '/',
-  Backquote: '`',
-  Minus: '-',
-  Equal: '=',
-  Space: 'Space',
-  Tab: 'Tab',
-  Backspace: 'Backspace',
-  Delete: 'Delete',
-  Enter: 'Enter',
-  Escape: 'Esc',
-  ArrowUp: 'Up',
-  ArrowDown: 'Down',
-  ArrowLeft: 'Left',
-  ArrowRight: 'Right',
-  Home: 'Home',
-  End: 'End',
-  PageUp: 'PageUp',
-  PageDown: 'PageDown',
-};
-
-const KEY_SYMBOL_MAP = {
-  LEFT: '←',
-  RIGHT: '→',
-  UP: '↑',
-  DOWN: '↓',
-  BACKSPACE: '⌫',
-  DELETE: '⌦',
-  TAB: '⇥',
-  ENTER: '↩',
-  RETURN: '↩',
-  ESC: '⎋',
-  ESCAPE: '⎋',
-  SPACE: 'Space',
-  PLUS: '+',
-};
-
-function normalizeShortcutAcc(acc) {
-  if (!acc || typeof acc !== 'string') return '';
-  const parts = acc.split('+').map((p) => p.trim()).filter(Boolean);
-  if (!parts.length) return '';
-  let cmd = false;
-  let ctrl = false;
-  let alt = false;
-  let shift = false;
-  let key = '';
-  for (let i = 0; i < parts.length; i++) {
-    const p = parts[i].toLowerCase();
-    if (p === 'cmdorctrl' || p === 'commandorcontrol' || p === 'cmd' || p === 'command' || p === 'meta' || p === 'super') {
-      cmd = true;
-    } else if (p === 'ctrl' || p === 'control') {
-      ctrl = true;
-    } else if (p === 'alt' || p === 'option') {
-      alt = true;
-    } else if (p === 'shift') {
-      shift = true;
-    } else {
-      key = parts[i];
-    }
-  }
-  if (!key) return '';
-  const ku = key.toUpperCase();
-  if (ku === 'ARROWLEFT') key = 'Left';
-  else if (ku === 'ARROWRIGHT') key = 'Right';
-  else if (ku === 'ARROWUP') key = 'Up';
-  else if (ku === 'ARROWDOWN') key = 'Down';
-  else if (ku === 'ESCAPE') key = 'Esc';
-  else if (ku === 'RETURN') key = 'Enter';
-  else if (ku === 'SPACEBAR' || key === ' ') key = 'Space';
-  else if (ku === 'PLUS') key = '=';
-  else if (key.length === 1) key = key.toUpperCase();
-  const out = [];
-  if (cmd) out.push('Cmd');
-  if (ctrl) out.push('Ctrl');
-  if (alt) out.push('Alt');
-  if (shift) out.push('Shift');
-  out.push(key);
-  return out.join('+');
-}
-
-function formatShortcutBadge(acc) {
-  const norm = normalizeShortcutAcc(acc);
-  if (!norm) return '';
-  const parts = norm.split('+');
-  const key = parts[parts.length - 1];
-  const mods = new Set(parts.slice(0, -1));
-  let out = '';
-  if (mods.has('Ctrl')) out += '⌃';
-  if (mods.has('Alt')) out += '⌥';
-  if (mods.has('Shift')) out += '⇧';
-  if (mods.has('Cmd')) out += '⌘';
-  const keySym = KEY_SYMBOL_MAP[key.toUpperCase()] || key;
-  return browserAPI.keys(out + keySym);
-}
-
-function eventToShortcutAccelerator(e) {
-  if (['Meta', 'Control', 'Alt', 'Shift', 'CapsLock'].includes(e.key)) return null;
-  const parts = [];
-  if (e.metaKey) parts.push('CmdOrCtrl');
-  if (e.ctrlKey) parts.push('Ctrl');
-  if (e.altKey) parts.push('Alt');
-  if (e.shiftKey) parts.push('Shift');
-
-  let key = '';
-  const code = e.code || '';
-  if (/^Key[A-Z]$/.test(code)) {
-    key = code.slice(3);
-  } else if (/^Digit[0-9]$/.test(code)) {
-    key = code.slice(5);
-  } else if (/^F([1-9]|1\d|2[0-4])$/.test(code)) {
-    key = code;
-  } else if (CODE_TO_SHORTCUT_KEY[code]) {
-    key = CODE_TO_SHORTCUT_KEY[code];
-  } else if (e.key && e.key.length === 1) {
-    key = e.key.toUpperCase();
-  } else if (e.key) {
-    key = e.key;
-  }
-  if (!key) return null;
-  if (!parts.length && !/^F([1-9]|1\d|2[0-4])$/.test(key)) return null;
-  parts.push(key);
-  return parts.join('+');
-}
-
-
-function stopShortcutRecording() {
-  if (!recordingShortcutId && !recordingShortcutEl) return;
-  recordingShortcutId = null;
-  if (recordingShortcutEl) {
-    recordingShortcutEl.classList.remove('recording');
-    recordingShortcutEl = null;
-  }
-  if (window.browserAPI && browserAPI.setShortcutRecording) {
-    browserAPI.setShortcutRecording(false);
-  }
-}
-
-function startShortcutRecording(el, id) {
-  if (recordingShortcutId === id) {
-    stopShortcutRecording();
-    renderShortcutsEditor();
-    return;
-  }
-  stopShortcutRecording();
-  recordingShortcutId = id;
-  recordingShortcutEl = el;
-  el.classList.add('recording');
-  el.classList.remove('unassigned');
-  el.textContent = 'Press shortcut…';
-  if (window.browserAPI && browserAPI.setShortcutRecording) {
-    browserAPI.setShortcutRecording(true);
-  }
-}
-
-function getEffectiveShortcut(item) {
-  if (Object.prototype.hasOwnProperty.call(customShortcuts, item.id)) {
-    return customShortcuts[item.id] || '';
-  }
-  return item.defaultKey || '';
-}
-
-function renderShortcutsEditor() {
-  const container = document.getElementById('shortcuts-list');
-  const restoreAllBtn = document.getElementById('shortcuts-restore-all');
-  const searchInput = document.getElementById('shortcuts-search');
-  if (!container) return;
-
-  const hasOverrides = Object.keys(customShortcuts).length > 0;
-  if (restoreAllBtn) restoreAllBtn.hidden = !hasOverrides;
-
-  // Build conflict map across all effective shortcuts
-  const byNormKey = new Map();
-  for (const group of latestShortcutGroups) {
-    for (const item of group.items || []) {
-      if (item.fixed) continue;
-      const eff = getEffectiveShortcut(item);
-      const norm = normalizeShortcutAcc(eff);
-      if (!norm) continue;
-      if (!byNormKey.has(norm)) byNormKey.set(norm, []);
-      byNormKey.get(norm).push(item);
-    }
-  }
-
-  const query = (searchInput ? searchInput.value : '').trim().toLowerCase();
-  container.textContent = '';
-  let visibleCount = 0;
-
-  for (const group of latestShortcutGroups) {
-    const matchingItems = (group.items || []).filter((item) => {
-      if (!query) return true;
-      const eff = item.fixed ? item.displayKey : getEffectiveShortcut(item);
-      const badge = item.fixed ? item.displayKey : formatShortcutBadge(eff);
-      const haystack = `${group.title} ${item.label} ${badge} ${eff}`.toLowerCase();
-      return query.split(/\s+/).every((w) => haystack.includes(w));
-    });
-    if (!matchingItems.length) continue;
-    visibleCount += matchingItems.length;
-
-    const card = document.createElement('div');
-    card.className = 'settings-card shortcuts-group-card';
-
-    const h2 = document.createElement('h2');
-    h2.textContent = group.title;
-    card.append(h2);
-
-    const rowsWrap = document.createElement('div');
-    rowsWrap.className = 'shortcuts-rows';
-
-    for (const item of matchingItems) {
-      const row = document.createElement('div');
-      row.className = 'row shortcut-row';
-
-      const main = document.createElement('div');
-      main.className = 'main shortcut-main';
-
-      const title = document.createElement('div');
-      title.className = 't';
-      title.textContent = item.label;
-      main.append(title);
-
-      const actions = document.createElement('div');
-      actions.className = 'shortcut-actions';
-
-      if (item.fixed) {
-        const kbd = document.createElement('kbd');
-        kbd.className = 'shortcut-kbd fixed';
-        kbd.textContent = item.displayKey;
-        kbd.title = 'Built-in system shortcut';
-        actions.append(kbd);
-      } else {
-        const isOverridden = Object.prototype.hasOwnProperty.call(customShortcuts, item.id);
-        const eff = getEffectiveShortcut(item);
-        const norm = normalizeShortcutAcc(eff);
-        const conflicts = norm ? (byNormKey.get(norm) || []).filter((other) => other.id !== item.id) : [];
-
-        if (conflicts.length > 0) {
-          const conflictNote = document.createElement('div');
-          conflictNote.className = 'shortcut-conflict';
-          conflictNote.textContent = `Conflicts with: ${conflicts.map((c) => c.label).join(', ')}`;
-          main.append(conflictNote);
-        }
-
-        if (isOverridden) {
-          const restoreBtn = document.createElement('button');
-          restoreBtn.type = 'button';
-          restoreBtn.className = 'shortcut-restore';
-          restoreBtn.textContent = 'Restore';
-          restoreBtn.title = `Restore default (${formatShortcutBadge(item.defaultKey) || 'None'})`;
-          restoreBtn.addEventListener('click', async () => {
-            stopShortcutRecording();
-            delete customShortcuts[item.id];
-            await browserAPI.setSetting('shortcuts', customShortcuts);
-            renderShortcutsEditor();
-          });
-          actions.append(restoreBtn);
-        }
-
-        const kbd = document.createElement('kbd');
-        kbd.className = 'editable shortcut-kbd';
-        if (!eff) {
-          kbd.classList.add('unassigned');
-          kbd.textContent = 'Add New';
-        } else {
-          kbd.textContent = formatShortcutBadge(eff);
-        }
-        if (conflicts.length > 0) {
-          kbd.classList.add('conflict');
-        }
-        if (recordingShortcutId === item.id) {
-          kbd.classList.add('recording');
-          kbd.classList.remove('unassigned');
-          kbd.textContent = 'Press shortcut…';
-          recordingShortcutEl = kbd;
-        }
-        kbd.tabIndex = 0;
-        kbd.setAttribute('role', 'button');
-        kbd.setAttribute('aria-label', `${item.label} shortcut: ${kbd.textContent}. Click to record new shortcut.`);
-        kbd.title = 'Click to record a new shortcut (⌫ to disable, Esc to cancel)';
-        kbd.addEventListener('click', (e) => {
-          e.stopPropagation();
-          startShortcutRecording(kbd, item.id);
-        });
-        kbd.addEventListener('keydown', (e) => {
-          if (!recordingShortcutId && (e.key === 'Enter' || e.key === ' ')) {
-            e.preventDefault();
-            e.stopPropagation();
-            startShortcutRecording(kbd, item.id);
-          }
-        });
-        actions.append(kbd);
-      }
-
-      row.append(main, actions);
-      rowsWrap.append(row);
-    }
-
-    card.append(rowsWrap);
-    container.append(card);
-  }
-
-  if (visibleCount === 0) {
-    const empty = document.createElement('div');
-    empty.className = 'settings-card empty';
-    empty.textContent = 'No keyboard shortcuts match your search.';
-    container.append(empty);
-  }
-}
-
-document.getElementById('shortcuts-search')?.addEventListener('input', () => {
-  stopShortcutRecording();
-  renderShortcutsEditor();
-});
-
-document.getElementById('shortcuts-restore-all')?.addEventListener('click', async () => {
-  stopShortcutRecording();
-  customShortcuts = {};
-  await browserAPI.setSetting('shortcuts', {});
-  renderShortcutsEditor();
-});
-
-window.addEventListener(
-  'keydown',
-  async (e) => {
-    if (!recordingShortcutId) return;
-    e.preventDefault();
-    e.stopPropagation();
-
-    if (e.key === 'Escape') {
-      stopShortcutRecording();
-      renderShortcutsEditor();
-      return;
-    }
-
-    if ((e.key === 'Backspace' || e.key === 'Delete') && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
-      const id = recordingShortcutId;
-      stopShortcutRecording();
-      customShortcuts[id] = '';
-      await browserAPI.setSetting('shortcuts', customShortcuts);
-      renderShortcutsEditor();
-      return;
-    }
-
-    const acc = eventToShortcutAccelerator(e);
-    if (!acc) return;
-    const id = recordingShortcutId;
-    stopShortcutRecording();
-    const groupItem = latestShortcutGroups.flatMap((g) => g.items || []).find((i) => i.id === id);
-    if (groupItem && normalizeShortcutAcc(acc) === normalizeShortcutAcc(groupItem.defaultKey)) {
-      delete customShortcuts[id];
-    } else {
-      customShortcuts[id] = acc;
-    }
-    await browserAPI.setSetting('shortcuts', customShortcuts);
-    renderShortcutsEditor();
-  },
-  true,
-);
-
-window.addEventListener('mousedown', (e) => {
-  if (!recordingShortcutId) return;
-  if (recordingShortcutEl && recordingShortcutEl.contains(e.target)) return;
-  stopShortcutRecording();
-  renderShortcutsEditor();
-});
-
-window.addEventListener('blur', () => {
-  if (recordingShortcutId) {
-    stopShortcutRecording();
-    renderShortcutsEditor();
-  }
-});
-
-window.addEventListener('focus', () => {
-  if (!recordingShortcutId) loadSettings();
-});
-
-
-
 // ---- Sync (sync.js): set up a chain, join one, choose what syncs, see devices
 
 const syncEl = (id) => document.getElementById(id);
@@ -1955,7 +1271,7 @@ async function loadAgent() {
   const s = await browserAPI.getSettings();
   document.getElementById('agent-access').checked = !!s.agentAccess;
   document.getElementById('agent-read-tabs').checked = !!s.agentReadTabs;
-  document.getElementById('agent-read-tabs').disabled = !s.agentAccess;
+  afterSettings();
   const c = await browserAPI.agentConnection();
   document.getElementById('agent-connect').hidden = !c.on;
   if (c.on) {
@@ -2066,29 +1382,11 @@ setInterval(() => {
 loadRemote();
 // hidden until the server in between offers it
 browserAPI.remoteAvailable().then((ready) => {
-  document.querySelector('.settings-tab[data-tab="remote"]').hidden = !ready;
+  document.querySelector('#settings-tabs [data-tab="remote"]').hidden = !ready;
   document.getElementById('remote-missing').hidden = ready;
   document.getElementById('remote-card').hidden = !ready;
-  const at = TAB_ORDER.indexOf('remote');
-  if (ready && at === -1) TAB_ORDER.splice(TAB_ORDER.indexOf('system'), 0, 'remote');
-  if (!ready && at !== -1 && activeTabId !== 'remote') TAB_ORDER.splice(at, 1);
-  updateTabPager();
+  if (activeTabId === 'general') drawGlance();
 });
-
-// ---- layout: each switch's explanation, written in brackets, becomes a quieter second line
-for (const label of document.querySelectorAll('.settings-card label.check')) {
-  const text = [...label.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && /\S/.test(n.nodeValue));
-  const m = text && /^(.*?)\s*\(([^()]*(?:\([^()]*\)[^()]*)*)\)\s*$/.exec(text.nodeValue);
-  if (!m || label.querySelector('kbd')) continue;
-  const name = document.createElement('span');
-  name.className = 'check-text';
-  name.textContent = m[1].trim();
-  const sub = document.createElement('span');
-  sub.className = 'check-sub';
-  sub.textContent = m[2].charAt(0).toUpperCase() + m[2].slice(1);
-  name.append(sub);
-  text.replaceWith(name);
-}
 
 // ---- tab previews
 document.getElementById('tab-preview').addEventListener('change', (e) => {
@@ -2137,8 +1435,10 @@ async function showSite(site) {
   body.append(stored);
   const row = (label, control) => {
     const r = document.createElement('label');
-    r.className = 'dns';
-    r.append(document.createTextNode(label), control);
+    r.className = 'set';
+    const text = document.createElement('span');
+    text.append(Object.assign(document.createElement('b'), { textContent: label }));
+    r.append(text, control);
     body.append(r);
   };
   for (const { origin, decisions } of d.origins) {

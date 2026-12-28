@@ -821,11 +821,12 @@ body.box-out:not(.app) #omnibox > * { opacity: 0; transition-duration: 0s; }
 }
 .page-frame.front { box-shadow: 0 0 0 1.5px var(--violet), 0 8px 24px -8px rgba(0, 0, 0, 0.32); }
 
-/* the shelf's mark in the margin at the window's edge, while there is something on it (lib/shelf.js) */
+/* the shelf's mark in the margin at the window's edge, fainter while there is nothing on it (lib/shelf.js) */
 #shelf-edge { position: fixed; right: 0; top: calc(50% + var(--bar) / 2); z-index: 4; width: 8px; height: 88px; padding: 0; transform: translateY(-50%); display: grid; place-items: center; -webkit-app-region: no-drag; }
 #shelf-edge[hidden] { display: none; }
 #shelf-edge i { width: 3px; height: 40px; border-radius: 2px; background: var(--quiet); transition: height 0.18s var(--ease), background-color 0.12s; }
-#shelf-edge:is(:hover, :focus-visible) i { height: 72px; background: var(--violet); }
+#shelf-edge.empty i { height: 28px; opacity: 0.45; }
+#shelf-edge:is(:hover, :focus-visible) i { opacity: 1; height: 72px; background: var(--violet); }
 #shelf-edge:focus-visible { outline: none; }
 
 /* ---------------------------------------------------------------- a space's own look (ui/spaces.js) */

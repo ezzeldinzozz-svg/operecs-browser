@@ -1,0 +1,22 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Hint</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'">
+  <link rel="stylesheet" href="page.css">
+  <link rel="stylesheet" href="scenes.css">
+  <link rel="stylesheet" href="hint.css">
+</head>
+<body>
+  <section id="hint" role="status">
+    <div id="picture"></div>
+    <div class="words"><b id="title"></b><p id="text"></p><div class="do"><button id="try">Try it</button><a id="more" href="#">More like this</a></div></div>
+    <button id="close" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.500 4.500 7 7M11.500 4.500l-7 7"/></svg></button>
+  </section>
+  <script src="keys.js"></script>
+  <script src="features.js"></script>
+  <script src="scenes.js"></script>
+  <script src="hint.js"></script>
+</body>
+</html>

@@ -62,6 +62,7 @@ Edit freely: move lines between sections, delete what you don't want, add your o
 - [x] Accent color choice; compact mode
 - [x] Customizable toolbar buttons (Settings icon + toggleable Split View, Screenshot, Translate, Read Aloud, Bookmarks, History, Downloads, Profile, Star, Shield, Home via right-click or Settings)
 - [x] Tabbed Settings dashboard with card layout and list pagination
+- [x] Settings redone: 13 pages, a live window, a drawn keyboard, every single setting findable (2026-12-28)
 - [x] Keyboard shortcut customization
 - [x] Install a site as an app (PWA windows)
 - [x] Websites registering as handlers for link types (`navigator.registerProtocolHandler`)
@@ -93,8 +94,9 @@ Edit freely: move lines between sections, delete what you don't want, add your o
 - [x] Step back (⇧⌘\, a pinch, or the button behind the tabs): every tab as a picture in one room; click, type, flick to close, Quiet the old ones and put them back (2026-12-27)
 - [x] One way of moving everywhere: panels grow out of their button and go back into it, tabs glide, the highlight slides (2026-12-27)
 - [x] One search box: the address bar, ⌘K, the new tab's box and the launcher are the same thing, with a look at the tab, note or saved page beside it (2026-12-28)
+- [x] Finding what's there: a Guide with a moving picture and Try it for every feature, the same cards in What's new, one-time hints, a shelf you can see (2026-12-28)
 - [ ] A new tab page with life in it (the blocks and the dot)
-- [ ] The browser's own pages: What's new as a showpiece, real icons, no blank flash when they open, slimmer scroll bars
+- [ ] The browser's own pages: real icons, no blank flash when they open, slimmer scroll bars
 
 **Code review (owner, 2026-12-27)**
 - [x] Read all of it, fix what was wrong (list in What's new, v0.31.0), settings and the profile file in modules of their own, checks for all of it
@@ -280,7 +282,7 @@ notifications that open their tab.
 **Extensions:** Chrome Web Store install, toolbar buttons, turn on/off, hide buttons, remove.
 
 **Look & settings:** Operecs design (dark/light/system theme, private window frame, page card),
-an onboarding on the first run (a small window over the browser; Help → Welcome to Operecs), settings with search, spellcheck with custom dictionary, website languages,
+an onboarding on the first run (a small window over the browser; Help → Welcome to Operecs), a guide to every feature (Help → Guide), settings with search, spellcheck with custom dictionary, website languages,
 memory saver and task manager, error pages for offline / not found / certificate / proxy /
 Wi-Fi sign-in.
 

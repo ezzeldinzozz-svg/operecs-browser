@@ -284,7 +284,7 @@ async function shelf() {
   await t.until(async () => !(await kinds()).length);
   await shelf('shelf.forgetGone(); return 1');
   check('emptied, its own copies are gone too', await t.until(() => t.main(`return !req('fs').existsSync(${JSON.stringify(copy)})`)));
-  check('private windows have none', await shelf("const p = M.createWindow({ private: true, hidden: true }); await sleep(300); shelf.toggle(p); await sleep(200); const none = !p.shelf && shelf.count(p) === 0; p.win.destroy(); return none"));
+  check('private windows have none', await shelf("const p = M.createWindow({ private: true, hidden: true }); await sleep(300); shelf.toggle(p); await sleep(200); const none = !p.shelf && shelf.count(p) === null; p.win.destroy(); return none"));
   void page;
 }
 

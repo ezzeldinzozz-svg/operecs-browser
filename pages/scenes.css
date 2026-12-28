@@ -1,0 +1,72 @@
+/* The features' moving pictures (scenes.js). Only what a drawing is made of: where they stand is the page's. */
+
+.scene {
+  --sc-bg: #e4e0ef; --sc-win: #ffffff; --sc-pane: #faf9fd; --sc-card: #eceaf4; --sc-line: rgba(30, 16, 60, 0.13); --sc-ink: 23, 20, 31;
+  position: relative; overflow: hidden; aspect-ratio: 16 / 9; background: var(--sc-bg); contain: strict;
+}
+@media (prefers-color-scheme: dark) {
+  .scene { --sc-bg: #17131f; --sc-win: #0d0b12; --sc-pane: #110f17; --sc-card: #231f2d; --sc-line: rgba(242, 239, 246, 0.13); --sc-ink: 242, 239, 246; }
+}
+.scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.scene .moves { transform-box: fill-box; transform-origin: center; } /* (only these: the drawings' own rotations have centers of their own) */
+.scene .hand.moves { transform-box: view-box; transform-origin: 84px 90px; }
+.scene .win { fill: var(--sc-win); stroke: var(--sc-line); stroke-width: 1; }
+.scene .pane { fill: var(--sc-pane); }
+.scene .lift { filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.28)); }
+.scene .card { fill: var(--sc-card); }
+.scene .light { fill: rgba(255, 255, 255, 0.22); }
+.scene .pill { fill: rgba(var(--sc-ink), 0.07); }
+.scene .dot { fill: rgba(var(--sc-ink), 0.2); }
+.scene .ln { fill: rgba(var(--sc-ink), 0.22); }
+.scene .hd { fill: rgba(var(--sc-ink), 0.78); }
+.scene .faint { fill: rgba(var(--sc-ink), 0.14); }
+.scene .cover { fill: var(--sc-win); stroke: var(--sc-line); }
+.scene .gap { fill: none; stroke: var(--accent); stroke-width: 1.2; stroke-dasharray: 4 3.500; opacity: 0.75; }
+.scene .hair { fill: none; stroke: var(--sc-line); stroke-width: 1; }
+.scene .rail { fill: none; stroke: rgba(var(--sc-ink), 0.18); stroke-width: 3; stroke-linecap: round; }
+.scene .stroke { fill: none; stroke: rgba(var(--sc-ink), 0.6); stroke-width: 1.500; stroke-linecap: round; stroke-linejoin: round; }
+.scene .stroke.thick { stroke-width: 3; }
+.scene .ac { fill: var(--accent); stroke: none; }
+.scene .ac-s { stroke: var(--accent); }
+.scene .glow { filter: drop-shadow(0 0 6px var(--accent)); }
+.scene .soft { fill: color-mix(in srgb, var(--accent) 24%, transparent); }
+.scene .mark { fill: color-mix(in srgb, #ffd23f 72%, transparent); }
+.scene .penbody { fill: #ffd23f; }
+.scene .loud { fill: #ff4d6d; }
+.scene .loudt { fill: #fff; font: 800 20px 'Outfit', sans-serif; text-anchor: middle; }
+.scene .dash { fill: none; stroke: var(--accent); stroke-width: 1.800; stroke-dasharray: 5 3.500; }
+.scene .dash.warn { stroke: #f5a524; }
+.scene .ring { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.scene .ring.thin { stroke-width: 1.800; }
+.scene .draw, .scene .draw2 { stroke: #ff4d6d; }
+.scene :is(.draw, .draw2, .way, .slash, .arc) { stroke-dasharray: 100 120; }
+.scene .way { fill: none; stroke: rgba(var(--sc-ink), 0.3); stroke-width: 2; stroke-linecap: round; }
+.scene .way.hot { stroke: var(--accent); stroke-width: 2.600; }
+.scene .slash { fill: none; stroke: #ff4d6d; stroke-width: 2.600; stroke-linecap: round; }
+.scene .track { fill: none; stroke: rgba(var(--sc-ink), 0.12); stroke-width: 3; }
+.scene .gate { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; }
+.scene .loopbox { fill: color-mix(in srgb, var(--accent) 26%, transparent); stroke: var(--accent); stroke-width: 2; }
+.scene .playhead { fill: none; stroke: #fff; stroke-width: 2.200; stroke-linecap: round; filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.6)); }
+.scene .arrow { fill: #fff; stroke: #17141f; stroke-width: 1.100; stroke-linejoin: round; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3)); }
+.scene .cur.moves { transform-origin: 0 0; }
+.scene .tickline, .scene .onw { fill: none; stroke: #fff; stroke-width: 1.500; stroke-linecap: round; stroke-linejoin: round; }
+.scene .sheet { fill: #f6f1e6; }
+.scene .inkline { fill: none; stroke: #2b2620; stroke-width: 0.800; }
+.scene .inkbar { fill: #2b2620; opacity: 0.35; }
+.scene .paper-name { fill: #2b2620; font: 700 19px 'Iowan Old Style', Georgia, serif; text-anchor: middle; }
+.scene .fire { fill: #ff8a3c; filter: drop-shadow(0 0 9px #ff6a1f); }
+.scene .fire2 { fill: #fff0b8; }
+.scene .ember { fill: #ffb45c; filter: drop-shadow(0 0 3px #ff7a2f); }
+.scene .key { fill: var(--sc-win); stroke: rgba(var(--sc-ink), 0.28); stroke-width: 1; }
+.scene text { font-family: 'Outfit', sans-serif; }
+.scene .kt { fill: rgb(var(--sc-ink)); font-size: 9px; font-weight: 600; text-anchor: middle; }
+.scene .kt.on { fill: #fff; }
+.scene .tx { fill: rgba(var(--sc-ink), 0.9); font-size: 9px; font-weight: 500; }
+.scene .tx.big { font-size: 11.500px; }
+.scene .tx.sm { font-size: 8px; fill: rgba(var(--sc-ink), 0.55); }
+.scene .tx.acx { fill: var(--accent-text); }
+.scene .tx.score { font-size: 17px; font-weight: 600; }
+.scene .tx.mid { text-anchor: middle; }
+.scene .tx.end { text-anchor: end; }
+.scene .tx.speed { fill: #fff; font-size: 13px; font-weight: 700; }
+.scene .spacet { fill: #fff; font-size: 9.500px; font-weight: 600; text-anchor: middle; }

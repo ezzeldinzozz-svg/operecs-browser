@@ -1,0 +1,66 @@
+/* The Guide and What's new: cards of features (feature-card.js) */
+
+main.guide { max-width: 1120px; padding: 56px 36px 72px; }
+.guide .top { margin-bottom: 44px; }
+.guide h1 { font-size: clamp(34px, 4.6vw, 54px); letter-spacing: -0.04em; margin: 0 0 12px; text-wrap: balance; }
+.guide .top > p { margin: 0; color: var(--dim); font-size: 16px; }
+.guide .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; margin-top: 26px; }
+#q { flex: 0 1 330px; height: 40px; margin: 0; padding: 0 16px; border-radius: 20px; font-size: 14px; }
+#jump { display: flex; flex-wrap: wrap; gap: 4px; }
+#jump a { padding: 6px 12px; border-radius: 16px; color: var(--dim); font-size: 13px; }
+#jump a:hover { background: var(--card-hover); color: var(--fg); text-decoration: none; }
+.searching #jump { visibility: hidden; }
+
+.part { margin: 0 0 56px; scroll-margin-top: 28px; }
+.part[hidden] { display: none; }
+.part > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-bottom: 18px; }
+.part > header h2 { margin: 0; font: 500 24px/1.2 'Outfit', sans-serif; letter-spacing: -0.03em; text-transform: none; color: var(--fg); }
+.part > header h2::after { display: none; }
+.part > header p { margin: 0; color: var(--quiet); font-size: 14px; }
+.searching .part > header p { display: none; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
+#part-start .cards { grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); }
+.searching #part-start .cards { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.fcard { display: flex; flex-direction: column; overflow: hidden; border-radius: 16px; background: var(--card); box-shadow: 0 0 0 1px var(--border); transition: box-shadow 0.2s; scroll-margin: 28px; }
+.fcard[hidden] { display: none; }
+.fcard:hover { box-shadow: 0 0 0 1px var(--border-strong); }
+.fcard.here { box-shadow: 0 0 0 2px var(--accent); }
+.fbody { flex: 1; display: flex; flex-direction: column; padding: 18px 20px 18px; }
+.fcard h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
+.tick { display: none; width: 18px; height: 18px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-text); }
+.tried .tick { display: grid; place-items: center; }
+.tick svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fcard .line { margin: 0 0 10px; color: var(--fg); font-size: 14px; line-height: 1.45; text-wrap: pretty; }
+.fcard .how { margin: 0 0 16px; color: var(--dim); font-size: 13.500px; line-height: 1.65; text-wrap: pretty; }
+.fcard footer { display: flex; align-items: center; gap: 10px; margin-top: auto; min-height: 32px; }
+.fcard .try { flex: none; height: 32px; padding: 0 16px; border-radius: 16px; border: 0; background: var(--ink); color: var(--on-ink); font-size: 13px; font-weight: 600; }
+.fcard .try:hover { opacity: 0.88; }
+.fcard .where { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--quiet); font-size: 12px; }
+.fcard .where.need { white-space: normal; line-height: 1.35; color: var(--fg); }
+.fcard footer .caps { flex: none; margin-left: auto; }
+.end { display: flex; flex-wrap: wrap; gap: 8px 24px; padding-top: 24px; border-top: 1px solid var(--border); font-size: 13px; }
+
+/* one on its own: the picture beside the words */
+@media (min-width: 720px) {
+  .release .cards:has(> :only-child) { grid-template-columns: 1fr; }
+  .release .fcard:only-child { flex-direction: row; align-items: center; }
+  .release .fcard:only-child .scene { flex: none; width: 52%; }
+  .release .fcard:only-child .fbody { padding: 20px 32px; }
+  .release .fcard:only-child footer { margin-top: 6px; }
+}
+
+/* ---- What's new */
+.news h1 { margin-bottom: 8px; }
+.release { margin: 0 0 60px; }
+.release > h2 { margin: 0 0 18px; font: 500 24px/1.2 'Outfit', sans-serif; letter-spacing: -0.03em; text-transform: none; color: var(--fg); }
+.release > h2::after { display: none; }
+.release > h2 small { margin-left: 10px; color: var(--quiet); font-size: 14px; font-weight: 400; letter-spacing: 0; }
+.release ul { display: grid; gap: 10px; max-width: 74ch; margin: 24px 0 0; padding: 0 0 0 18px; color: var(--dim); font-size: 14px; line-height: 1.55; }
+.release li::marker { color: var(--accent); }
+.release li { text-wrap: pretty; }
+.older { border-top: 1px solid var(--border); }
+.older summary { padding: 16px 0; cursor: pointer; font-size: 15px; font-weight: 500; }
+.older .release { margin: 0; padding: 0 0 26px; }
+.older .release ul { margin-top: 4px; }
+@media (max-width: 560px) { main.guide { padding: 32px 18px 48px; } #part-start .cards { grid-template-columns: 1fr; } }

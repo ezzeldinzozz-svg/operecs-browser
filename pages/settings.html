@@ -3,723 +3,632 @@
 <head>
   <meta charset="utf-8">
   <title>Settings</title>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src data:">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; font-src 'self'">
   <link rel="stylesheet" href="page.css">
+  <link rel="stylesheet" href="scenes.css">
+  <link rel="stylesheet" href="settings.css">
 </head>
+<!-- One setting is one .set row: its name in <b>, an explanation in <i>, then the control, whose id is
+     also its address (browser://settings/#tint-bar). lib/settings-index.js reads the rows from this file,
+     so each setting can be found with ⌘K; data-w holds more words to find it by. -->
 <body>
   <main class="settings-shell">
-    <aside class="settings-sidebar">
-      <div class="settings-brand">
-        <h1>Settings</h1>
-        <p class="settings-sub">Configure Operecs</p>
-      </div>
-      <div class="settings-search-wrap">
-        <input id="settings-search" aria-label="Search settings" type="search" placeholder="Search settings…" autocomplete="off">
-      </div>
-      <nav id="settings-tabs" class="settings-tabs" role="tablist" aria-label="Settings categories">
-        <button type="button" class="settings-tab active" role="tab" aria-selected="true" data-tab="general">
-          <svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
-          <span>General &amp; Search</span>
-        </button>
-        <button type="button" class="settings-tab" role="tab" aria-selected="false" data-tab="appearance">
-          <svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M9 9v11"/></svg>
-          <span>Appearance &amp; Toolbar</span>
-        </button>
-        <button type="button" class="settings-tab" role="tab" aria-selected="false" data-tab="shortcuts">
-          <svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M6 9h2M10 9h2M14 9h2M18 9h.01M6 12h.01M10 12h4M18 12h.01M8 15h8"/></svg>
-          <span>Keyboard Shortcuts</span>
-        </button>
-        <button type="button" class="settings-tab" role="tab" aria-selected="false" data-tab="privacy">
-          <svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.5 3v5.8c0 4.7-3.2 8.8-7.5 10.2-4.3-1.4-7.5-5.5-7.5-10.2V6z"/></svg>
-          <span>Privacy &amp; Security</span>
-        </button>
-        <button type="button" class="settings-tab" role="tab" aria-selected="false" data-tab="sites">
-          <svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
-          <span>Sites &amp; Permissions</span>
-        </button>
-        <button type="button" class="settings-tab" role="tab" aria-selected="false" data-tab="profiles">
-          <svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M5 20c0-3.8 3.1-6.5 7-6.5s7 2.7 7 6.5"/></svg>
-          <span>Profiles &amp; Autofill</span>
-        </button>
-        <button type="button" class="settings-tab" role="tab" aria-selected="false" data-tab="sync">
-          <svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14.3 4.9M4 12A8 8 0 0 1 18.3 7.1"/><path d="M18.5 3v4.3h-4.3M5.5 21v-4.3h4.3"/></svg>
-          <span>Sync &amp; Notes</span>
-        </button>
-        <button type="button" class="settings-tab" role="tab" aria-selected="false" data-tab="remote" hidden>
-          <svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.2h3"/></svg>
-          <span>Phone remote</span>
-        </button>
-        <button type="button" class="settings-tab" role="tab" aria-selected="false" data-tab="system">
-          <svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          <span>Apps, System &amp; About</span>
-        </button>
+    <aside class="side">
+      <h1>Settings</h1>
+      <input id="settings-search" aria-label="Search settings" type="search" placeholder="Search settings" autocomplete="off" spellcheck="false">
+      <nav id="settings-tabs" aria-label="Settings pages">
+        <button type="button" data-tab="general"><svg viewBox="0 0 16 16"><path d="M2.25 5h6M11.75 5h2M2.25 11h2M7.75 11h6"/><circle cx="10" cy="5" r="1.75"/><circle cx="6" cy="11" r="1.75"/></svg>General</button>
+        <button type="button" data-tab="appearance"><svg viewBox="0 0 16 16"><path d="M8 2.25a5.75 5.75 0 1 0 0 11.5c1 0 1.4-.7 1.1-1.5-.4-1.1.2-2 1.4-2h1.35c1.1 0 1.9-.85 1.9-2C13.75 4.9 11.2 2.25 8 2.25z"/><path d="M5.25 7.5h.01M7 4.9h.01M10 5.1h.01"/></svg>Appearance</button>
+        <button type="button" data-tab="tabs"><svg viewBox="0 0 16 16"><path d="M2 12.75V5.25a1.5 1.5 0 0 1 1.5-1.5h3.25l1 2.5h4.75A1.5 1.5 0 0 1 14 7.75v5z"/></svg>Tabs</button>
+        <button type="button" data-tab="features"><svg viewBox="0 0 16 16"><path d="M8 2.25 9.4 6.6l4.35 1.4L9.4 9.4 8 13.75 6.6 9.4 2.25 8 6.6 6.6z"/></svg>Features</button>
+        <button type="button" data-tab="shortcuts"><svg viewBox="0 0 16 16"><rect x="1.75" y="4" width="12.5" height="8" rx="1.75"/><path d="M4.5 6.75h.01M6.85 6.75h.01M9.2 6.75h.01M11.5 6.75h.01M5.5 9.4h5"/></svg>Keyboard shortcuts</button>
+        <hr>
+        <button type="button" data-tab="privacy"><svg viewBox="0 0 16 16"><path d="M8 2 3.25 3.75v3.9c0 2.9 1.95 5.2 4.75 6.35 2.8-1.15 4.75-3.45 4.75-6.35v-3.9z"/></svg>Privacy</button>
+        <button type="button" data-tab="sites"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.75"/><path d="M2.25 8h11.5M8 2.25c3 3.4 3 8.1 0 11.5M8 2.25c-3 3.4-3 8.1 0 11.5"/></svg>Sites</button>
+        <button type="button" data-tab="data"><svg viewBox="0 0 16 16"><path d="M2.75 8a5.25 5.25 0 1 0 1.6-3.75L2.75 5.8M2.75 2.9v2.9h2.9"/><path d="M8 5.2V8l2 1.25"/></svg>History and data</button>
+        <button type="button" data-tab="agents"><svg viewBox="0 0 16 16"><rect x="3" y="5.25" width="10" height="7.5" rx="2"/><path d="M8 5.25V2.75M6 8.5v1M10 8.5v1M1.5 8.25v2M14.5 8.25v2"/></svg>AI agents</button>
+        <hr>
+        <button type="button" data-tab="profiles"><svg viewBox="0 0 16 16"><circle cx="8" cy="5.5" r="2.6"/><path d="M3 13.25c.4-2.5 2.4-4 5-4s4.6 1.5 5 4"/></svg>Profiles and autofill</button>
+        <button type="button" data-tab="sync"><svg viewBox="0 0 16 16"><path d="M13.25 8a5.25 5.25 0 0 1-9.4 3.2M2.75 8a5.25 5.25 0 0 1 9.4-3.2"/><path d="M12.4 2.4v2.6H9.8M3.6 13.6V11h2.6"/></svg>Sync and notes</button>
+        <button type="button" data-tab="remote" hidden><svg viewBox="0 0 16 16"><rect x="4.5" y="1.75" width="7" height="12.5" rx="1.75"/><path d="M7.25 12h1.5"/></svg>Phone remote</button>
+        <hr>
+        <button type="button" data-tab="system"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.75"/><path d="M8 7.4v3.35M8 5.25h.01"/></svg>System and about</button>
       </nav>
+      <a class="to-guide" href="browser://guide/"><svg viewBox="0 0 16 16"><path d="M8 4.5C6.8 3.6 5 3.25 2.5 3.25v8.5c2.5 0 4.3.35 5.5 1.25 1.2-.9 3-1.25 5.5-1.25v-8.5C11 3.25 9.2 3.6 8 4.5z"/><path d="M8 4.5V13"/></svg>Guide to every feature</a>
     </aside>
 
-    <div class="settings-content">
-      <div id="settings-search-empty" class="settings-card empty" hidden>No settings match your search.</div>
+    <div class="settings-content" id="content">
+      <p id="found" class="found" role="status" hidden></p>
 
-      <!-- ==================== TAB 1: GENERAL & SEARCH ==================== -->
-      <section class="settings-panel active" data-tab="general" role="tabpanel">
-        <div class="settings-panel-head">
-          <div class="settings-panel-title">General &amp; Search</div>
-          <div class="settings-panel-desc">Startup, search, downloads and languages.</div>
-        </div>
+      <!-- ==================== GENERAL ==================== -->
+      <section class="settings-panel" data-tab="general" data-title="General">
+        <header><h2>General</h2></header>
+        <div id="glance" class="glance" aria-label="At a glance"></div>
 
-        <div class="settings-card">
-          <h2>Default browser</h2>
-          <div class="about">
-            <div id="default-status" class="u"></div>
-            <button id="default-set" hidden>Make default</button>
-          </div>
-        </div>
-
-        <div class="settings-card">
-          <h2>On startup</h2>
-          <div class="startup">
-            <label class="check"><input type="radio" name="startup" value="continue"> Continue where you left off</label>
-            <label class="check"><input type="radio" name="startup" value="newtab"> Open the New Tab page</label>
-            <label class="check"><input type="radio" name="startup" value="pages"> Open specific pages</label>
-            <div id="startup-pages-box" hidden>
-              <textarea id="startup-pages" rows="3" placeholder="One address per line, e.g. https://example.com" spellcheck="false"></textarea>
-              <button id="startup-use-current">Use current pages</button>
-              <span id="startup-pages-saved" class="hint"></span>
+        <div class="group">
+          <h3>Startup</h3>
+          <div class="box">
+            <div class="set" data-w="main browser links"><span><b>Default browser</b><i id="default-status"></i></span><button id="default-set" hidden>Make default</button></div>
+            <div class="set" id="startup-row" data-w="session restore continue tabs again begin launch"><span><b>When Operecs starts</b></span>
+              <div class="seg" role="radiogroup" aria-label="When Operecs starts">
+                <label><input type="radio" name="startup" value="continue"><span>Last tabs</span></label>
+                <label><input type="radio" name="startup" value="newtab"><span>New tab</span></label>
+                <label><input type="radio" name="startup" value="pages"><span>Chosen pages</span></label>
+              </div>
             </div>
-          </div>
-        </div>
-
-        <div class="settings-card">
-          <h2>New tab</h2>
-          <label class="dns">Typing in a new tab goes to
-            <select id="newtab-typing"><option value="page">The box on the page</option><option value="address">The address bar</option></select>
-          </label>
-        </div>
-
-        <div class="settings-card">
-          <h2>Search engine</h2>
-          <p class="hint">Used when you type something that isn't an address.</p>
-          <select id="engine" aria-label="Search engine"></select>
-          <label class="check"><input id="search-suggestions" type="checkbox"> Search suggestions (sends what you type to the search engine; never in private windows)</label>
-          <p class="hint">Type a keyword first to use another engine, e.g. <code>w cats</code>.</p>
-          <div id="engines"></div>
-          <form id="engine-add" class="perm-add">
-            <input id="engine-name" aria-label="Search engine name" type="text" placeholder="Name, e.g. Wikipedia" autocomplete="off" spellcheck="false">
-            <input id="engine-keyword" aria-label="Search engine keyword" type="text" placeholder="Keyword, e.g. w" autocomplete="off" spellcheck="false" style="flex: 0 0 110px">
-            <input id="engine-url" aria-label="Search engine address with %s" type="text" placeholder="URL with %s, e.g. https://en.wikipedia.org/w/index.php?search=%s" autocomplete="off" spellcheck="false" style="flex: 2">
-            <button type="submit">Add</button>
-          </form>
-          <p id="engine-error" class="hint" hidden></p>
-        </div>
-
-        <div class="settings-card">
-          <h2>Downloads</h2>
-          <div class="about">
-            <div>
-              <div class="t">Save files to</div>
-              <div id="download-dir" class="u"></div>
+            <div id="startup-pages-box" class="inner" hidden>
+              <textarea id="startup-pages" rows="3" aria-label="Pages to open" placeholder="One address per line, e.g. https://example.com" spellcheck="false"></textarea>
+              <div class="row-actions"><button id="startup-use-current">Use the pages open now</button> <span id="startup-pages-saved" class="hint"></span></div>
             </div>
-            <button id="download-dir-change">Change…</button>
+            <label class="set" data-w="login boot autostart"><span><b>Start with the computer</b><i>Without opening a window</i></span><input id="start-at-login" type="checkbox"></label>
+            <label class="set" id="run-in-background-row"><span><b>Keep running after the last window closes</b></span><input id="run-in-background" type="checkbox"></label>
           </div>
-          <label class="check"><input id="ask-download" type="checkbox"> Ask where to save each file</label>
         </div>
 
-        <div class="settings-card">
-          <h2>Languages</h2>
-          <label class="dns" id="ui-language-row" hidden>Language of Operecs
-            <select id="ui-language" aria-label="Language of Operecs"><option value="auto">Same as the system</option></select>
-          </label>
-          <p id="ui-language-restart" class="hint" hidden>Takes effect after restarting Operecs. <button id="ui-language-restart-now">Restart now</button></p>
-          <label class="dns">Preferred languages for websites
-            <input id="languages" type="text" spellcheck="false" placeholder="e.g. en-US, ar">
-          </label>
-          <p id="languages-hint" class="hint"></p>
-          <label class="check"><input id="spellcheck" type="checkbox"> Check spelling</label>
-          <p class="hint">Your dictionary words:</p>
-          <div id="dictionary"></div>
+        <div class="group">
+          <h3>New tab and home</h3>
+          <div class="box">
+            <label class="set" data-w="focus cursor"><span><b>Typing in a new tab goes to</b></span><select id="newtab-typing" data-seg><option value="page">The page’s box</option><option value="address">The address bar</option></select></label>
+            <label class="set"><span><b>Home button</b></span><input id="show-home" type="checkbox"></label>
+            <div class="set homepage" data-w="start page"><span><b>Home page</b><i>Empty means the new tab page</i></span><input id="home-page" aria-label="Home page" type="text" placeholder="https://" spellcheck="false"></div>
+          </div>
+        </div>
+
+        <div class="group">
+          <h3>Search</h3>
+          <div class="box">
+            <label class="set" data-w="google duckduckgo bing"><span><b>Search engine</b></span><select id="engine"></select></label>
+            <label class="set" data-w="autocomplete"><span><b>Search suggestions</b><i>Sends what you type to the search engine. Never in private windows.</i></span><input id="search-suggestions" type="checkbox"></label>
+            <details data-w="keyword custom engine wikipedia youtube">
+              <summary><b>Other engines and their keywords</b><i>Type a keyword first to search somewhere else, e.g. “w cats”</i></summary>
+              <div id="engines"></div>
+              <form id="engine-add" class="perm-add">
+                <input id="engine-name" aria-label="Search engine name" type="text" placeholder="Name" autocomplete="off" spellcheck="false" style="flex: 1 1 90px">
+                <input id="engine-keyword" aria-label="Search engine keyword" type="text" placeholder="Keyword" autocomplete="off" spellcheck="false" style="flex: 0 1 90px">
+                <input id="engine-url" aria-label="Search engine address with %s" type="text" placeholder="Address, with %s for the words" autocomplete="off" spellcheck="false" style="flex: 3 1 200px">
+                <button type="submit">Add</button>
+              </form>
+              <p id="engine-error" class="hint error" hidden></p>
+            </details>
+          </div>
+        </div>
+
+        <div class="group">
+          <h3>Downloads</h3>
+          <div class="box">
+            <div class="set" data-w="folder location"><span><b>Save files to</b><i id="download-dir"></i></span><button id="download-dir-change">Change…</button></div>
+            <label class="set"><span><b>Ask where to save each file</b></span><input id="ask-download" type="checkbox"></label>
+          </div>
+        </div>
+
+        <div class="group">
+          <h3>Languages</h3>
+          <div class="box">
+            <label class="set" id="ui-language-row" hidden><span><b>Language of Operecs</b></span><select id="ui-language"><option value="auto">Same as the system</option></select></label>
+            <p id="ui-language-restart" class="inner hint" hidden>Takes effect after restarting Operecs. <button id="ui-language-restart-now">Restart now</button></p>
+            <label class="set" data-w="translate accept-language"><span><b>Languages for websites</b><i id="languages-hint"></i></span><input id="languages" type="text" spellcheck="false" placeholder="e.g. en-US, ar"></label>
+            <label class="set" data-w="spellcheck typos"><span><b>Check spelling</b></span><input id="spellcheck" type="checkbox"></label>
+            <details data-w="spelling dictionary words"><summary><b>Words you added to the dictionary</b></summary><div id="dictionary"></div></details>
+          </div>
         </div>
       </section>
 
-      <!-- ==================== TAB 2: APPEARANCE & TOOLBAR ==================== -->
-      <section class="settings-panel" data-tab="appearance" role="tabpanel" hidden>
-        <div class="settings-panel-head">
-          <div class="settings-panel-title">Appearance &amp; Toolbar</div>
-          <div class="settings-panel-desc">Theme, tabs and toolbar.</div>
-        </div>
+      <!-- ==================== APPEARANCE ==================== -->
+      <section class="settings-panel" data-tab="appearance" data-title="Appearance" hidden>
+        <header><h2>Appearance</h2><p>This little window is yours: it changes as you do.</p></header>
+        <div id="live" class="live" aria-hidden="true"></div>
 
-        <div class="settings-card">
-          <h2>Appearance</h2>
-          <div class="settings-grid-two">
-            <label class="dns">Theme
-              <select id="theme">
-                <option value="system">Match the system</option>
-                <option value="dark">Dark</option>
-                <option value="light">Light</option>
-              </select>
-            </label>
-            <div class="dns">Accent color
-              <div id="accent-swatches" class="accent-swatches" role="radiogroup" aria-label="Accent color"></div>
-            </div>
-          </div>
-          <label class="dns">Size of the top bar
-            <select id="density">
-              <option value="normal">Normal</option>
-              <option value="toolbar">Compact toolbar</option>
-              <option value="all">Compact toolbar and tabs</option>
-            </select>
-          </label>
-          <label class="check"><input id="force-dark" type="checkbox"> Dark mode for websites (light pages are darkened)</label>
-          <p id="force-dark-restart" class="hint" hidden>Takes effect after restarting Operecs. <button id="force-dark-restart-now">Restart now</button></p>
-          <label class="check"><input id="show-bookmarks-bar" type="checkbox"> Bookmarks bar (shown once it has a bookmark; ⇧⌘B)</label>
-          <label class="check" id="bookmarks-bar-hover-wrap" style="margin-inline-start: 24px;"><input id="bookmarks-bar-hover" type="checkbox"> Bookmarks bar only when pointed at</label>
-          <label class="check"><input id="launcher" type="checkbox"> Launcher in any app (⌘⇧Space; the key is in Keyboard Shortcuts)</label>
-          <label class="check"><input id="draw-shots" type="checkbox"> Draw on screenshots (off: they're saved and copied right away)</label>
-          <label class="check"><input id="tint-bar" type="checkbox"> Tint the window with the site's color</label>
-          <label class="check"><input id="show-home" type="checkbox"> Home button</label>
-          <div class="homepage">
-            <input id="home-page" aria-label="Home page" type="text" placeholder="Home page (empty = New Tab page)" spellcheck="false">
+        <div class="group">
+          <h3>Colors</h3>
+          <div class="box">
+            <label class="set" data-w="dark light mode night"><span><b>Theme</b></span><select id="theme" data-seg><option value="system">Like the Mac</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+            <div class="set" data-w="violet blue green amber rose cyan color"><span><b>Accent color</b></span><div id="accent-swatches" class="accent-swatches" role="radiogroup" aria-label="Accent color"></div></div>
+            <label class="set" data-w="frame colour"><span><b>Tint the window with the site’s color</b></span><input id="tint-bar" type="checkbox"></label>
+            <label class="set" data-w="force dark night"><span><b>Dark mode for websites</b><i>Light pages are darkened</i></span><input id="force-dark" type="checkbox"></label>
+            <p id="force-dark-restart" class="inner hint" hidden>Takes effect after restarting Operecs. <button id="force-dark-restart-now">Restart now</button></p>
           </div>
         </div>
 
-        <div class="settings-card">
-          <h2>Vertical Tabs &amp; Sidebar</h2>
-          <p class="hint">Shortcut <kbd>⌥⌘V</kbd>, or right-click the tab bar.</p>
-          <label class="check"><input id="vertical-tabs" type="checkbox"> Tabs in a sidebar on the left</label>
-          <label class="check"><input id="vertical-tabs-collapsed" type="checkbox"> Sidebar shows only icons</label>
-          <label class="check"><input id="vertical-tabs-hover" type="checkbox"> Widen the sidebar when pointed at</label>
-          <label class="check"><input id="vertical-newtab-under" type="checkbox"> New Tab button right under the last tab</label>
-        </div>
-
-        <div class="settings-card">
-          <div class="card-head-row">
-            <h2>Toolbar buttons</h2>
-            <button type="button" id="toolbar-reset">Reset to defaults</button>
+        <div class="group">
+          <h3>Layout</h3>
+          <div class="box">
+            <label class="set" data-w="compact small slim density"><span><b>Size of the top bar</b></span><select id="density" data-seg><option value="normal">Normal</option><option value="toolbar">Slim toolbar</option><option value="all">Slim all</option></select></label>
+            <label class="set" data-k="vertical-tabs" data-w="vertical tabs left"><span><b>Tabs in a sidebar</b><i>On the left instead of along the top</i></span><input id="vertical-tabs" type="checkbox"></label>
+            <label class="set sub" data-of="vertical-tabs" data-w="collapsed vertical"><span><b>Sidebar shows only icons</b></span><input id="vertical-tabs-collapsed" type="checkbox"></label>
+            <label class="set sub" data-of="vertical-tabs" data-w="hover vertical"><span><b>Widen the sidebar when pointed at</b></span><input id="vertical-tabs-hover" type="checkbox"></label>
+            <label class="set sub" data-of="vertical-tabs" data-w="plus vertical"><span><b>New Tab button right under the last tab</b></span><input id="vertical-newtab-under" type="checkbox"></label>
+            <label class="set" data-k="bookmarks-bar" data-w="favorites"><span><b>Bookmarks bar</b><i>Shown once it has a bookmark</i></span><input id="show-bookmarks-bar" type="checkbox"></label>
+            <label class="set sub" id="bookmarks-bar-hover-wrap" data-w="hover favorites"><span><b>Bookmarks bar only when pointed at</b></span><input id="bookmarks-bar-hover" type="checkbox"></label>
           </div>
-          <p class="hint">Click to show or hide. Drag to reorder.</p>
-          <div id="toolbar-preview" class="toolbar-preview" aria-label="Preview of the toolbar"></div>
-          <div id="toolbar-buttons-grid" class="toolbar-buttons-grid"></div>
         </div>
 
-        <div class="settings-card">
-          <h2>Tabs and windows</h2>
-          <label class="check"><input id="tab-preview" type="checkbox"> Tab previews (a picture of the tab when you point at it)</label>
-          <label class="check" id="tab-preview-memory-row"><input id="tab-preview-memory" type="checkbox"> Show memory use in tab previews</label>
-          <label class="check"><input id="confirm-close" type="checkbox"> Ask before closing several tabs at once</label>
-          <p class="hint"><a href="#shortcuts">Customize keyboard shortcuts →</a></p>
+        <div class="group" data-w="customize icons order hide show">
+          <h3>Toolbar buttons</h3>
+          <p>Click to show or hide. Drag to put them in your order.</p>
+          <div class="box pad">
+            <div id="toolbar-buttons-grid" class="toolbar-buttons-grid"></div>
+            <div class="row-actions end"><button type="button" id="toolbar-reset">Back to the usual buttons</button></div>
+          </div>
         </div>
       </section>
 
-      <!-- ==================== TAB 2B: KEYBOARD SHORTCUTS ==================== -->
-      <section class="settings-panel" data-tab="shortcuts" role="tabpanel" hidden>
-        <div class="settings-panel-head shortcuts-panel-head">
-          <div>
-            <div class="settings-panel-title">Keyboard Shortcuts</div>
-            <div class="settings-panel-desc">Click any shortcut to record a new key combination. Press <kbd>⌫</kbd> while recording to disable a shortcut, or <kbd>Esc</kbd> to cancel.</div>
+      <!-- ==================== TABS ==================== -->
+      <section class="settings-panel" data-tab="tabs" data-title="Tabs" hidden>
+        <header><h2>Tabs</h2></header>
+        <div class="group">
+          <div class="box">
+            <label class="set" data-w="thumbnail hover picture"><span><b>Tab previews</b><i>A picture of the tab when you point at it</i></span><input id="tab-preview" type="checkbox"></label>
+            <label class="set sub" id="tab-preview-memory-row" data-w="ram"><span><b>Show memory use in tab previews</b></span><input id="tab-preview-memory" type="checkbox"></label>
+            <label class="set" data-w="warn quit"><span><b>Ask before closing several tabs at once</b></span><input id="confirm-close" type="checkbox"></label>
           </div>
-          <button type="button" id="shortcuts-restore-all" hidden>Restore all shortcuts</button>
         </div>
 
+        <div class="group">
+          <h3>Memory and battery</h3>
+          <p>Pinned tabs, tabs that play sound or use your camera, and pages you typed in stay awake. <a href="browser://tasks/">See what uses memory now</a></p>
+          <div class="box">
+            <label class="set" data-w="ram performance discard sleep"><span><b>Memory saver</b><i>Unused tabs sleep and give their memory back</i></span><input id="memory-saver" type="checkbox"></label>
+            <label class="set sub" data-of="memory-saver" data-w="sleep"><span><b>Put tabs to sleep after</b></span><select id="memory-saver-minutes"><option value="5">5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="120">2 hours</option><option value="240">4 hours</option></select></label>
+            <label class="set" data-w="battery power performance"><span><b>Energy saver</b><i>On battery, unused tabs sleep after 10 minutes</i></span><input id="energy-saver" type="checkbox"></label>
+            <label class="set" data-w="archive old clean auto close"><span><b>Put away tabs you haven’t looked at for</b><i>They wait in the Tab menu, under Put Away</i></span><select id="put-away-days"><option value="0">Never</option><option value="3">3 days</option><option value="7">1 week</option><option value="14">2 weeks</option><option value="30">1 month</option></select></label>
+          </div>
+        </div>
+
+        <div class="group" data-w="route workspace space account always open">
+          <h3 id="link-rules">Link rules</h3>
+          <p>Sites that always open in a workspace, or with an account’s sign-ins, wherever the link came from.</p>
+          <div class="box pad">
+            <div id="link-rule-list"></div>
+            <form id="link-rule-form" class="perm-add">
+              <input id="link-rule-site" aria-label="Site" placeholder="Site, e.g. figma.com" autocomplete="off" spellcheck="false">
+              <select id="link-rule-space" aria-label="Workspace"></select>
+              <select id="link-rule-account" aria-label="Account" hidden></select>
+              <button type="submit">Add rule</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== FEATURES ==================== -->
+      <section class="settings-panel" data-tab="features" data-title="Features" hidden>
+        <header><h2>Features</h2><p>What Operecs does by itself. The rest starts when you ask for it.</p></header>
+        <a class="guide-card" href="browser://guide/"><span id="guide-scenes" aria-hidden="true"></span><span><b>Not sure what something does?</b><i id="guide-line">The guide shows every feature moving, with its keys and a button to try it.</i></span></a>
+
+        <div class="group">
+          <h3>While you browse</h3>
+          <div class="box">
+            <label class="set" data-k="shelf" data-f="shelf" data-w="drag drop pocket edge"><span><b>Shelf</b><i>A place at the right edge comes out while you drag a picture, link, text or file</i></span><input id="shelf-on-drag" type="checkbox"></label>
+            <label class="set" data-k="pip" data-w="picture in picture pip"><span><b>Floating video</b><i>A playing video floats when you leave its tab</i></span><input id="float-video" type="checkbox"></label>
+            <label class="set" data-w="audio music pause mute"><span><b>One sound at a time</b><i>A tab that starts playing pauses the others. Calls are never paused.</i></span><input id="one-sound" type="checkbox"></label>
+            <label class="set" data-f="video-tools" data-w="sponsorblock ads"><span><b>Skip sponsored parts in YouTube videos</b><i>Marked by viewers in SponsorBlock, a free outside service, which can’t tell which video you watch</i></span><input id="skip-sponsors" type="checkbox"></label>
+            <label class="set" data-k="screenshot" data-f="screenshot" data-w="capture annotate"><span><b>Draw on screenshots</b><i>Off: they’re saved and copied right away</i></span><input id="draw-shots" type="checkbox"></label>
+            <label class="set" data-k="launcher" data-f="search" data-w="spotlight global quick"><span><b>Launcher in any app</b><i>The search box, also when Operecs isn’t in front</i></span><input id="launcher" type="checkbox"></label>
+            <label class="set" data-w="tips help suggestions"><span><b>Hints</b><i>A feature is mentioned once, at the moment it would help</i></span><input id="hints" type="checkbox"></label>
+          </div>
+        </div>
+
+        <div class="group">
+          <h3>Calls and screen sharing</h3>
+          <div class="box">
+            <label class="set" data-k="call-mute" data-f="call-mute" data-w="microphone meeting zoom meet mute"><span><b>Call mode</b><i>While a page uses the microphone, one key mutes you from any app and the toolbar shows your voice</i></span><input id="call-mode" type="checkbox"></label>
+            <label class="set sub" data-of="call-mode" data-w="meeting"><span><b>Float the call when its tab isn’t in front</b></span><input id="call-float" type="checkbox"></label>
+            <label class="set sub" data-of="call-mode" data-w="meeting do not disturb"><span><b>Hold notifications until the call is over</b></span><input id="call-quiet" type="checkbox"></label>
+            <label class="set" data-f="safe-sharing" data-w="present hide private"><span><b>Safe screen sharing</b><i>Other tabs, bookmarks, suggestions and notifications are hidden while a page sees your screen</i></span><input id="safe-sharing" type="checkbox"></label>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== KEYBOARD SHORTCUTS ==================== -->
+      <section class="settings-panel" data-tab="shortcuts" data-title="Keyboard shortcuts" hidden>
+        <header><h2>Keyboard shortcuts</h2><p>Hold <kbd>⌘</kbd>, <kbd>⇧</kbd>, <kbd>⌥</kbd> or <kbd>⌃</kbd>, or click them here, to see what every key does.</p></header>
+        <div id="board" class="board"></div>
         <div class="shortcuts-toolbar">
-          <input id="shortcuts-search" aria-label="Find shortcut keys" type="search" placeholder="Find shortcut keys…" autocomplete="off" spellcheck="false">
+          <input id="shortcuts-search" aria-label="Find a shortcut" type="search" placeholder="Find a shortcut" autocomplete="off" spellcheck="false">
+          <button type="button" id="shortcuts-restore-all" hidden>Restore all</button>
         </div>
-
-        <div id="shortcuts-list" class="shortcuts-list"></div>
+        <p class="hint">Click a shortcut to change it, then press the new keys. <kbd>⌫</kbd> takes it away, <kbd>Esc</kbd> leaves it.</p>
+        <div id="shortcuts-list"></div>
       </section>
 
-      <!-- ==================== TAB 3: PRIVACY & SECURITY ==================== -->
-      <section class="settings-panel" data-tab="privacy" role="tabpanel" hidden>
-        <div class="settings-panel-head">
-          <div class="settings-panel-title">Privacy &amp; Security</div>
-          <div class="settings-panel-desc">Blocking, connections and your data.</div>
-        </div>
-
-        <div class="settings-card">
-          <h2>Privacy</h2>
-          <div class="protection">
-            <label for="protection">Protection</label>
-            <input id="protection" type="range" min="0" max="2" step="1" aria-describedby="protection-note">
-            <div class="protection-stops" aria-hidden="true"><span>Off</span><span>Standard</span><span>Strict</span></div>
-            <p id="protection-note" class="hint" role="status"></p>
+      <!-- ==================== PRIVACY ==================== -->
+      <section class="settings-panel" data-tab="privacy" data-title="Privacy" hidden>
+        <header><h2>Privacy</h2></header>
+        <div class="group" data-w="strict standard off tracking level shield">
+          <div class="levels">
+            <input id="protection" type="range" min="0" max="2" step="1" aria-label="Protection" aria-describedby="protection-note">
+            <div class="level" data-level="0"><svg viewBox="0 0 16 16"><path d="M8 2 3.25 3.75v3.9c0 2.9 1.95 5.2 4.75 6.35 2.8-1.15 4.75-3.45 4.75-6.35v-3.9z"/><path d="m2.5 2.5 11 11"/></svg><b>Off</b></div>
+            <div class="level" data-level="1"><svg viewBox="0 0 16 16"><path d="M8 2 3.25 3.75v3.9c0 2.9 1.95 5.2 4.75 6.35 2.8-1.15 4.75-3.45 4.75-6.35v-3.9z"/></svg><b>Standard</b></div>
+            <div class="level" data-level="2"><svg viewBox="0 0 16 16"><path d="M8 2 3.25 3.75v3.9c0 2.9 1.95 5.2 4.75 6.35 2.8-1.15 4.75-3.45 4.75-6.35v-3.9z"/><path d="m5.9 7.9 1.5 1.5 2.8-3"/></svg><b>Strict</b></div>
           </div>
-          <label class="check"><input id="adblock" type="checkbox"> Block ads and trackers</label>
-          <label class="check"><input id="youtube-ads" type="checkbox"> Block ads in YouTube videos (YouTube then makes some videos wait 5 to 20 seconds)</label>
-          <label class="check"><input id="skip-sponsors" type="checkbox"> Skip sponsored parts in YouTube videos (marked by viewers in SponsorBlock, a free outside service, which can’t tell which video you watch)</label>
-          <label class="check"><input id="reject-cookies" type="checkbox"> Reject cookie banners</label>
-          <label class="check"><input id="fingerprinting-protection" type="checkbox"> Fingerprinting protection (makes you harder to recognize across sites)</label>
-          <label class="check"><input id="tpc" type="checkbox"> Block third-party cookies</label>
-          <p id="tpc-restart" class="hint" hidden>Takes effect after restarting Operecs. <button id="tpc-restart-now">Restart now</button></p>
-          <label class="check" id="crash-reports-row"><input id="crash-reports" type="checkbox"> Send crash reports (no addresses or page content)</label>
-          <p id="crash-reports-restart" class="hint" hidden>Takes effect after restarting Operecs. <button id="crash-reports-restart-now">Restart now</button></p>
-          <label class="check"><input id="gpc" type="checkbox"> Ask sites not to sell my data (Global Privacy Control)</label>
-          <label class="check"><input id="strip-tracking" type="checkbox"> Remove tracking from links (utm_, fbclid…)</label>
-          <label class="check"><input id="trim-referrer" type="checkbox"> Hide which page I came from</label>
-          <label class="check"><input id="hide-local-address" type="checkbox"> Hide my network address in calls (WebRTC)</label>
-          <label class="check"><input id="https-only" type="checkbox"> Always use secure connections (HTTPS-Only)</label>
-          <label class="check"><input id="danger-warnings" type="checkbox"> Warn about dangerous sites (checked on this computer)</label>
-          <p class="hint"><a href="browser://privacy/">Privacy: what Operecs sends over the network →</a></p>
+          <p id="protection-note" class="level-note" role="status"></p>
         </div>
 
-        <div class="settings-card">
-          <h2>AI agents</h2>
-          <label class="check"><input id="agent-access" type="checkbox"> Let AI agents on this Mac (Claude Code, Codex…) use Operecs</label>
-          <p class="hint">They get their own Agent window without your logins, and never type passwords, cards or codes.</p>
-          <label class="check"><input id="agent-read-tabs" type="checkbox"> Also let them read my open tabs (read-only)</label>
-          <div id="agent-connect" hidden>
-            <p class="field-label">Claude Code: run this once in Terminal</p>
+        <div class="group">
+          <h3>Blocking</h3>
+          <div class="box">
+            <label class="set" data-w="adblock shield"><span><b>Block ads and trackers</b></span><input id="adblock" type="checkbox"></label>
+            <label class="set" data-w="adblock"><span><b>Block ads in YouTube videos</b><i>YouTube then makes some videos wait 5 to 20 seconds</i></span><input id="youtube-ads" type="checkbox"></label>
+            <label class="set" data-w="consent popup"><span><b>Reject cookie banners</b></span><input id="reject-cookies" type="checkbox"></label>
+            <label class="set" data-w="cross-site"><span><b>Block third-party cookies</b></span><input id="tpc" type="checkbox"></label>
+            <p id="tpc-restart" class="inner hint" hidden>Takes effect after restarting Operecs. <button id="tpc-restart-now">Restart now</button></p>
+            <label class="set" data-w="canvas"><span><b>Fingerprinting protection</b><i>Makes you harder to recognize from site to site</i></span><input id="fingerprinting-protection" type="checkbox"></label>
+            <label class="set" data-w="utm fbclid clean url"><span><b>Remove tracking from links</b><i>Such as utm_ and fbclid</i></span><input id="strip-tracking" type="checkbox"></label>
+            <details data-w="allowlist whitelist exceptions shield"><summary><b>Sites where blocking is off</b><i>Turn it on or off for a site with the shield in the toolbar</i></summary><div id="allowlist"></div></details>
+            <details data-w="hide element zap"><summary><b>Parts of sites you hid</b><i>To hide something, press <span id="hide-keys"></span> and click it</i></summary><div id="hidden-elements"></div></details>
+          </div>
+        </div>
+
+        <div class="group">
+          <h3>What sites learn about you</h3>
+          <div class="box">
+            <label class="set" data-w="gpc do not track"><span><b>Ask sites not to sell my data</b><i>Global Privacy Control</i></span><input id="gpc" type="checkbox"></label>
+            <label class="set" data-w="referrer referer"><span><b>Hide which page I came from</b></span><input id="trim-referrer" type="checkbox"></label>
+            <label class="set" data-w="webrtc ip leak"><span><b>Hide my network address in calls</b><i>WebRTC</i></span><input id="hide-local-address" type="checkbox"></label>
+          </div>
+        </div>
+
+        <div class="group">
+          <h3>Connections</h3>
+          <div class="box">
+            <label class="set" data-w="https ssl"><span><b>Always use secure connections</b><i>Asks before opening a site without one</i></span><input id="https-only" type="checkbox"></label>
+            <label class="set" data-w="phishing malware safe browsing"><span><b>Warn about dangerous sites</b><i>Checked on this computer</i></span><input id="danger-warnings" type="checkbox"></label>
+            <label class="set" data-w="dns over https doh cloudflare quad9 1.1.1.1"><span><b>Secure DNS</b><i>Hides from your network which sites you look up</i></span><select id="dns"><option value="automatic">Automatic</option><option value="cloudflare">Cloudflare (1.1.1.1)</option><option value="quad9">Quad9</option><option value="custom">Custom…</option><option value="off">Off</option></select></label>
+            <input id="dns-custom" class="inner" aria-label="Custom secure DNS address" type="text" placeholder="https://dns.example/dns-query" spellcheck="false" hidden>
+            <label class="set" data-w="socks pac vpn"><span><b>Proxy</b></span><select id="proxy-mode"><option value="system">System settings</option><option value="direct">No proxy</option><option value="manual">Manual proxy server…</option><option value="pac">PAC file…</option></select></label>
+            <form id="proxy-manual" class="perm-add inner" hidden>
+              <input id="proxy-server" aria-label="Proxy server" type="text" placeholder="host:port, or socks5://host:port" spellcheck="false">
+              <input id="proxy-bypass" aria-label="Addresses that bypass the proxy" type="text" placeholder="Bypass, e.g. &lt;local&gt;;*.example.com" spellcheck="false">
+              <button type="submit">Save</button>
+            </form>
+            <form id="proxy-pac" class="perm-add inner" hidden>
+              <input id="proxy-pac-url" aria-label="Proxy auto-configuration address" type="text" placeholder="https://example.com/proxy.pac" spellcheck="false">
+              <button type="submit">Save</button>
+            </form>
+            <p id="proxy-saved" class="inner hint" hidden>Proxy settings saved.</p>
+          </div>
+        </div>
+
+        <div class="group">
+          <h3>Operecs itself</h3>
+          <div class="box">
+            <label class="set" id="crash-reports-row" data-w="sentry telemetry"><span><b>Send crash reports</b><i>No addresses or page content</i></span><input id="crash-reports" type="checkbox"></label>
+            <p id="crash-reports-restart" class="inner hint" hidden>Takes effect after restarting Operecs. <button id="crash-reports-restart-now">Restart now</button></p>
+            <a class="set go" href="browser://privacy/" data-w="policy telemetry"><span><b>What Operecs sends over the network</b><i>The whole list, and why</i></span></a>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SITES ==================== -->
+      <section class="settings-panel" data-tab="sites" data-title="Sites" hidden>
+        <header><h2>Sites</h2><p>What websites may do, for all of them and for each one.</p></header>
+
+        <div class="group" id="site-detail" hidden>
+          <button type="button" id="sd-back" class="back">All sites</button>
+          <h3 id="sd-title"></h3>
+          <div class="box pad"><div id="sd-body"></div>
+            <div class="row-actions"><button type="button" id="sd-clear">Clear data</button> <button type="button" id="sd-reset" class="danger">Reset site</button></div>
+            <p class="hint">Clear data signs you out and removes what the site stored and cached. Reset also forgets its permissions, zoom and hidden parts.</p>
+          </div>
+        </div>
+
+        <div class="group">
+          <h3>For every site</h3>
+          <div class="box">
+            <label class="set" data-w="video sound"><span><b>Autoplay</b><i>For pages you open next</i></span><select id="autoplay" data-seg><option value="block-audible">Silent until I click</option><option value="allow">Allowed</option></select></label>
+            <label class="set" data-w="text size bigger"><span><b>Zoom</b><i>For sites without a zoom of their own</i></span><select id="default-zoom"></select></label>
+          </div>
+        </div>
+
+        <div class="group" data-w="camera microphone location notifications clipboard midi">
+          <h3>When a site asks for</h3>
+          <div class="box pad"><div id="perm-defaults" class="perm-grid"></div></div>
+        </div>
+
+        <div class="group" id="all-sites-card">
+          <h3>All sites</h3>
+          <div class="box pad">
+            <input id="sites-search" type="search" placeholder="Search sites" aria-label="Search sites" autocomplete="off" spellcheck="false">
+            <div id="all-sites"></div>
+          </div>
+        </div>
+
+        <div class="group" data-w="exceptions allow block mailto protocol">
+          <h3>Your choices for single sites</h3>
+          <div class="box pad">
+            <div id="list"></div>
+            <form id="perm-add" class="perm-add">
+              <input id="perm-add-site" aria-label="Site for the exception" type="text" placeholder="Site, e.g. meet.example.com" autocomplete="off" spellcheck="false">
+              <select id="perm-add-key" aria-label="Permission"></select>
+              <select id="perm-add-value" aria-label="Allow or block"><option value="allow">Allow</option><option value="block">Block</option></select>
+              <button type="submit">Add</button>
+            </form>
+            <h4>Sites that open mailto: and other links</h4>
+            <div id="protocol-handlers"></div>
+          </div>
+        </div>
+
+        <div class="group" data-w="storage sign out delete remove">
+          <h3>Cookies and site data</h3>
+          <p>Removing a site’s data signs you out of it.</p>
+          <div class="box pad">
+            <div class="sitedata-tools">
+              <input id="sitedata-search" aria-label="Search sites" type="search" placeholder="Search sites" autocomplete="off" spellcheck="false">
+              <button id="sitedata-load">Show sites</button>
+              <button id="sitedata-all" class="danger" hidden>Remove all</button>
+            </div>
+            <div id="sitedata"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== HISTORY AND DATA ==================== -->
+      <section class="settings-panel" data-tab="data" data-title="History and data" hidden>
+        <header><h2>History and data</h2></header>
+        <div class="group" data-w="delete remove erase history cookies cache downloads">
+          <h3 id="clear">Clear browsing data</h3>
+          <div class="box pad clear">
+            <label class="set flat"><span><b>From</b></span><select id="clear-range"><option value="hour">The last hour</option><option value="day">The last 24 hours</option><option value="week">The last 7 days</option><option value="month">The last 4 weeks</option><option value="all">All time</option></select></label>
+            <div class="picks">
+              <label><input id="clear-history" type="checkbox" checked><span>Browsing history</span></label>
+              <label><input id="clear-downloads" type="checkbox" checked><span>Download list<i>Files stay on disk</i></span></label>
+              <label><input id="clear-cache" type="checkbox" checked><span>Cached images and files<i>All time</i></span></label>
+              <label><input id="clear-cookies" type="checkbox"><span>Cookies and site data<i>Signs you out. All time</i></span></label>
+            </div>
+            <div class="row-actions"><button id="clear-go" class="primary">Clear data</button> <span id="clear-done" class="hint" role="status"></span></div>
+          </div>
+        </div>
+
+        <div class="group">
+          <h3>What Operecs keeps</h3>
+          <div class="box">
+            <label class="set" data-w="delete old expire"><span><b>Keep history for</b></span><select id="history-keep"><option value="0">Forever</option><option value="365">1 year</option><option value="90">90 days</option><option value="30">30 days</option><option value="7">7 days</option></select></label>
+            <label class="set" data-k="time-machine" data-f="time-machine" data-w="snapshots back in time yesterday"><span><b>Time machine</b><i>Step back can show your tabs as they were at any moment. Its small pictures of your pages stay encrypted on this Mac, and there are none from private windows.</i></span><input id="time-machine" type="checkbox"></label>
+            <label class="set sub" id="time-machine-keep"><span><b>Go back up to</b></span><select id="time-machine-days" data-seg><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option></select></label>
+          </div>
+        </div>
+
+        <div class="group">
+          <h3>Each time Operecs quits, clear</h3>
+          <div class="box clear-on-quit">
+            <label class="set" data-w="quit exit"><span><b>Browsing history</b></span><input id="quit-history" type="checkbox"></label>
+            <label class="set" data-w="quit exit"><span><b>Download list</b></span><input id="quit-downloads" type="checkbox"></label>
+            <label class="set" data-w="quit exit sign out"><span><b>Cookies and site data</b><i>Signs you out</i></span><input id="quit-cookies" type="checkbox"></label>
+            <label class="set" data-w="quit exit"><span><b>Cached images and files</b></span><input id="quit-cache" type="checkbox"></label>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== AI AGENTS ==================== -->
+      <section class="settings-panel" data-tab="agents" data-title="AI agents" hidden>
+        <header><h2>AI agents</h2><p>Programs such as Claude Code or Codex can use Operecs in a window of their own: without your logins, and never typing passwords, cards or codes.</p></header>
+        <div class="group">
+          <div class="box">
+            <label class="set" data-w="claude codex mcp automation"><span><b>Let AI agents on this Mac use Operecs</b></span><input id="agent-access" type="checkbox"></label>
+            <label class="set sub" data-of="agent-access" data-w="claude codex mcp"><span><b>Also let them read my open tabs</b><i>They can look, not change anything</i></span><input id="agent-read-tabs" type="checkbox"></label>
+          </div>
+        </div>
+        <div class="group" id="agent-connect" hidden>
+          <h3>Connect one</h3>
+          <div class="box pad">
+            <h4>Claude Code: run this once in Terminal</h4>
             <code id="agent-claude" class="sync-code"></code>
             <div class="row-actions"><button id="agent-copy-claude">Copy</button></div>
-            <p class="field-label">Codex: put the first line in your shell profile (~/.zshrc), then run the second once</p>
+            <h4>Codex: put the first line in your shell profile (~/.zshrc), then run the second once</h4>
             <code id="agent-codex" class="sync-code"></code>
             <div class="row-actions"><button id="agent-copy-codex">Copy</button> <button id="agent-reset">New access key</button></div>
             <p class="hint">Keep the access key private. A new key disconnects your agents.</p>
           </div>
         </div>
+      </section>
 
-        <div class="settings-card">
-          <h2>Network &amp; DNS</h2>
-          <label class="dns">Secure DNS
-            <select id="dns">
-              <option value="automatic">Automatic</option>
-              <option value="cloudflare">Cloudflare (1.1.1.1)</option>
-              <option value="quad9">Quad9</option>
-              <option value="custom">Custom…</option>
-              <option value="off">Off</option>
-            </select>
-          </label>
-          <input id="dns-custom" aria-label="Custom secure DNS address" type="text" placeholder="https://dns.example/dns-query" spellcheck="false" hidden>
-          <label class="dns">Proxy
-            <select id="proxy-mode">
-              <option value="system">System settings</option>
-              <option value="direct">No proxy</option>
-              <option value="manual">Manual proxy server…</option>
-              <option value="pac">PAC file…</option>
-            </select>
-          </label>
-          <form id="proxy-manual" class="perm-add" hidden>
-            <input id="proxy-server" aria-label="Proxy server" type="text" placeholder="host:port, or socks5://host:port" spellcheck="false">
-            <input id="proxy-bypass" aria-label="Addresses that bypass the proxy" type="text" placeholder="Bypass, e.g. &lt;local&gt;;*.example.com" spellcheck="false">
-            <button type="submit">Save</button>
-          </form>
-          <form id="proxy-pac" class="perm-add" hidden>
-            <input id="proxy-pac-url" aria-label="Proxy auto-configuration address" type="text" placeholder="https://example.com/proxy.pac" spellcheck="false">
-            <button type="submit">Save</button>
-          </form>
-          <p id="proxy-saved" class="hint" hidden>Proxy settings saved.</p>
-        </div>
-
-        <div class="settings-card">
-          <h2>Ad-blocking exceptions</h2>
-          <p class="hint">Sites where blocking is off (change it with the shield):</p>
-          <div id="allowlist"></div>
-        </div>
-
-        <div class="settings-card">
-          <h2>Hidden parts of sites</h2>
-          <p class="hint">To hide something on a site, press <span id="hide-keys">⇧⌘H</span> and click it.</p>
-          <div id="hidden-elements"></div>
-        </div>
-
-        <div class="settings-card">
-          <h2 id="clear">Clear browsing data</h2>
-          <div class="clear">
-            <label>Time range
-              <select id="clear-range">
-                <option value="hour">Last hour</option>
-                <option value="day">Last 24 hours</option>
-                <option value="week">Last 7 days</option>
-                <option value="month">Last 4 weeks</option>
-                <option value="all">All time</option>
-              </select>
-            </label>
-            <label class="check"><input id="clear-history" type="checkbox" checked> Browsing history</label>
-            <label class="check"><input id="clear-downloads" type="checkbox" checked> Download list (files stay on disk)</label>
-            <label class="check"><input id="clear-cookies" type="checkbox"> Cookies and site data (signs you out; all time)</label>
-            <label class="check"><input id="clear-cache" type="checkbox" checked> Cached images and files (all time)</label>
-            <button id="clear-go" class="primary">Clear data</button>
-            <span id="clear-done" class="hint"></span>
+      <!-- ==================== PROFILES AND AUTOFILL ==================== -->
+      <section class="settings-panel" data-tab="profiles" data-title="Profiles and autofill" hidden>
+        <header><h2>Profiles and autofill</h2></header>
+        <div class="group" data-w="people user work personal">
+          <h3 id="profiles">Profiles</h3>
+          <p>Each has its own history, bookmarks, extensions and sign-ins, in its own windows.</p>
+          <div class="box pad">
+            <div id="profile-list"></div>
+            <form id="profile-add" class="perm-add">
+              <input id="profile-name" aria-label="New profile name" placeholder="New profile, e.g. Work" autocomplete="off" spellcheck="false">
+              <button type="submit">Add profile</button>
+            </form>
           </div>
-          <label class="dns">Keep history for
-            <select id="history-keep">
-              <option value="0">Forever</option>
-              <option value="365">1 year</option>
-              <option value="90">90 days</option>
-              <option value="30">30 days</option>
-              <option value="7">7 days</option>
-            </select>
-          </label>
-          <label class="check"><input id="time-machine" type="checkbox"> Time machine: Step back can show your tabs as they were at any moment</label>
-          <label class="dns" id="time-machine-keep">Go back up to
-            <select id="time-machine-days">
-              <option value="7">7 days</option>
-              <option value="30">30 days</option>
-              <option value="90">90 days</option>
-            </select>
-          </label>
-          <p class="hint">Small pictures of your pages are kept encrypted on this Mac only, never for private windows. Forgetting a page in your history forgets its pictures too.</p>
-          <p class="hint">Clear when Operecs quits:</p>
-          <div class="clear-on-quit">
-            <label class="check"><input id="quit-history" type="checkbox"> Browsing history</label>
-            <label class="check"><input id="quit-downloads" type="checkbox"> Download list</label>
-            <label class="check"><input id="quit-cookies" type="checkbox"> Cookies and site data (signs you out)</label>
-            <label class="check"><input id="quit-cache" type="checkbox"> Cached images and files</label>
+        </div>
+        <div class="group" data-w="two accounts container second sign-in">
+          <h3 id="accounts">Accounts</h3>
+          <p>One site with two sign-ins, side by side: right-click a tab, then Open with Another Account. History and bookmarks are shared; extensions don’t run in these tabs.</p>
+          <div class="box pad">
+            <div id="account-list"></div>
+            <form id="account-add" class="perm-add">
+              <input id="account-name" aria-label="New account name" placeholder="New account, e.g. Work" autocomplete="off" spellcheck="false">
+              <button type="submit">Add account</button>
+            </form>
+          </div>
+        </div>
+        <div class="group" id="passwords-card" hidden>
+          <h3>Passwords</h3>
+          <div class="box"><label class="set" data-k="apple-passwords" data-w="icloud keychain touch id login"><span><b>Offer Apple Passwords in sign-in fields</b><i>Your iCloud passwords, through the Mac’s own window. Operecs never sees your list. Also in a field’s right-click menu.</i></span><input id="apple-passwords" type="checkbox"></label></div>
+        </div>
+        <div class="group" data-w="autofill form name street">
+          <h3>Addresses</h3>
+          <p>Pick a saved address under a form field to fill it in.</p>
+          <div class="box pad">
+            <div id="addresses"></div>
+            <form id="address-form" class="address-form" hidden>
+              <input id="addr-name" aria-label="Full name" placeholder="Full name" autocomplete="off">
+              <input id="addr-organization" aria-label="Company" placeholder="Company (optional)" autocomplete="off">
+              <input id="addr-street" aria-label="Street address" placeholder="Street address" autocomplete="off">
+              <input id="addr-street2" aria-label="Apartment, suite" placeholder="Apartment, suite… (optional)" autocomplete="off">
+              <div class="addr-row">
+                <input id="addr-city" aria-label="City" placeholder="City" autocomplete="off">
+                <input id="addr-region" aria-label="State or region" placeholder="State / region" autocomplete="off">
+                <input id="addr-postal" aria-label="Postal code" placeholder="Postal code" autocomplete="off">
+              </div>
+              <input id="addr-country" aria-label="Country" placeholder="Country" autocomplete="off">
+              <div class="addr-row">
+                <input id="addr-email" aria-label="Email" placeholder="Email" autocomplete="off">
+                <input id="addr-phone" aria-label="Phone" placeholder="Phone" autocomplete="off">
+              </div>
+              <div class="buttons"><button type="button" id="address-cancel">Cancel</button><button type="submit" class="primary">Save address</button></div>
+            </form>
+            <div class="buttons"><button id="address-add">Add address</button></div>
           </div>
         </div>
       </section>
 
-      <!-- ==================== TAB 4: SITES & PERMISSIONS ==================== -->
-      <section class="settings-panel" data-tab="sites" role="tabpanel" hidden>
-        <div class="settings-panel-head">
-          <div class="settings-panel-title">Sites &amp; Permissions</div>
-          <div class="settings-panel-desc">What websites may do.</div>
-        </div>
-
-        <div class="settings-card">
-          <h2>Sites</h2>
-          <div class="settings-grid-two">
-            <label class="dns">Autoplay
-              <select id="autoplay">
-                <option value="block-audible">Block sound until I click</option>
-                <option value="allow">Allow autoplay</option>
-              </select>
-            </label>
-            <label class="dns">Default zoom
-              <select id="default-zoom"></select>
-            </label>
-          </div>
-          <p class="hint">Applies to pages you open next.</p>
-        </div>
-
-        <div class="settings-card" id="site-detail" hidden>
-          <div class="card-head-row"><h2 id="sd-title"></h2><button type="button" id="sd-back">All sites</button></div>
-          <div id="sd-body"></div>
-          <div class="row-actions"><button type="button" id="sd-clear">Clear data</button> <button type="button" id="sd-reset" class="danger">Reset site</button></div>
-          <p class="hint">Clear data signs you out and removes what the site stored and cached. Reset also forgets its permissions, zoom and hidden parts.</p>
-        </div>
-
-        <div class="settings-card" id="all-sites-card">
-          <h2>All sites</h2>
-          <input id="sites-search" type="search" placeholder="Search sites" aria-label="Search sites" autocomplete="off" spellcheck="false">
-          <div id="all-sites"></div>
-        </div>
-
-        <div class="settings-card">
-          <h2>Site permissions</h2>
-          <p class="hint">What sites get when they ask.</p>
-          <div id="perm-defaults" class="perm-grid"></div>
-          <p class="hint">Your choices for single sites:</p>
-          <div id="list"></div>
-          <form id="perm-add" class="perm-add">
-            <input id="perm-add-site" aria-label="Site for the exception" type="text" placeholder="Site, e.g. meet.example.com" autocomplete="off" spellcheck="false">
-            <select id="perm-add-key" aria-label="Permission"></select>
-            <select id="perm-add-value" aria-label="Allow or block"><option value="allow">Allow</option><option value="block">Block</option></select>
-            <button type="submit">Add exception</button>
-          </form>
-          <p class="hint">Sites that open mailto: and other links:</p>
-          <div id="protocol-handlers"></div>
-        </div>
-
-        <div class="settings-card">
-          <h2>Cookies and site data</h2>
-          <p class="hint">Removing a site's data signs you out of it.</p>
-          <div class="sitedata-tools">
-            <input id="sitedata-search" aria-label="Search sites" type="search" placeholder="Search sites" autocomplete="off" spellcheck="false">
-            <button id="sitedata-load">Show sites</button>
-            <button id="sitedata-all" hidden>Remove all</button>
-          </div>
-          <div id="sitedata"></div>
-        </div>
-      </section>
-
-      <!-- ==================== TAB 5: PROFILES & AUTOFILL ==================== -->
-      <section class="settings-panel" data-tab="profiles" role="tabpanel" hidden>
-        <div class="settings-panel-head">
-          <div class="settings-panel-title">Profiles &amp; Autofill</div>
-          <div class="settings-panel-desc">Profiles and saved addresses.</div>
-        </div>
-
-        <div class="settings-card">
-          <h2 id="profiles">Profiles</h2>
-          <p class="hint">Each profile keeps its own history, bookmarks, extensions and sign-ins, in its own windows.</p>
-          <div id="profile-list"></div>
-          <form id="profile-add" class="perm-add">
-            <input id="profile-name" aria-label="New profile name" placeholder="New profile name, e.g. Work" autocomplete="off" spellcheck="false">
-            <button type="submit">Add profile</button>
-          </form>
-        </div>
-
-        <div class="settings-card">
-          <h2 id="accounts">Accounts</h2>
-          <p class="hint">Use one site with two sign-ins, side by side: right-click a tab, then Open with Another Account. History and bookmarks are shared. Extensions don't run in these tabs.</p>
-          <div id="account-list"></div>
-          <form id="account-add" class="perm-add">
-            <input id="account-name" aria-label="New account name" placeholder="New account name, e.g. Work" autocomplete="off" spellcheck="false">
-            <button type="submit">Add account</button>
-          </form>
-        </div>
-
-        <div class="settings-card">
-          <h2 id="link-rules">Link rules</h2>
-          <p class="hint">Sites that always open in a workspace, or with an account's sign-ins, wherever the link came from. Also in a tab's right-click menu.</p>
-          <div id="link-rule-list"></div>
-          <form id="link-rule-form" class="perm-add">
-            <input id="link-rule-site" aria-label="Site" placeholder="Site, e.g. figma.com" autocomplete="off" spellcheck="false">
-            <select id="link-rule-space" aria-label="Workspace"></select>
-            <select id="link-rule-account" aria-label="Account" hidden></select>
-            <button type="submit">Add rule</button>
-          </form>
-        </div>
-
-        <div class="settings-card" id="passwords-card" hidden>
-          <h2>Passwords</h2>
-          <label class="check"><input id="apple-passwords" type="checkbox"> Offer Apple Passwords in sign-in fields (iCloud passwords, through the Mac's own window)</label>
-          <p class="hint">Also in the right-click menu of any field, and with <kbd>⌥⌘L</kbd>. Operecs never sees your list.</p>
-        </div>
-
-        <div class="settings-card">
-          <h2>Addresses</h2>
-          <p class="hint">Pick a saved address under a form field to fill it in.</p>
-          <div id="addresses"></div>
-          <form id="address-form" class="address-form" hidden>
-            <input id="addr-name" aria-label="Full name" placeholder="Full name" autocomplete="off">
-            <input id="addr-organization" aria-label="Company" placeholder="Company (optional)" autocomplete="off">
-            <input id="addr-street" aria-label="Street address" placeholder="Street address" autocomplete="off">
-            <input id="addr-street2" aria-label="Apartment, suite" placeholder="Apartment, suite… (optional)" autocomplete="off">
-            <div class="addr-row">
-              <input id="addr-city" aria-label="City" placeholder="City" autocomplete="off">
-              <input id="addr-region" aria-label="State or region" placeholder="State / region" autocomplete="off">
-              <input id="addr-postal" aria-label="Postal code" placeholder="Postal code" autocomplete="off">
+      <!-- ==================== SYNC AND NOTES ==================== -->
+      <section class="settings-panel" data-tab="sync" data-title="Sync and notes" hidden>
+        <header><h2>Sync and notes</h2></header>
+        <div class="group" id="sync-off" data-w="devices chain code backup">
+          <h3>Sync</h3>
+          <p>Settings, bookmarks, history, open tabs and more on all your devices. Encrypted before it leaves this one: the server can’t read any of it.</p>
+          <div class="box pad">
+            <div class="two">
+              <div><label class="field-label" for="sync-server">Sync server</label><input id="sync-server" type="url" placeholder="https://sync.example.com" autocomplete="off" spellcheck="false"></div>
+              <div><label class="field-label" for="sync-device">This device’s name</label><input id="sync-device" type="text" maxlength="60" autocomplete="off"></div>
             </div>
-            <input id="addr-country" aria-label="Country" placeholder="Country" autocomplete="off">
-            <div class="addr-row">
-              <input id="addr-email" aria-label="Email" placeholder="Email" autocomplete="off">
-              <input id="addr-phone" aria-label="Phone" placeholder="Phone" autocomplete="off">
-            </div>
-            <div class="buttons"><button type="button" id="address-cancel">Cancel</button><button type="submit" class="primary">Save address</button></div>
-          </form>
-          <div class="buttons"><button id="address-add">Add address</button></div>
-        </div>
-      </section>
-
-      <!-- ==================== SYNC ==================== -->
-      <section class="settings-panel" data-tab="sync" role="tabpanel" hidden>
-        <div class="settings-panel-head">
-          <div class="settings-panel-title">Sync</div>
-          <div class="settings-panel-desc">Your settings, bookmarks, history, open tabs and more on all your devices. Encrypted on this device before it leaves: the sync server can't read any of it.</div>
-        </div>
-
-        <div class="settings-card">
-          <h2>Notes</h2>
-          <div class="about">
-            <div><div class="t">Notes folder</div><div id="notes-dir" class="u"></div></div>
-            <button id="notes-dir-change">Change…</button>
+            <div class="row-actions"><button id="sync-new" class="primary">Start syncing</button></div>
+            <h4>Already syncing on another device? Enter its sync code</h4>
+            <div class="perm-add"><input id="sync-join-code" aria-label="Sync code" type="text" placeholder="XXXX-XXXX-XXXX-…" autocomplete="off" spellcheck="false"><button id="sync-join">Join</button></div>
+            <p id="sync-error" class="hint error" role="alert" hidden></p>
           </div>
-          <p class="hint">Each note is a Markdown file. Open them beside any page with <kbd>⌥⌘N</kbd>.</p>
-          <h2>Satchel</h2>
-          <form id="satchel-form" hidden>
-            <p class="hint">Connect your Operecs Satchel to keep chosen notes in step with its pages.</p>
-            <input id="satchel-address" type="text" placeholder="satchel.example.com" aria-label="Satchel address" autocomplete="off" spellcheck="false">
-            <input id="satchel-key" type="password" placeholder="Access key" aria-label="Satchel access key" autocomplete="off" hidden>
-            <div class="row-actions"><button class="primary">Connect</button> <button type="button" id="satchel-use-key">Use an access key</button></div>
-            <p id="satchel-error" class="hint error" role="alert" hidden></p>
-          </form>
-          <div id="satchel-wait" role="status" hidden>
-            <p>Satchel opened in a new tab. Allow Operecs there if it shows this code:</p>
-            <p id="satchel-code" class="pair-code"></p>
-            <button id="satchel-cancel">Cancel</button>
-          </div>
-          <div id="satchel-on" class="about" hidden><div id="satchel-host" class="t"></div><button id="satchel-off">Disconnect</button></div>
-        </div>
-
-        <div class="settings-card" id="sync-off">
-          <h2>Set up sync</h2>
-          <label class="field-label" for="sync-server">Sync server</label>
-          <input id="sync-server" type="url" placeholder="https://sync.example.com" autocomplete="off" spellcheck="false">
-          <label class="field-label" for="sync-device">This device's name</label>
-          <input id="sync-device" type="text" maxlength="60" autocomplete="off">
-          <div class="row-actions">
-            <button id="sync-new" class="primary">Start a new sync chain</button>
-          </div>
-          <p class="hint">Already syncing? Enter the sync code from your other device:</p>
-          <input id="sync-join-code" type="text" placeholder="XXXX-XXXX-XXXX-…" autocomplete="off" spellcheck="false">
-          <div class="row-actions">
-            <button id="sync-join">Join with this code</button>
-          </div>
-          <p id="sync-error" class="hint error" role="alert" hidden></p>
         </div>
 
         <div id="sync-on" hidden>
-          <div class="settings-card">
-            <h2>Sync is on</h2>
-            <div class="about">
-              <div>
-                <div id="sync-state" class="t"></div>
-                <div id="sync-detail" class="u"></div>
+          <div class="group">
+            <h3>Sync</h3>
+            <div class="box">
+              <div class="set"><span><b id="sync-state"></b><i id="sync-detail"></i></span><button id="sync-now">Sync now</button></div>
+              <div id="sync-progress" class="sync-progress" role="progressbar" aria-label="Sync progress" hidden><i></i></div>
+              <div class="set"><span><b>This device’s name</b></span><input id="sync-device-on" aria-label="This device’s name" type="text" maxlength="60" autocomplete="off"></div>
+            </div>
+          </div>
+          <div class="group">
+            <h3>What to sync</h3>
+            <p>Passwords sync through your password manager.</p>
+            <div class="box">
+              <label class="set"><span><b>Settings</b><i>Except proxy and download folder</i></span><input type="checkbox" data-sync-type="settings"></label>
+              <label class="set"><span><b>Bookmarks</b></span><input type="checkbox" data-sync-type="bookmarks"></label>
+              <label class="set"><span><b>History</b></span><input type="checkbox" data-sync-type="history"></label>
+              <label class="set"><span><b>Open tabs</b><i>See them in History</i></span><input type="checkbox" data-sync-type="tabs"></label>
+              <label class="set"><span><b>Addresses</b></span><input type="checkbox" data-sync-type="addresses"></label>
+              <label class="set"><span><b>Site permissions, zoom and ad-block exceptions</b></span><input type="checkbox" data-sync-type="sites"></label>
+              <label class="set"><span><b>List of extensions</b><i>Offered on your other devices</i></span><input type="checkbox" data-sync-type="extensions"></label>
+            </div>
+          </div>
+          <div class="group">
+            <h3>Your devices</h3>
+            <div class="box pad">
+              <div id="sync-devices"></div>
+              <h4>Add another: enter this code there. Keep it private, it unlocks your synced data.</h4>
+              <button id="sync-show-code">Show sync code</button>
+              <div id="sync-code-box" hidden>
+                <code id="sync-code" class="sync-code"></code>
+                <div id="sync-qr" class="sync-qr"></div>
+                <button id="sync-copy-code">Copy</button>
               </div>
-              <button id="sync-now">Sync now</button>
-            </div>
-            <div id="sync-progress" class="sync-progress" role="progressbar" aria-label="Sync progress" hidden><i></i>
-            </div>
-            <label class="field-label" for="sync-device-on">This device's name</label>
-            <input id="sync-device-on" type="text" maxlength="60" autocomplete="off">
-          </div>
-
-          <div class="settings-card">
-            <h2>What to sync</h2>
-            <label class="check"><input type="checkbox" data-sync-type="settings"> Settings (except proxy and download folder)</label>
-            <label class="check"><input type="checkbox" data-sync-type="bookmarks"> Bookmarks</label>
-            <label class="check"><input type="checkbox" data-sync-type="history"> History</label>
-            <label class="check"><input type="checkbox" data-sync-type="tabs"> Open tabs (see them in History)</label>
-            <label class="check"><input type="checkbox" data-sync-type="addresses"> Addresses</label>
-            <label class="check"><input type="checkbox" data-sync-type="sites"> Site permissions, zoom and ad-block exceptions</label>
-            <label class="check"><input type="checkbox" data-sync-type="extensions"> Extensions list (offered on your other devices)</label>
-            <p class="hint">Passwords sync through your password manager.</p>
-          </div>
-
-          <div class="settings-card">
-            <h2>Your devices</h2>
-            <div id="sync-devices"></div>
-          </div>
-
-          <div class="settings-card">
-            <h2>Add another device</h2>
-            <p class="hint">Enter this code on the other device. Keep it private: it unlocks your synced data.</p>
-            <button id="sync-show-code">Show sync code</button>
-            <div id="sync-code-box" hidden>
-              <code id="sync-code" class="sync-code"></code>
-              <div id="sync-qr" class="sync-qr"></div>
-              <button id="sync-copy-code">Copy</button>
             </div>
           </div>
+          <div class="group">
+            <h3>Stop syncing</h3>
+            <p>Turning off keeps your data here. Deleting stops sync everywhere.</p>
+            <div class="box pad"><div class="row-actions"><button id="sync-leave">Turn off sync on this device</button> <button id="sync-erase" class="danger">Delete synced data from the server</button></div></div>
+          </div>
+        </div>
 
-          <div class="settings-card">
-            <h2>Stop syncing</h2>
-            <div class="row-actions">
-              <button id="sync-leave">Turn off sync on this device</button>
-              <button id="sync-erase" class="danger">Delete synced data from the server</button>
+        <div class="group">
+          <h3>Notes</h3>
+          <div class="box">
+            <div class="set" data-k="notes" data-w="markdown files folder"><span><b>Notes folder</b><i id="notes-dir"></i></span><button id="notes-dir-change">Change…</button></div>
+            <div class="inner satchel" data-w="satchel connect pages">
+              <div class="set flat"><span><b>Operecs Satchel</b><i>Keeps the notes you choose in step with its pages</i></span></div>
+              <form id="satchel-form" hidden>
+                <div class="perm-add"><input id="satchel-address" type="text" placeholder="satchel.example.com" aria-label="Satchel address" autocomplete="off" spellcheck="false">
+                <input id="satchel-key" type="password" placeholder="Access key" aria-label="Satchel access key" autocomplete="off" hidden>
+                <button class="primary">Connect</button> <button type="button" id="satchel-use-key">Use an access key</button></div>
+                <p id="satchel-error" class="hint error" role="alert" hidden></p>
+              </form>
+              <div id="satchel-wait" role="status" hidden>
+                <p>Satchel opened in a new tab. Allow Operecs there if it shows this code:</p>
+                <p id="satchel-code" class="pair-code"></p>
+                <button id="satchel-cancel">Cancel</button>
+              </div>
+              <div id="satchel-on" class="set flat" hidden><span><b id="satchel-host"></b></span><button id="satchel-off">Disconnect</button></div>
             </div>
-            <p class="hint">Turning off keeps your data here. Deleting stops sync everywhere.</p>
           </div>
         </div>
       </section>
 
       <!-- ==================== PHONE REMOTE ==================== -->
-      <section class="settings-panel" data-tab="remote" role="tabpanel" hidden>
-        <div class="settings-panel-head">
-          <div class="settings-panel-title">Phone remote</div>
-          <div class="settings-panel-desc">Control what's playing, your tabs and this computer from your phone, from anywhere. Nothing to install. Encrypted between the phone and this computer: the server in between can't read it.</div>
-        </div>
-
+      <section class="settings-panel" data-tab="remote" data-title="Phone remote" hidden>
+        <header><h2>Phone remote</h2><p>What’s playing, your tabs and this computer, from your phone, wherever you are. Nothing to install. Encrypted between the two: the server in between can’t read it.</p></header>
         <p id="remote-missing" class="hint" hidden>The phone remote isn’t reachable right now. Check your connection.</p>
-        <div class="settings-card" id="remote-card">
-          <h2>Remote</h2>
-          <label class="check"><input id="remote-on" type="checkbox"> Let my phones control this browser</label>
-          <label class="check"><input id="remote-power" type="checkbox"> Also let them turn this computer off (shut down, restart, sleep or lock)</label>
-          <label class="check" id="remote-pointer-row"><input id="remote-pointer" type="checkbox"> Touchpad controls the whole computer (not only Operecs: the pointer, clicks and typing in any app)</label>
-          <p id="remote-pointer-permission" class="hint" hidden>macOS needs your OK: turn on Operecs under Accessibility. <button id="remote-pointer-open">Open System Settings</button></p>
-          <p class="hint">Works while Operecs is open. Shutting down shows a countdown you can cancel. Private windows never show.</p>
+        <div class="group" id="remote-card">
+          <div class="box">
+            <label class="set" data-w="control"><span><b>Let my phones control this browser</b><i>Works while Operecs is open. Private windows never show.</i></span><input id="remote-on" type="checkbox"></label>
+            <label class="set sub" data-w="shut down restart sleep lock"><span><b>Also let them turn this computer off</b><i>Shut down, restart, sleep or lock, with a countdown you can cancel</i></span><input id="remote-power" type="checkbox"></label>
+            <label class="set sub" id="remote-pointer-row" data-w="mouse trackpad"><span><b>Touchpad controls the whole computer</b><i>The pointer, clicks and typing in any app, not only Operecs</i></span><input id="remote-pointer" type="checkbox"></label>
+            <p id="remote-pointer-permission" class="inner hint" hidden>macOS needs your OK: turn on Operecs under Accessibility. <button id="remote-pointer-open">Open System Settings</button></p>
+          </div>
         </div>
-
         <div id="remote-details" hidden>
-          <div class="settings-card">
-            <h2>Connect a phone</h2>
-            <div id="remote-start"><button id="remote-pair" class="primary">Show QR code</button></div>
-            <div id="remote-pairing" class="remote-pairing" hidden>
-              <div id="remote-qr" class="sync-qr"></div>
-              <div>
-                <p>Point your phone's camera at the code and open the link, then choose <strong>Allow</strong> here.</p>
-                <p class="hint">The code works once, for <span id="remote-left"></span>.</p>
-                <div class="row-actions"><button id="remote-copy">Copy link</button> <button id="remote-stop">Cancel</button></div>
+          <div class="group">
+            <h3>Connect a phone</h3>
+            <div class="box pad">
+              <div id="remote-start"><button id="remote-pair" class="primary">Show QR code</button></div>
+              <div id="remote-pairing" class="remote-pairing" hidden>
+                <div id="remote-qr" class="sync-qr"></div>
+                <div>
+                  <p>Point your phone’s camera at the code and open the link, then choose <strong>Allow</strong> here.</p>
+                  <p class="hint">The code works once, for <span id="remote-left"></span>.</p>
+                  <div class="row-actions"><button id="remote-copy">Copy link</button> <button id="remote-stop">Cancel</button></div>
+                </div>
               </div>
+              <p id="remote-error" class="hint error" hidden></p>
             </div>
-            <p id="remote-error" class="hint error" hidden></p>
           </div>
-          <div class="settings-card">
-            <h2>Your phones</h2>
-            <div id="remote-phones"></div>
-          </div>
+          <div class="group"><h3>Your phones</h3><div class="box pad"><div id="remote-phones"></div></div></div>
         </div>
       </section>
 
-      <!-- ==================== TAB 6: APPS, SYSTEM & ABOUT ==================== -->
-      <section class="settings-panel" data-tab="system" role="tabpanel" hidden>
-        <div class="settings-panel-head">
-          <div class="settings-panel-title">Apps, System &amp; About</div>
-          <div class="settings-panel-desc">Updates, performance, web apps and backups.</div>
-        </div>
-
-        <div class="settings-card">
-          <h2>About Operecs</h2>
-          <div class="about">
-            <div>
-              <div id="about-version" class="t"></div>
-              <div id="about-status" class="u"></div>
-            </div>
-            <button id="about-action"></button>
+      <!-- ==================== SYSTEM AND ABOUT ==================== -->
+      <section class="settings-panel" data-tab="system" data-title="System and about" hidden>
+        <header><h2>System and about</h2></header>
+        <div class="group">
+          <div class="box">
+            <div class="set" data-w="update version check"><span><b id="about-version"></b><i id="about-status"></i></span><button id="about-action"></button></div>
+            <a class="set go" href="browser://whatsnew/" data-w="release notes changelog"><span><b>What’s new</b></span></a>
+            <a class="set go" href="browser://licenses/"><span><b>Open-source licenses</b></span></a>
+            <a class="set go" href="https://github.com/ezzeldinzozz-svg/operecs-browser/blob/main/TERMS.md"><span><b>Terms of use</b></span></a>
           </div>
-          <p class="hint"><a href="browser://whatsnew/">What's new in Operecs</a> · <a href="browser://licenses/">Open-source licenses</a> · <a href="https://github.com/ezzeldinzozz-svg/operecs-browser/blob/main/TERMS.md">Terms of use</a></p>
         </div>
-
-        <div class="settings-card">
-          <h2>Calls and screen sharing</h2>
-          <label class="check"><input id="call-mode" type="checkbox"> Call mode (while a page uses the microphone, ⌃⌥M mutes you from any app and the toolbar shows your voice)</label>
-          <label class="check"><input id="call-float" type="checkbox"> Float the call in a corner when its tab isn’t in front</label>
-          <label class="check"><input id="call-quiet" type="checkbox"> Hold notifications until the call is over</label>
-          <label class="check"><input id="safe-sharing" type="checkbox"> Safe screen sharing (other tabs, bookmarks, suggestions and notifications are hidden while a page sees your screen)</label>
+        <div class="group" data-w="pwa install uninstall web app">
+          <h3>Installed web apps</h3>
+          <p>To add one, open a site, click the lock beside its address, then Install as app. Apps set to run in the background keep going when you close them.</p>
+          <div class="box pad"><div id="installed-apps"></div></div>
         </div>
-
-        <div class="settings-card">
-          <h2>Performance</h2>
-          <label class="check"><input id="one-sound" type="checkbox"> One sound at a time (a tab that starts playing pauses the others; calls are never paused)</label>
-          <label class="check"><input id="float-video" type="checkbox"> Floating video (a playing video floats when you leave its tab)</label>
-          <label class="check"><input id="shelf-on-drag" type="checkbox"> Shelf (a place at the right edge comes out while you drag a picture, link, text or file)</label>
-          <label class="check"><input id="energy-saver" type="checkbox"> Energy saver (on battery, unused tabs sleep after 10 minutes)</label>
-          <label class="check"><input id="memory-saver" type="checkbox"> Memory saver (unused tabs sleep and give their memory back)</label>
-          <label class="dns">Put tabs to sleep after
-            <select id="memory-saver-minutes">
-              <option value="5">5 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option>
-              <option value="120">2 hours</option><option value="240">4 hours</option>
-            </select>
-          </label>
-          <label class="dns">Put away tabs you haven't looked at for
-            <select id="put-away-days">
-              <option value="0">Never</option><option value="3">3 days</option><option value="7">1 week</option><option value="14">2 weeks</option><option value="30">1 month</option>
-            </select>
-          </label>
-          <p class="hint">Pinned tabs, tabs playing sound or using your camera, and pages you typed in stay awake. Tabs put away wait in the Tab menu. <a href="browser://tasks/">Task Manager →</a></p>
+        <div class="group" data-w="chrome arc brave edge firefox safari backup export restore">
+          <h3>Your data</h3>
+          <div class="box">
+            <div class="set"><span><b>Import from another browser</b><i>Chrome, Arc, Brave, Edge, Firefox or Safari</i></span><button id="import-browser">Import…</button></div>
+            <div class="set"><span><b>Export my data</b><i id="export-result">Everything, in one folder</i></span><button id="export-all">Export…</button></div>
+            <div class="set"><span><b>Restore from an export</b></span><button id="restore-data">Restore…</button></div>
+          </div>
         </div>
-
-        <div class="settings-card">
-          <h2>Installed web apps</h2>
-          <p class="hint">To add one, open a site, click the lock icon, then Install as app.</p>
-          <div id="installed-apps"></div>
-        </div>
-
-        <div class="settings-card">
-          <h2>In the background</h2>
-          <label class="check"><input id="start-at-login" type="checkbox"> Start with the computer (without opening a window)</label>
-          <label class="check" id="run-in-background-row"><input id="run-in-background" type="checkbox"> Keep running after the last window closes</label>
-          <p class="hint">Sites can only notify you while open. Web apps set to run in the background keep going when you close them.</p>
-        </div>
-
-        <div class="settings-card">
-          <h2>Your data</h2>
-          <p class="hint">Import from Chrome, Arc, Brave, Edge, Firefox or Safari, or save everything to a folder.</p>
-          <div class="buttons"><button id="import-browser">Import from another browser…</button> <button id="export-all">Export my data…</button> <button id="restore-data">Restore from an export…</button> <span id="export-result" class="hint"></span></div>
-        </div>
-
-        <div class="settings-card">
-          <h2>Reset</h2>
-          <p class="hint">Bookmarks, history and site data stay.</p>
-          <button id="reset-settings">Reset settings</button>
+        <div class="group">
+          <h3>Reset</h3>
+          <div class="box"><div class="set" data-w="defaults"><span><b>Put every setting back</b><i>Bookmarks, history and site data stay</i></span><button id="reset-settings" class="danger">Reset settings</button></div></div>
         </div>
       </section>
-
-      <div id="settings-tab-pager" class="settings-tab-pager">
-        <button type="button" id="tab-prev">← Previous</button>
-        <div id="tab-dots" class="tab-dots"></div>
-        <button type="button" id="tab-next">Next →</button>
-      </div>
     </div>
   </main>
+  <script src="keys.js"></script>
+  <script src="features.js"></script>
+  <script src="scenes.js"></script>
+  <script src="settings-look.js"></script>
+  <script src="settings-keys.js"></script>
   <script src="settings.js"></script>
+  <script src="settings-nav.js"></script>
 </body>
 </html>
