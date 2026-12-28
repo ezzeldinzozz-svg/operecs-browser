@@ -634,7 +634,9 @@ function render(state) {
     isBookmarksHoverMode = !!state.uiPrefs.bookmarksBarHover;
     document.body.classList.toggle('bmbar-hover-mode', isBookmarksHoverMode);
     if (!isBookmarksHoverMode) bmShow(false);
+    if (!state.uiPrefs.bare) bareArmed = false;
     document.body.classList.toggle('bare', !!state.uiPrefs.bare);
+    document.body.style.setProperty('--edge', `${state.uiPrefs.bareEdge || 0}px`);
     if (!state.uiPrefs.bare) setBarePeek(false);
     if (state.uiPrefs.canvas) document.body.style.setProperty('--canvas', state.uiPrefs.canvas);
     const vert = !!(state.app || state.uiPrefs.verticalTabs);
@@ -933,6 +935,11 @@ $('toolbar').addEventListener('contextmenu', (e) => {
 // ---- overlay: the toolbar view stretches over the page while a dropdown or popup is open
 
 let overlayOpen = false;
+let barsOut = false; // "only the page": whether they're here (the window's buttons come with them, not with any other panel)
+function tellOverlay() {
+  barsOut = document.body.classList.contains('bare-peek');
+  api.setOverlay(overlayOpen, barsOut);
+}
 let overlayTimer = null;
 const LEAVING = 130; // how long a panel takes to go (style.css): until then the page stays underneath
 function setOverlay(now = false) {
@@ -948,6 +955,7 @@ function setOverlay(now = false) {
   const typing = document.activeElement;
   if (typing && typing !== document.body && typing.closest('[hidden]')) typing.blur();
   if (open === overlayOpen) {
+    if (open && barsOut !== document.body.classList.contains('bare-peek')) tellOverlay();
     clearTimeout(overlayTimer);
     overlayTimer = null;
     return;
@@ -956,7 +964,7 @@ function setOverlay(now = false) {
     clearTimeout(overlayTimer);
     overlayTimer = null;
     overlayOpen = open;
-    api.setOverlay(open);
+    tellOverlay();
   };
   if (open || now === true || calm.matches) set();
   else overlayTimer ??= setTimeout(set, LEAVING); // (asked again meanwhile: the wait doesn't start over)
@@ -966,6 +974,7 @@ function setOverlay(now = false) {
 // or while the address bar is in use
 
 let bareTimer = null;
+let bareArmed = false; // the pointer was away from the edge since the bars went: they don't come right back
 const POPUPS = ['suggest', 'sitepopup', 'dlpanel', 'bmpopup', 'laterpopup', 'palette', 'dialog', 'screenpicker', 'devicepicker', 'sidesize'];
 function setBarePeek(on) {
   clearTimeout(bareTimer);
@@ -984,10 +993,12 @@ function setBarePeek(on) {
 }
 const bareBusy = () => document.activeElement === $('address') || dragId !== null || POPUPS.some((id) => !$(id).hidden);
 function barePointer(x, y) {
-  if (!document.body.classList.contains('bare') || (x < 0 && !document.body.classList.contains('bare-peek'))) return;
+  if (!document.body.classList.contains('bare')) return;
+  if (x < 0 && !document.body.classList.contains('bare-peek')) return void (bareArmed = true); // (further down the page, or outside)
   const side = document.body.classList.contains('vertical');
   if (!document.body.classList.contains('bare-peek')) {
-    if (y <= 8 || (side && x <= 8)) setBarePeek(true);
+    if (y > 40 && (!side || x > 40)) bareArmed = true;
+    if (bareArmed && (y <= 6 || (side && x <= 6))) setBarePeek(true);
     return;
   }
   const away = y > $('toolbar').getBoundingClientRect().bottom + 16 && (!side || x > $('tabstrip').getBoundingClientRect().right + 16);

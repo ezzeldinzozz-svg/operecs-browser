@@ -1,0 +1,30 @@
+/* browser://about: the logo as large as the page allows, and its full stop, which is alive (about.js) */
+body.about { display: grid; align-items: center; justify-items: center; }
+.about main { width: 100%; max-width: 1000px; padding: 72px 48px 48px; }
+.about h1 { margin: 0; font-size: 0; }
+#mark { display: block; width: 100%; height: auto; margin: 0; }
+#mark:not(.in) { visibility: hidden; } /* (its letters come in one after another) */
+#mark .dot { cursor: pointer; }
+
+#line { height: 2px; margin: 34px 0 26px; background: var(--border); }
+#line i { display: block; width: 100%; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: 0 50%; transition: opacity 0.4s; }
+#line:not(.on) i { opacity: 0; }
+
+.now { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 48px; }
+.now b { font-size: 22px; font-weight: 500; letter-spacing: -0.025em; }
+.now p { margin: 2px 0 0; color: var(--dim); }
+.now button { flex: none; height: 40px; margin: 0; padding: 0 20px; border-radius: 20px; font-size: 14px; }
+
+.about nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 36px; margin-top: 40px; }
+.about nav a { display: block; padding: 16px 0 18px; border-top: 1px solid var(--border); color: var(--fg); transition: border-color 0.2s; }
+.about nav a:hover { border-color: var(--accent); text-decoration: none; }
+.about nav b { display: block; font-size: 15px; font-weight: 500; }
+.about nav span { color: var(--dim); font-size: 13px; }
+
+.about footer { display: flex; align-items: center; gap: 12px; margin-top: 26px; }
+#facts { margin: 0; color: var(--quiet); font: 11px/1.6 var(--mono); }
+#copy { height: 26px; margin: 0; padding: 0 10px; font-size: 12px; }
+@media (max-width: 760px) {
+  .about main { padding: 40px 24px 32px; }
+  .about nav { grid-template-columns: repeat(2, 1fr); }
+}

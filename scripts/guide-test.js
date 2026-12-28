@@ -70,7 +70,8 @@ async function guide() {
   // What's new
   await t.open('browser://whatsnew/');
   const N = 'browser://whatsnew';
-  check('What’s new shows what a version brought as cards', await t.until(() => t.inPage(N, "return document.querySelectorAll('.release .fcard .try').length > 10")));
+  // (the newest versions stand open; how many cards they have changes with every release)
+  check('What’s new shows what a version brought as cards', await t.until(() => t.inPage(N, "const log = await browserAPI.getChangelog(); const open = Object.keys(log).filter((v) => /^\\d/.test(v)).slice(0, 3); const n = FEATURES.filter((f) => open.includes(f.since)).length; return n > 0 && document.querySelectorAll('.release .fcard .try').length === n")));
   check('…and doesn’t say it twice', await t.inPage(N, "return ![...document.querySelectorAll('.release li')].some((li) => /^(One search box|Shelf|Restyle any site):/.test(li.textContent))"));
   check('older versions are folded', await t.inPage(N, "const d = document.querySelector('details.older'); d.open = true; await new Promise((r) => setTimeout(r, 200)); return !!d.querySelector('li, .fcard')"));
   await t.shot('whatsnew', N);

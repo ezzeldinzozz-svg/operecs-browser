@@ -88,8 +88,8 @@ Edit freely: move lines between sections, delete what you don't want, add your o
 
 **For the next update (logged 2026-12-22):**
 
-- [ ] Real icons for Operecs' own pages, instead of a grey letter ("S" for Settings, "W" for both Welcome and What's new). Its own icon for each: Settings, What's new, Welcome, History, Bookmarks, Downloads, Extensions, Notes, Tasks, Focus, Shortcuts, Import, Privacy, Licenses, Reader, PDF, Screenshot, the error page. Drawn in the app's own icon style, readable at 16 px, light and dark. Show them everywhere a tab's icon shows: top tabs, sidebar and collapsed sidebar, address bar suggestions, launcher, tab previews, history. The letter is drawn in ui/ui.js (`dot.className = 'letter'`)
-- [ ] About page (`browser://about`): logo, version, Chromium version, check for updates with its result, and links to What's new, Licenses, Privacy, the website and GitHub. Opened from the app menu's "About Operecs" and from Settings; gets its own icon like the others
+- [x] Real icons for Operecs' own pages, instead of a grey letter ("S" for Settings, "W" for both Welcome and What's new). Its own icon for each: Settings, What's new, Welcome, History, Bookmarks, Downloads, Extensions, Notes, Tasks, Focus, Shortcuts, Import, Privacy, Licenses, Reader, PDF, Screenshot, the error page. Drawn in the app's own icon style, readable at 16 px, light and dark. Show them everywhere a tab's icon shows: top tabs, sidebar and collapsed sidebar, address bar suggestions, launcher, tab previews, history. The letter is drawn in ui/ui.js (`dot.className = 'letter'`)
+- [x] About page (`browser://about`): logo, version, Chromium version, check for updates with its result, and links to What's new, Licenses, Privacy, the website and GitHub. Opened from the app menu's "About Operecs" and from Settings; gets its own icon like the others
 
 **UI and UX, one step further (owner, 2026-12-27: "jaw-dropping, both"), in this order**
 - [x] Step back (⇧⌘\, a pinch, or the button behind the tabs): every tab as a picture in one room; click, type, flick to close (dragged, or two fingers on the trackpad), right-click for the tab's menu, Quiet the old ones and put them back (2026-12-27, menu and two fingers 2026-12-28)
@@ -97,7 +97,7 @@ Edit freely: move lines between sections, delete what you don't want, add your o
 - [x] One search box: the address bar, ⌘K, the new tab's box and the launcher are the same thing, with a look at the tab, note or saved page beside it (2026-12-28)
 - [x] Finding what's there: a Guide with a moving picture and Try it for every feature, the same cards in What's new, one-time hints, a shelf you can see (2026-12-28)
 - [x] A new tab page with life in it: your sites as blocks in the light of the hour, and the dot of the logo among them (2026-12-28)
-- [ ] The browser's own pages: real icons, no blank flash when they open, slimmer scroll bars
+- [x] The browser's own pages: real icons, no blank flash when they open, slimmer scroll bars (2026-12-28)
 
 **Code review (owner, 2026-12-27)**
 - [x] Read all of it, fix what was wrong (list in What's new, v0.31.0), settings and the profile file in modules of their own, checks for all of it

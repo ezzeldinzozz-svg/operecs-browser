@@ -10,6 +10,7 @@
   --fg: #17141f;
   --dim: #5f5b69;
   --quiet: #8b8794;
+  --bar: rgba(30, 16, 60, 0.24);
   --card: #ffffff;
   --card-hover: #f0eef7;
   --input: #ffffff;
@@ -35,6 +36,7 @@
     --fg: #f2eff6;
     --dim: #a8a3b2;
     --quiet: #827d8c;
+    --bar: rgba(242, 239, 246, 0.22);
     --card: #0c0b10;
     --card-hover: #14121a;
     --input: #0c0b10;
@@ -55,8 +57,9 @@
 }
 * { box-sizing: border-box; }
 html { min-height: 100%; background: var(--bg); }
-/* Windows and Linux: thin scrollbars in our colours (set by preload.js; the Mac's own already float) */
-html[data-platform] { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+/* slim scroll bars without a track, in everything that scrolls (a Mac shows wide ones while a mouse is plugged in) */
+:where(*) { scrollbar-width: thin; }
+html { scrollbar-color: var(--bar) transparent; }
 body {
   margin: 0;
   min-height: 100vh;

@@ -143,7 +143,7 @@ setTimeout(() => {
     check('hiding the bars gives their room to the page', (await main('return tab.view.getBounds().y')) <= (process.platform === 'win32' ? 32 : 8) && top > 60, top);
     const barsTop = "document.getElementById('toolbar').getBoundingClientRect().bottom";
     check('and they’re out of sight', (await inPage('browser://ui/', `return ${barsTop}`)) <= 0);
-    await inPage('browser://ui/', "document.dispatchEvent(new MouseEvent('mousemove', { clientX: 300, clientY: 3, bubbles: true })); return 1");
+    await inPage('browser://ui/', "for (const clientY of [200, 3]) document.dispatchEvent(new MouseEvent('mousemove', { clientX: 300, clientY, bubbles: true })); return 1");
     await sleep(400);
     check('touching the edge brings them back, over the page', (await inPage('browser://ui/', `return ${barsTop}`)) > 60 && (await main('return w.overlay')) === true);
     await inPage('browser://ui/', "document.dispatchEvent(new MouseEvent('mousemove', { clientX: 300, clientY: 400, bubbles: true })); return 1");

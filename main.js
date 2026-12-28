@@ -93,6 +93,7 @@ const sideapps = require('./lib/sideapps');
 const volume = require('./lib/volume');
 const linkrules = require('./lib/linkrules');
 const pagecheck = require('./lib/pagecheck');
+const { pageIcon } = require('./lib/page-icons');
 const todo = require('./lib/todo');
 const applepass = require('./lib/applepass');
 const icloud = require('./lib/icloud');
@@ -358,9 +359,14 @@ function windowButtonsHeight(isApp) {
 }
 const trafficLights = (isApp) => ({ x: 14, y: Math.round((windowButtonsHeight(isApp) - 12) / 2) });
 const BOOKMARKS_BAR_H = 30;
-// "Hide everything": only the page and a thin edge; the bars slide in over it (setBarePeek in ui/ui.js).
-// Windows draws its window buttons over the page area, so they keep a slim row there.
-const BARE_EDGE = process.platform === 'win32' ? 32 : 8;
+// "Only the page": it goes to the window's edges, and the bars slide in over it (setBarePeek in ui/ui.js).
+// Several pages, a panel or a device beside it keep their gaps; Windows draws its window buttons over the
+// page area, so they keep a slim row there.
+function bareEdge(w) {
+  if (process.platform === 'win32') return 32;
+  const tab = activeTab(w);
+  return split.ids(w).length > 1 || side.width(w) || (tab && tab.device) ? PAGE_INSET : 0;
+}
 function toggleBare(w) {
   if (w.app) return;
   w.bare = !w.bare;
@@ -368,8 +374,12 @@ function toggleBare(w) {
   layout(w);
   sendTabs(w);
 }
-// the Mac's window buttons come and go with the bars
-const showBareButtons = (w, shown) => isMac && !w.win.isDestroyed() && w.win.setWindowButtonVisibility(!w.bare || shown);
+// The Mac's window buttons come and go with the bars. (Showing or hiding them puts them back where macOS has them.)
+function showBareButtons(w, shown) {
+  if (!isMac || w.win.isDestroyed()) return;
+  w.win.setWindowButtonVisibility(!w.bare || shown);
+  w.win.setWindowButtonPosition(trafficLights(!!w.app));
+}
 
 // The frame softly takes the page's colour (its theme-color); greys would only look dirty.
 function canvasFor(w) {
@@ -397,7 +407,7 @@ const PRELOAD = path.join(__dirname, 'gen', 'preload.js'); // bundled from prelo
 // The browser's own pages live at browser://<name>/ and are served from pages/<name>.html.
 // The toolbar is browser://ui/. Only these origins may call the privileged IPC API.
 const SCHEME = 'browser';
-const INTERNAL = new Set(['newtab', 'history', 'bookmarks', 'downloads', 'settings', 'error', 'welcome', 'privacy', 'extensions', 'shortcuts', 'licenses', 'tasks', 'reader', 'whatsnew', 'import', 'pdf', 'notes', 'shot', 'focus', 'trails', 'paper', 'shelf', 'routines', 'join', 'guide', 'hint']);
+const INTERNAL = new Set(['newtab', 'history', 'bookmarks', 'downloads', 'settings', 'error', 'welcome', 'privacy', 'extensions', 'shortcuts', 'licenses', 'tasks', 'reader', 'whatsnew', 'import', 'pdf', 'notes', 'shot', 'focus', 'trails', 'paper', 'shelf', 'routines', 'join', 'guide', 'hint', 'about']);
 const UI_URL = `${SCHEME}://ui/`;
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -777,6 +787,7 @@ function sendTabs(w) {
     uiPrefs: {
       accentColor: store.data.settings.accentColor || 'violet',
       bare: !!w.bare,
+      bareEdge: w.bare ? bareEdge(w) : 0,
       canvas: frameColor(w),
       compactMode: !!store.data.settings.compactMode,
       compactToolbar: !!store.data.settings.compactToolbar,
@@ -797,7 +808,7 @@ function sendTabs(w) {
         title: veiled ? 'Hidden tab' : title || displayUrl(url) || 'New Tab',
         url: veiled ? '' : displayUrl(url),
         veiled: veiled ? 3 + ((t.id * 7) % 6) : 0, // how many blocks stand for its name
-        loading: t.wc.isLoading(),
+        loading: t.wc.isLoading() && !internalName(url), // (ours are there at once: their icon doesn't give way to a spinner)
         favicon: veiled ? '' : tabIcon(t),
         canGoBack: canGo(t.wc, 'back'),
         canGoForward: canGo(t.wc, 'forward'),
@@ -968,7 +979,7 @@ const bookmarksBarShown = () => !!(store && store.data.settings.showBookmarksBar
 
 function chromeHeight(w) {
   const { tabbar, toolbar } = chromeSizes(!!w.app);
-  const baseH = w.bare ? BARE_EDGE : tabbar + toolbar;
+  const baseH = w.bare ? bareEdge(w) : tabbar + toolbar;
   // In hover mode, the bookmarks bar is a smooth floating overlay and does not push the webpage down
   const showBm = !w.app && !w.bare && bookmarksBarShown() && !store.data.settings.bookmarksBarHover;
   const bmH = showBm ? BOOKMARKS_BAR_H : 0;
@@ -1042,7 +1053,7 @@ function pageArea(w) {
   const [width, height] = w.win.getContentSize();
   const top = chromeHeight(w);
   const left = sidebarWidth(w);
-  const inset = top > 0 ? PAGE_INSET : 0;
+  const inset = top > 0 && !(w.bare && !bareEdge(w)) ? PAGE_INSET : 0;
   const x0 = left > 0 ? left + inset : inset;
   const h = Math.max(0, height - top - inset);
   const panel = top > 0 ? side.width(w) : 0;
@@ -1139,9 +1150,10 @@ function layout(w) {
   }
   const [width, height] = w.win.getContentSize();
   const { top, inset, panel } = pageArea(w);
-  w.chromeView.setVisible(top > 0);
+  const chrome = top > 0 || (w.bare && !(activeTab(w) && activeTab(w).fullscreen)); // (the bars may slide in over the page)
+  w.chromeView.setVisible(chrome);
   // The unified shell view covers the whole window behind the page card so the outer frame and page border render seamlessly.
-  w.chromeView.setBounds({ x: 0, y: 0, width, height: top > 0 ? height : 0 });
+  w.chromeView.setBounds({ x: 0, y: 0, width, height: chrome ? height : 0 });
   const { area, gap } = pagesArea(w);
   const places = split.places(w, area, gap); // (those of the splits that aren't on screen too, so they come back as they were)
   const shown = new Set(split.ids(w));
@@ -1167,7 +1179,7 @@ function layout(w) {
     w.chromeView.webContents.send('page:frames', pageFrames(w).map((f) => ({ ...f, glide })));
     w.chromeView.webContents.send('page:grips', top > 0 ? split.grips(w, area, gap) : []);
   }
-  if (!w.overlay && top > 0) {
+  if (!w.overlay && chrome) {
     for (const t of w.tabs) {
       if (shown.has(t.id) && !goneTab(t)) {
         // While a tab closes, its view can be destroyed a moment before its page says so
@@ -1732,6 +1744,11 @@ function configureSession(ses) {
 // Extensions run in ordinary tabs only: not with another account, in private windows or burner tabs.
 const extended = (tab) => !!extensions && !untraced(tab) && !tab.account;
 
+// What one of our own pages is painted on before it has drawn anything (--bg of its style): a view is
+// white until then, which in the dark is a flash.
+const PAGE_COLORS = { paper: ['#f8f6f1', '#09080b'] };
+const pageColor = (name) => (PAGE_COLORS[name] || ['#f6f5fa', '#050407'])[nativeTheme.shouldUseDarkColors ? 1 : 0];
+
 // Gives a tab its page: an empty one, wired up to the tab.
 function openPage(tab) {
   const { w } = tab;
@@ -1752,6 +1769,8 @@ function openPage(tab) {
   tab.view = view;
   tab.wc = wc;
   view.setVisible(false);
+  wc.on('did-start-navigation', (d) => d.isMainFrame && !d.isSameDocument && internalName(d.url) && view.setBackgroundColor(pageColor(internalName(d.url))));
+  wc.on('did-navigate', (_e, u) => !internalName(u) && view.setBackgroundColor('#ffffff')); // (what websites count on)
   w.win.contentView.addChildView(view);
   // Registered before the extensions library's own listener: a tab whose page is gone leaves the
   // list first, so nothing that runs after this can touch it. (Also for a page that goes by itself.)
@@ -1889,6 +1908,7 @@ function openPage(tab) {
     // while moving within a site
     const site = isWeb(u) ? siteOf(u) : '';
     if (!site || site !== tab.faviconSite) tab.favicon = tab.faviconSrc = '';
+    if (internalName(u)) tab.favicon = pageIcon(internalName(u));
     tab.faviconSite = site;
     dismissPrompts(tab); // a prompt must never carry over to a different page
     offerYoutubeAds(tab, u);
@@ -2192,6 +2212,7 @@ function rememberBookmarkIcon(tab) {
 const siteIconsSaved = new Set();
 
 async function loadFavicon(tab, urls) {
+  if (internalName(tab.wc.getURL())) return; // (ours: lib/page-icons.js)
   const key = (tab.faviconSrc = (urls || []).join('\n'));
   tab.favicon = '';
   sendTabs(tab.w);
@@ -2233,6 +2254,8 @@ async function fetchFavicon(tab, url) {
 // restored from the last session, and pages whose icon is still loading).
 const siteIconCache = new Map();
 function tabIcon(tab) {
+  const own = !tab.wc.isDestroyed() && pageIcon(internalName(pageOf(tab).url));
+  if (own) return own;
   if (tab.favicon || tab.w.private || tab.wc.isDestroyed()) return tab.favicon;
   const site = siteOf(pageOf(tab).url);
   if (!site) return '';
@@ -3761,8 +3784,7 @@ function placeAutofill(tab, rect, h, list) {
   const view = autofillView(w);
   const [width, height] = w.win.getContentSize();
   const top = chromeHeight(w);
-  const left = sidebarWidth(w);
-  const originX = left > 0 ? (left + PAGE_INSET) : PAGE_INSET;
+  const originX = pageArea(w).x;
   let x = Math.round(originX + rect.x);
   let y = Math.round(top + rect.y + rect.height + 4);
   if (y + h > height) y = Math.max(top, Math.round(top + rect.y - h - 4)); // no room below: above the field
@@ -4723,7 +4745,10 @@ async function serveInternal(request) {
     // no-store: a page must never use files from an older version after an update
     const body = await fs.promises.readFile(file);
     if (rel === 'newtab.html' && windows.some(sharing.veils)) return new Response(String(body).replace('<body>', '<body class="veiled">'), { headers: { 'content-type': type, 'cache-control': 'no-store' } });
-    return new Response(body, { headers: { 'content-type': type, 'cache-control': 'no-store' } });
+    const headers = { 'content-type': type, 'cache-control': 'no-store' };
+    // the font is there for the first thing a page draws: without this, its words came a moment after it
+    if (type === MIME['.html'] && host !== 'ui') return new Response(String(body).replace('<link rel="stylesheet"', '<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/outfit-latin-wght-normal.woff2">\n  <link rel="stylesheet"'), { headers });
+    return new Response(body, { headers });
   } catch {
     return new Response('Not found', { status: 404 });
   }
@@ -4950,11 +4975,6 @@ app.whenReady().then(() => {
     store.data.history = [];
     store.save();
   }
-  app.setAboutPanelOptions({
-    applicationName: DISPLAY_NAME,
-    applicationVersion: app.getVersion(),
-    copyright: 'Free software under the GPL-3.0. github.com/ezzeldinzozz-svg/operecs-browser',
-  });
   bookmarks.init(store.data, () => {
     store.save();
     windows.forEach(layout); // the bookmarks bar comes and goes with its first and last bookmark
