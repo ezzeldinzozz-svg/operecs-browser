@@ -216,7 +216,7 @@ first, because most of the rest sits on it.
 - [x] Encrypted sync of settings, bookmarks, history, open tabs, addresses, site settings and the extension list (Settings → Sync; server at https://browser.operecs.com)
 - [x] Send a tab to another device (tab or page right-click → Send to Device; 2026-12-08)
 - [ ] Sync on phones
-- [x] Phone remote (2026-12-14): media, tabs, volume and opening links from a phone's browser, from anywhere, end-to-end encrypted (Settings → Phone remote; https://browser.operecs.com/remote)
+- [x] Phone remote (2026-12-14): media, tabs, volume and opening links from a phone's browser, from anywhere, end-to-end encrypted (Settings → Phone remote; https://remote.operecs.com)
 - [x] Turn the computer off from the phone: shut down, restart, sleep, lock; now, after a time, at a time, or when the video ends (2026-12-14)
 - [x] Phone remote: touchpad and keyboard (for the page in front, or the whole computer when turned on); the computer's own volume (exact on the Mac, steps on Windows) (2026-12-16)
 - [x] Phone remote: a Browser / Player switch, so one page controls Operecs Player too, turning its computer off included (2026-12-28; the player's own side is in its repository)
