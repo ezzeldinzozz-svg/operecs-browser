@@ -7,6 +7,13 @@
   <id>https://browser.operecs.com/changes</id>
   <updated>2026-12-28T12:00:00Z</updated>
   <entry>
+    <title>Operecs 0.36.0</title>
+    <link href="https://browser.operecs.com/changes#v0.36.0"/>
+    <id>https://browser.operecs.com/changes#v0.36.0</id>
+    <updated>2026-12-28T12:00:00Z</updated>
+    <content type="html">&lt;ul&gt;&lt;li&gt;Only the page (⇧⌘F) really is only the page now. It fills the whole window, without a frame or the window’s buttons; the bars come out when you go to the top edge&lt;/li&gt;&lt;li&gt;Settings, History, Downloads, Notes and all the other pages of Operecs have icons of their own, in tabs, the sidebar and search&lt;/li&gt;&lt;li&gt;&lt;strong&gt;About Operecs&lt;/strong&gt; — The version, a check for updates and everything worth a link. Click the dot of the logo while you’re there&lt;/li&gt;&lt;li&gt;Operecs’ own pages open already drawn, without a blank flash&lt;/li&gt;&lt;li&gt;Slim scroll bars on those pages and in the panels, also with a mouse plugged in&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
+  <entry>
     <title>Operecs 0.35.0</title>
     <link href="https://browser.operecs.com/changes#v0.35.0"/>
     <id>https://browser.operecs.com/changes#v0.35.0</id>
@@ -208,12 +215,5 @@
     <id>https://browser.operecs.com/changes#v0.21.2</id>
     <updated>2026-10-10T12:00:00Z</updated>
     <content type="html">&lt;ul&gt;&lt;li&gt;Toolbar Screenshot button now asks whether to capture the Current Screen, Full Page, or Selection&lt;/li&gt;&lt;/ul&gt;</content>
-  </entry>
-  <entry>
-    <title>Operecs 0.21.1</title>
-    <link href="https://browser.operecs.com/changes#v0.21.1"/>
-    <id>https://browser.operecs.com/changes#v0.21.1</id>
-    <updated>2026-10-10T12:00:00Z</updated>
-    <content type="html">&lt;ul&gt;&lt;li&gt;Reader Mode toolbar icon is now off by default, and both Reader Mode and Media Controls can be toggled on or off in Toolbar Customization&lt;/li&gt;&lt;/ul&gt;</content>
   </entry>
 </feed>
