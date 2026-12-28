@@ -1,9 +1,9 @@
 'use strict';
 
 // Phone remote, end to end: a local relay (sync-server/server.js with the website), Operecs with a
-// throwaway profile, and the phone's real page (website/remote.html) in a second, bare Electron
+// throwaway profile, and the phone's real page (phone-page.js) in a second, bare Electron
 // window the size of a phone. Power commands are replaced by a recorder: nothing is ever turned
-// off. The page with Operecs Player next to the browser is tested in remote-page-test.js.
+// off. The page with Operecs Player next to the browser is tested in its own repository, operecs-remote.
 // Run after `npm run build`:  node scripts/remote-test.js   (SHOTS=<folder> saves pictures)
 
 const { spawn } = require('child_process');
@@ -81,7 +81,7 @@ const until = async (fn, ms = 10000) => {
   const tmp = (n) => fs.mkdtempSync(path.join(os.tmpdir(), `operecs-remote-${n}-`));
   const [data, profile, phoneDir] = [tmp('server'), tmp('pc'), tmp('phone')];
   await new Promise((r) => site.listen(8795, '127.0.0.1', r));
-  const server = spawn(process.execPath, [path.join(ROOT, 'sync-server', 'server.js')], { env: { ...process.env, PORT: '8796', DATA: data, WEBSITE: path.join(ROOT, 'website') }, stdio: 'ignore' });
+  const server = spawn(process.execPath, [path.join(ROOT, 'sync-server', 'server.js')], { env: { ...process.env, PORT: '8796', DATA: data, WEBSITE: await require('./phone-page')() }, stdio: 'ignore' });
   fs.writeFileSync(path.join(profile, 'browser-data.json'), JSON.stringify({ settings: { remoteControl: true, remotePower: false, autoplay: 'allow', theme: 'dark' } }));
   const extra = process.platform === 'linux' ? ['--password-store=basic'] : process.platform === 'darwin' ? ['--use-mock-keychain'] : [];
   const app = spawn(require('electron'), ['--inspect=9261', '.', ...extra], { cwd: ROOT, env: { ...process.env, OPERECS_TEST_BACKGROUND: '1', BROWSER_PROFILE_DIR: profile, OPERECS_REMOTE_SERVER: SERVER }, stdio: 'ignore' });
@@ -91,7 +91,7 @@ const until = async (fn, ms = 10000) => {
     path.join(phoneDir, 'main.js'),
     `const { app, BrowserWindow } = require('electron'); app.setPath('userData', ${JSON.stringify(path.join(phoneDir, 'data'))});
      app.whenReady().then(() => { const w = new BrowserWindow({ width: 390, height: 844, useContentSize: true, show: false, webPreferences: { sandbox: true, backgroundThrottling: false } });
-       w.webContents.setUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) Version/18.5 Mobile Safari/604.1'); w.loadURL(${JSON.stringify(SERVER)} + '/remote'); });`,
+       w.webContents.setUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) Version/18.5 Mobile Safari/604.1'); w.loadURL(${JSON.stringify(SERVER)} + '/'); });`,
   );
   let phoneApp = null;
   const shot = async (name) => {

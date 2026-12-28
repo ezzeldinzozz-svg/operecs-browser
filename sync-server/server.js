@@ -19,7 +19,7 @@
 //                                               "here" [ids], "gone" (the chain was deleted)
 //   POST   /v1/chains/:chain/send?me=ID      { blob }  -> { delivered }
 //
-// Phone remote (lib/remote.js in the browser, website/remote.html on the phone): the server only
+// Phone remote (lib/remote.js in the browser, remote.operecs.com on the phone): the server only
 // passes encrypted messages between the computer and the phone that share a room, live and in
 // memory; nothing is stored, and it can't read them. A room exists while someone is connected.
 //
