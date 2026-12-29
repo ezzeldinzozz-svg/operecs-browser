@@ -1,6 +1,7 @@
 {
   "_comment": "Shown on browser://whatsnew after an update. Add user-visible changes to \"next\" as they land; `npm run release` renames \"next\" to the version it releases (and refuses to release without notes).",
-  "next": [
+  "next": [],
+  "0.36.5": [
     "Fixed on Windows: the iCloud Passwords extension said to download iCloud for Windows although it was installed",
     "Fixed on Windows: minimize, maximize and close did nothing with vertical tabs",
     "Fixed: with the bars hidden, a page could stop taking clicks after they had slid in and out",
