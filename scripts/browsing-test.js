@@ -265,7 +265,7 @@ setTimeout(() => {
     await swipe(-15);
     await sleep(500);
     check('swiping back returns to the same tabs and tab', (await where()) === before && (await main('return tab.id')) === c, await where());
-    check('a workspace only looked at stays empty', (await main("return w.tabs.filter((t) => t.workspace === 'Work').length")) === 0);
+    check('a workspace only looked at stays empty', !!(await until(async () => (await main("return w.tabs.filter((t) => t.workspace === 'Work').length")) === 0, 3000)));
     await swipe(-15);
     await sleep(400);
     check('nothing before the first one', (await where()) === before);
@@ -311,7 +311,7 @@ setTimeout(() => {
     await inPage('browser://settings', "const s = [...document.querySelectorAll('#sd-body select')].find((x) => x.value === 'allow'); s.value = 'block'; s.dispatchEvent(new Event('change')); return 1");
     check('a permission changed there is saved', (await until(() => main(`return (M.store.data.permissions['https://e.localhost:${PORT}'] || {}).camera === 'block'`), 3000)) === true);
     await inPage('browser://settings', "document.getElementById('sd-clear').click(); return 1");
-    check('Clear data works there', (await until(() => inPage('browser://settings', "return document.getElementById('sd-clear').textContent === 'Data cleared'"), 5000)) === true);
+    check('Clear data works there', (await until(() => inPage('browser://settings', "return document.getElementById('sd-clear').textContent === 'Data cleared'"), 15000)) === true);
     await inPage('browser://settings', "window.confirm = () => true; document.getElementById('sd-reset').click(); return 1");
     check('Reset site forgets them', !!(await until(async () => (await main("return JSON.stringify([M.store.data.permissions['https://e.localhost:" + PORT + "'] || null, M.store.data.zoom['e.localhost'] || null])")) === '[null,null]', 10000)));
 

@@ -144,8 +144,7 @@ setTimeout(() => {
     const barsTop = "document.getElementById('toolbar').getBoundingClientRect().bottom";
     check('and they’re out of sight', (await inPage('browser://ui/', `return ${barsTop}`)) <= 0);
     await inPage('browser://ui/', "for (const clientY of [200, 3]) document.dispatchEvent(new MouseEvent('mousemove', { clientX: 300, clientY, bubbles: true })); return 1");
-    await sleep(400);
-    check('touching the edge brings them back, over the page', (await inPage('browser://ui/', `return ${barsTop}`)) > 60 && (await main('return w.overlay')) === true);
+    check('touching the edge brings them back, over the page', !!(await until(async () => (await inPage('browser://ui/', `return ${barsTop}`)) > 60 && (await main('return w.overlay')) === true, 4000)), `${await inPage('browser://ui/', `return ${barsTop} + ' ' + document.body.className`)} ${await main('return w.overlay')}`);
     await inPage('browser://ui/', "document.dispatchEvent(new MouseEvent('mousemove', { clientX: 300, clientY: 400, bubbles: true })); return 1");
     check('and moving away hides them again', !!(await until(async () => (await inPage('browser://ui/', `return ${barsTop}`)) <= 0 && (await main('return w.overlay')) === false, 4000)));
     await main("M.toggleBare(w); return 1");

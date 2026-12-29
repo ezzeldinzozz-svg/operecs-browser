@@ -43,4 +43,8 @@ Update manifests are signed on the Mac. The signing keys never go to GitHub.
 
 ## 7. Website and sync server
 
-The website and the sync server share one container at https://browser.operecs.com. When `website/` or `sync-server/` changes, redeploy it from Coolify, then check the live page.
+The website and the sync server share one container at https://browser.operecs.com. Coolify follows the `live` branch and redeploys by itself whenever that branch is pushed. A push to `main` deploys nothing.
+
+1. Wait until the release is published and its downloads work: the website names the new version.
+2. Run `git push origin main:live`. For a website or server change without a release, do the same, as long as the website doesn't name an unpublished version.
+3. The site and sync are away for up to two minutes. Then check the live page and `/v1/health`.
