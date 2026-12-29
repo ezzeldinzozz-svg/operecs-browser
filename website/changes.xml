@@ -7,6 +7,13 @@
   <id>https://browser.operecs.com/changes</id>
   <updated>2026-12-29T12:00:00Z</updated>
   <entry>
+    <title>Operecs 0.36.4</title>
+    <link href="https://browser.operecs.com/changes#v0.36.4"/>
+    <id>https://browser.operecs.com/changes#v0.36.4</id>
+    <updated>2026-12-29T12:00:00Z</updated>
+    <content type="html">&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Video calls&lt;/strong&gt; — A site’s own floating window opens now, as in Google Meet. Operecs’ floating call only steps in when the site has none&lt;/li&gt;&lt;li&gt;Mute and camera are in step with the site’s own buttons: press either one and both show it&lt;/li&gt;&lt;li&gt;Apps in the side panel fit it, without scrolling sideways. WhatsApp shows its chats or the open chat, one at a time, as on a phone&lt;/li&gt;&lt;li&gt;No more white corners around dark pages&lt;/li&gt;&lt;li&gt;On Windows, minimize, maximize and close are as large as the toolbar’s buttons and move with it&lt;/li&gt;&lt;li&gt;Settings → Sync said a device last synced when it was named, not when it was last there&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Spam pop-ups and redirects are stopped&lt;/strong&gt; — Windows nobody asked for, ads in new tabs, and pages that send you off to one. The address bar says so and can still open them; allow or block a site’s pop-ups there&lt;/li&gt;&lt;li&gt;Extensions are under the Extensions button now. Pin the ones you want in the toolbar&lt;/li&gt;&lt;li&gt;The question to allow or block something is a card you can’t miss, not a thin line&lt;/li&gt;&lt;li&gt;Downloads such as .exe and .dmg are no longer called unsafe for what they are. You’re only asked when something is wrong: a disguised name, a script, an unencrypted connection or a site known for harmful files&lt;/li&gt;&lt;li&gt;The collapsed sidebar is as thin as the toolbar, and tabs stay where they are when it opens under your pointer&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
+  <entry>
     <title>Operecs 0.36.3</title>
     <link href="https://browser.operecs.com/changes#v0.36.3"/>
     <id>https://browser.operecs.com/changes#v0.36.3</id>
@@ -208,12 +215,5 @@
     <id>https://browser.operecs.com/changes#v0.21.5</id>
     <updated>2026-10-10T12:00:00Z</updated>
     <content type="html">&lt;ul&gt;&lt;li&gt;Full Keyboard Shortcuts customizer in Settings (and browser://shortcuts) with 60+ commands, live search filter, macOS physical key normalization, live conflict detection, ⌫ unassigning, and restore buttons&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Compact toolbar option&lt;/strong&gt; — Slim down toolbar buttons and address bar independently from compact tabs (Settings → Appearance &amp;amp; Toolbar)&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Show Bookmarks bar only on hover&lt;/strong&gt; — Hides the bookmarks bar until you hover over the toolbar area, giving you maximum screen space for web pages&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Bookmarks bar overflow button (Brave style)&lt;/strong&gt; — A chevron button (») appears when bookmarks exceed the window width to access hidden bookmarks and folders in a dropdown menu&lt;/li&gt;&lt;/ul&gt;</content>
-  </entry>
-  <entry>
-    <title>Operecs 0.21.4</title>
-    <link href="https://browser.operecs.com/changes#v0.21.4"/>
-    <id>https://browser.operecs.com/changes#v0.21.4</id>
-    <updated>2026-10-10T12:00:00Z</updated>
-    <content type="html">&lt;ul&gt;&lt;li&gt;Unified outer container for top toolbar and vertical tab sidebar with no divider line, rounded border frame around the webpage viewport, and removed the Default workspace button&lt;/li&gt;&lt;/ul&gt;</content>
   </entry>
 </feed>
