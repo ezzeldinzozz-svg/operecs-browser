@@ -143,10 +143,14 @@ setTimeout(() => {
     check('hiding the bars gives their room to the page', (await main('return tab.view.getBounds().y')) <= (process.platform === 'win32' ? 32 : 8) && top > 60, top);
     const barsTop = "document.getElementById('toolbar').getBoundingClientRect().bottom";
     check('and they’re out of sight', (await inPage('browser://ui/', `return ${barsTop}`)) <= 0);
+    // On Windows the computer's own pointer may rest over the window (on the Mac it passes through), and is
+    // told to the page as the bars come: it's away from the edge, so they'd go again. Only ours counts here.
+    await inPage('browser://ui/', "window.resting = []; window.onlyOurs = (e) => { if (e.isTrusted) { resting.push(e.type + ' ' + e.clientX + ',' + e.clientY); e.stopImmediatePropagation(); } }; for (const n of ['mousemove', 'mouseleave']) window.addEventListener(n, onlyOurs, true); return 1");
     await inPage('browser://ui/', "for (const clientY of [200, 3]) document.dispatchEvent(new MouseEvent('mousemove', { clientX: 300, clientY, bubbles: true })); return 1");
-    check('touching the edge brings them back, over the page', !!(await until(async () => (await inPage('browser://ui/', `return ${barsTop}`)) > 60 && (await main('return w.overlay')) === true, 4000)), `${await inPage('browser://ui/', `return ${barsTop} + ' ' + document.body.className`)} ${await main('return w.overlay')}`);
+    check('touching the edge brings them back, over the page', !!(await until(async () => (await inPage('browser://ui/', `return ${barsTop}`)) > 60 && (await main('return w.overlay')) === true, 4000)), `${await inPage('browser://ui/', `return ${barsTop} + ' ' + document.body.className + ' (resting pointer: ' + (resting.join(' ') || 'none') + ')'`)} ${await main('return w.overlay')}`);
     await inPage('browser://ui/', "document.dispatchEvent(new MouseEvent('mousemove', { clientX: 300, clientY: 400, bubbles: true })); return 1");
     check('and moving away hides them again', !!(await until(async () => (await inPage('browser://ui/', `return ${barsTop}`)) <= 0 && (await main('return w.overlay')) === false, 4000)));
+    await inPage('browser://ui/', "for (const n of ['mousemove', 'mouseleave']) window.removeEventListener(n, onlyOurs, true); return 1");
     await main("M.toggleBare(w); return 1");
     await sleep(300);
     check('the same shortcut brings the bars back for good', (await main('return tab.view.getBounds().y')) === top && (await inPage('browser://ui/', `return ${barsTop}`)) === top);
