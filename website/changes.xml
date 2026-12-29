@@ -7,6 +7,13 @@
   <id>https://browser.operecs.com/changes</id>
   <updated>2026-12-29T12:00:00Z</updated>
   <entry>
+    <title>Operecs 0.36.3</title>
+    <link href="https://browser.operecs.com/changes#v0.36.3"/>
+    <id>https://browser.operecs.com/changes#v0.36.3</id>
+    <updated>2026-12-29T12:00:00Z</updated>
+    <content type="html">&lt;ul&gt;&lt;li&gt;Closing a floating live piece showed an error, and the piece came back at every start&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
+  <entry>
     <title>Operecs 0.36.2</title>
     <link href="https://browser.operecs.com/changes#v0.36.2"/>
     <id>https://browser.operecs.com/changes#v0.36.2</id>
@@ -208,12 +215,5 @@
     <id>https://browser.operecs.com/changes#v0.21.4</id>
     <updated>2026-10-10T12:00:00Z</updated>
     <content type="html">&lt;ul&gt;&lt;li&gt;Unified outer container for top toolbar and vertical tab sidebar with no divider line, rounded border frame around the webpage viewport, and removed the Default workspace button&lt;/li&gt;&lt;/ul&gt;</content>
-  </entry>
-  <entry>
-    <title>Operecs 0.21.3</title>
-    <link href="https://browser.operecs.com/changes#v0.21.3"/>
-    <id>https://browser.operecs.com/changes#v0.21.3</id>
-    <updated>2026-10-10T12:00:00Z</updated>
-    <content type="html">&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Vertical tab sidebar&lt;/strong&gt; — The New Tab (+) button now sits directly under the latest tab instead of at the bottom&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Collapsible vertical sidebar&lt;/strong&gt; — Collapse to icons-only and expand on hover like Brave (all configurable in Settings → Appearance &amp;amp; Toolbar → Vertical Tabs &amp;amp; Sidebar)&lt;/li&gt;&lt;/ul&gt;</content>
   </entry>
 </feed>
