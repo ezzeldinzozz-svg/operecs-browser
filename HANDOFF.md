@@ -5,9 +5,11 @@ in the same commit as any change to features, architecture, setup, or plans.
 
 The steps from a change to a release, in order: [`WORKFLOW.md`](WORKFLOW.md).
 
-_Last updated: 2026-12-29 · Current release: v0.36.2 (Apple silicon + Intel Mac, Windows; Linux dropped, stays on v0.23.0)_
+_Last updated: 2026-12-29 · Current release: v0.36.3 (Apple silicon + Intel Mac, Windows; Linux dropped, stays on v0.23.0)_
 
 **The phone remote's page has its own repository since 2026-12-28:** `ezzeldinzozz-svg/operecs-remote` (folder `../Operecs Remote`), served at https://remote.operecs.com, shared with Operecs Player. Its `main` only changes through pull requests, from this chat and the player's alike: read its `CLAUDE.md` first. The relay stays here. `website/remote.*` is only a small page now that sends phones on with their keys and codes; it has to stay for good, because installed versions make QR codes for browser.operecs.com/remote. The page can control Operecs Player too (its own repository, a media player for Windows): one key per app (`key` / `key-player` in localStorage, `#k=` / `kp=` in the address, `a=player` in the player's QR link), both connections open at once, and a Browser / Player switch once a phone has both. `app: 'player'` in the state turns Tabs into Queue and hides the touchpad; turning the computer off shows for whichever app says `power.on`. Still open: the player's side of turning off is merged there and tested on Windows with a recorder, but has never turned off a real Windows computer. The page's own test is in its repository.
+
+**v0.36.3 fixes** closing a floating live piece: it threw (a `WebContentsView` whose page was closed has no `webContents`), so the piece was never marked closed and came back at every start. `floats` on a piece now says it floats; only quitting keeps it.
 
 **v0.36.0 and v0.36.2 add** (v0.36.1 was never published: its test on GitHub missed a file of the phone page): icons for the browser's own pages, `browser://about`, no blank flash, slim scroll bars, "Only the page" to the window's edges; QR codes in Settings that can be scanned again, and phones that hear when they were removed.
 

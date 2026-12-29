@@ -66,8 +66,12 @@ async function cutting() {
   check('it floats over every app, exactly as large as it was', f && f.width === 420 && Math.abs(f.height - 160) < 3 && f.at.x === -40, JSON.stringify(f));
   await t.main("const f = E.BaseWindow.getAllWindows().find((x) => x.isAlwaysOnTop() && x !== w.win); f.setContentSize(840, 320); return 1");
   check('…and grows with its window', await t.until(async () => { const x = await float(); return Math.abs(x.zoom - 2) < 0.02 && x.at.x === -80; }), JSON.stringify(await float()));
-  await t.main(`req('./lib/pieces').close(${JSON.stringify(p.id)}); return 1`);
+  check('it would float again after a restart', (await pieces())[0].floats === true);
+  await t.main("globalThis.wrong = []; process.on('uncaughtException', (e) => wrong.push(e.message)); return 1");
+  await t.main("const f = E.BaseWindow.getAllWindows().find((x) => x.isAlwaysOnTop() && x !== w.win); E.ipcMain.emit('pieces:act', { sender: f.contentView.children[0].webContents }, 'close'); return 1"); // its own close button
   check('closed, it is back on the new tab page', await t.until(async () => !(await float())) && (await pieces()).length === 1);
+  await sleep(300);
+  check('…without an error, and stays closed after a restart', same(await t.main('return wrong'), []) && !(await pieces())[0].floats, JSON.stringify([await t.main('return wrong'), (await pieces())[0]]));
   await t.inPage(N, "document.querySelector('.piece-acts button:last-child').click(); return 1");
   check('removing asks nothing but can be undone', await t.until(async () => (await pieces()).length === 0) && (await t.inPage(N, "document.querySelector('.piece-undo button').click(); return 1")) && await t.until(async () => (await pieces()).length === 1));
   await t.main(`const n = await M.createWindow({ private: true }); await sleep(600); const x = M.createTab(n, ${JSON.stringify(P)}); await sleep(1200); M.runShortcutAction('cut-piece', n); await sleep(400); return 1`);
