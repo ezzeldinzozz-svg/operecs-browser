@@ -32,11 +32,6 @@
     <button id="newtab" title="New tab" aria-label="New tab"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg><span class="newtab-label">New tab</span></button>
     <button id="stepback" title="Step back: every tab at a glance (⇧⌘\)" aria-label="Step back"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.25" y="7" width="11.5" height="6.75" rx="1.6"/><path d="M4 4.6h8M5.75 2.25h4.5"/></svg></button>
   </div>
-  <div id="winbtns" role="group" aria-label="Window">
-    <button id="win-min" title="Minimize" aria-label="Minimize"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.75 8h8.5"/></svg></button>
-    <button id="win-max" title="Maximize" aria-label="Maximize"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect class="big" x="3.75" y="3.75" width="8.5" height="8.5" rx="1.5"/><path class="small" d="M6 5.75V4.5a1 1 0 0 1 1-1h4.500a1 1 0 0 1 1 1V9a1 1 0 0 1-1 1h-1.250M4.500 6h4.750a1 1 0 0 1 1 1v4.500a1 1 0 0 1-1 1H4.500a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z"/></svg></button>
-    <button id="win-close" title="Close" aria-label="Close"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="m4.250 4.250 7.500 7.500M11.750 4.250l-7.500 7.500"/></svg></button>
-  </div>
   <div id="toolbar">
     <button id="sidebar-toggle" title="Collapse vertical tabs" aria-label="Toggle vertical tabs width"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M6 3v10"/></svg></button>
     <div class="cluster" id="navcluster">
@@ -238,6 +233,12 @@
       <div id="tp-title"></div>
       <div id="tp-domain"></div>
     </div>
+  </div>
+  <!-- after the bars: where two parts say whether a press drags the window, the later one counts -->
+  <div id="winbtns" role="group" aria-label="Window">
+    <button id="win-min" title="Minimize" aria-label="Minimize"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.75 8h8.5"/></svg></button>
+    <button id="win-max" title="Maximize" aria-label="Maximize"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect class="big" x="3.75" y="3.75" width="8.5" height="8.5" rx="1.5"/><path class="small" d="M6 5.75V4.5a1 1 0 0 1 1-1h4.500a1 1 0 0 1 1 1V9a1 1 0 0 1-1 1h-1.250M4.500 6h4.750a1 1 0 0 1 1 1v4.500a1 1 0 0 1-1 1H4.500a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z"/></svg></button>
+    <button id="win-close" title="Close" aria-label="Close"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="m4.250 4.250 7.500 7.500M11.750 4.250l-7.500 7.500"/></svg></button>
   </div>
   <script src="match.js"></script>
   <script src="box.js"></script>

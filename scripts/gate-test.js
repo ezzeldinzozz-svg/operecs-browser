@@ -23,7 +23,9 @@ const PAGE = (at) => `<!doctype html><title>Films</title><style>body{margin:0;fo
 <button onclick="location.href='${at('login', '/fine')}'">Pay</button>
 <iframe src="${at('frame', '/frame')}"></iframe>
 <script>none.addEventListener('click', () => window.open('${at('other', '/a')}'))</script>`;
+const asked = []; // [address, the browser's name]
 const site = http.createServer((q, s) => {
+  asked.push([q.url, q.headers['user-agent']]);
   s.setHeader('content-type', 'text/html');
   if (q.url.startsWith('/file/')) { s.setHeader('content-type', 'application/octet-stream'); s.setHeader('content-disposition', `attachment; filename="${q.url.slice(6)}"`); return s.end('x'.repeat(2000)); }
   if (q.url === '/hop') { s.writeHead(302, { location: t.at('spam', '/end') }); return s.end(); }
@@ -171,5 +173,17 @@ async function asks() {
   check('discarded, it’s gone', !!(await t.until(async () => !(await card('dlwarn')))) && !fs.readdirSync(dir).some((f) => /invoice/.test(f)), fs.readdirSync(dir).join());
 }
 
-const t = harness({ file: __filename, parts: { gate, extensions, sidebar, asks }, ports: 9440, site });
+// Google's sign-in is told "Chrome", every other site our own name: also the first request on the way back
+async function names() {
+  const id = await t.open(t.at('films', '/a'));
+  await t.main(`const wc = M.getTab(w, ${id}).wc; const own = wc.getUserAgent(); wc.setUserAgent(own.replace(/ Electron\\/\\S+/, '').replace(/ Operecs\\/\\S+/, '').replace(/Chrome\\/(\\d+)[\\d.]+/, 'Chrome/$1.0.0.0')); return 1`);
+  asked.length = 0;
+  await t.main(`const wc = M.getTab(w, ${id}).wc; await wc.executeJavaScript("location.href = '${t.at('films', '/name')}'"); return 1`);
+  await t.until(async () => asked.some(([url]) => url === '/name'));
+  const [, name] = asked.find(([url]) => url === '/name') || [];
+  check('coming back from a Google sign-in, a site is told the same name as before', / Operecs\//.test(name) && / Electron\//.test(name), name);
+  check('…and its page says so too', (await t.main(`return await M.getTab(w, ${id}).wc.executeJavaScript('navigator.userAgent')`)) === name);
+}
+
+const t = harness({ file: __filename, parts: { gate, extensions, sidebar, asks, names }, ports: 9440, site });
 t.start();

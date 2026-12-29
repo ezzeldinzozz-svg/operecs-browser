@@ -52,6 +52,10 @@ jobs:
         run: node scripts/window-test.js
       - name: Tool tests (PDF tools, notes, whole-computer pointer)
         run: node scripts/tools-test.js
+      - name: The window's own buttons (asks Windows what a press there does)
+        run: node scripts/buttons-test.js
+      - name: Apps that extensions talk to (such as iCloud Passwords)
+        run: node scripts/native-test.js
       - name: Times in tasks
         run: node scripts/when-test.js
       - uses: actions/upload-artifact@v4

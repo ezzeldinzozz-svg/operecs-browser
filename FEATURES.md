@@ -236,6 +236,7 @@ first, because most of the rest sits on it.
 
 - [ ] Developer ID signing + notarization (removes "Open Anyway"; needs the $99/yr Apple Developer Program)
 - [ ] Passkeys / Touch ID / security keys (needs Developer ID + entitlements)
+- [ ] iCloud Passwords extension on Windows: our own launcher finds Apple's helper (2026-12-29); to be tried on the owner's PC
 - [x] iCloud Passwords on the Mac through macOS's own picker (2026-12-22; the picker still has to be tried by a person). Apple's own extension: needs Developer ID, then a pull request to Apple's public browser list, then a macOS update
 - [ ] Netflix / Disney+ (DRM): castlabs Electron with Widevine is in (2026-10-23, `scripts/drm-test.js`); Netflix-class services also need the VMP signature, waiting for the owner's free EVS account (`~/.browser-release/evs/bin/python -m castlabs_evs.account signup`)
 - [x] Phishing and malware warnings — done 2026-12-08 with free lists (OpenPhish, PhishTank, URLhaus) checked on the Mac; Google Safe Browsing itself (Web Risk) stays paid

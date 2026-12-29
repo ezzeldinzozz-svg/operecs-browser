@@ -99,6 +99,7 @@ const { pageIcon } = require('./lib/page-icons');
 const todo = require('./lib/todo');
 const applepass = require('./lib/applepass');
 const icloud = require('./lib/icloud');
+const nativehost = require('./lib/nativehost');
 const focus = require('./lib/focus');
 const routines = require('./lib/routines');
 const replay = require('./lib/replay');
@@ -1732,6 +1733,11 @@ function configureSession(ses) {
     if (WANTS_CHROME.test(details.url)) {
       for (const k of Object.keys(details.requestHeaders)) if (k.toLowerCase() === 'user-agent') delete details.requestHeaders[k];
       details.requestHeaders['User-Agent'] = CHROME_UA();
+    } else if (details.resourceType === 'mainFrame') {
+      // On the way back from one of those sites the page still has Chrome's name (syncUserAgent comes
+      // after the request). A sign-in tied to the name it began with, as Cloudflare's, starts over then.
+      const key = Object.keys(details.requestHeaders).find((k) => k.toLowerCase() === 'user-agent');
+      if (key && details.requestHeaders[key] === CHROME_UA()) details.requestHeaders[key] = DEFAULT_UA();
     }
     addClientHints(details);
     protection.trimReferrer(details);
@@ -5223,6 +5229,7 @@ function setupExtensions() {
       if (w) w.win.close();
     },
   });
+  nativehost.install(extensions); // the apps extensions talk to, such as iCloud for Windows
   ElectronChromeExtensions.handleCRXProtocol(session.defaultSession); // icons in the toolbar
   keepDisabledExtensionsOff();
   installChromeWebStore({

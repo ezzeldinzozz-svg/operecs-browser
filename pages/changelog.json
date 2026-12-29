@@ -1,6 +1,10 @@
 {
   "_comment": "Shown on browser://whatsnew after an update. Add user-visible changes to \"next\" as they land; `npm run release` renames \"next\" to the version it releases (and refuses to release without notes).",
-  "next": [],
+  "next": [
+    "Fixed on Windows: the iCloud Passwords extension said to download iCloud for Windows although it was installed",
+    "Fixed on Windows: minimize, maximize and close did nothing with vertical tabs",
+    "Fixed: signing in to Cloudflare and other strict sites with Google could start over again and again"
+  ],
   "0.36.4": [
     "Video calls: a site’s own floating window opens now, as in Google Meet. Operecs’ floating call only steps in when the site has none",
     "Mute and camera are in step with the site’s own buttons: press either one and both show it",
