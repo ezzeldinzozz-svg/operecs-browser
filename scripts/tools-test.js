@@ -276,7 +276,8 @@ setTimeout(() => {
     check('Enter adds it with its time', !!(await until(() => main("const t = (M.store.data.todo || [])[0]; return !!t && t.text === 'call Anna' && new Date(t.due).getHours() === 15"), 3000)) && !!(await until(() => tasks("return document.querySelector('.task .what')?.value === 'call Anna'"), 3000)));
     await main(`${D} todo.add('buy milk'); todo.add('Read this', { url: 'https://example.com/a', due: Date.now() - 1000 }); return 1`);
     check('late ones come first, ones without a time last', !!(await until(async () => (await tasks("return [...document.querySelectorAll('.task .what')].map((x) => x.value).join()")) === 'Read this,call Anna,buy milk', 3000)));
-    check('a reminder comes once', (await main(`${D} return [todo.remind().length, todo.remind().length].join()`)) === '1,0');
+    // (the browser looks for itself every 15 seconds and may just have told this one)
+    check('a reminder comes once', (await main(`${D} M.store.data.todo.find((t) => t.text === 'Read this').told = false; return [todo.remind().length, todo.remind().length].join()`)) === '1,0');
     check('and not before its time', (await main("return M.store.data.todo.find((t) => t.text === 'call Anna').told")) === false);
     await tasks("document.querySelector('.task input[type=checkbox]').click(); return 1");
     check('ticking it finishes it', !!(await until(() => main("return !!M.store.data.todo.find((t) => t.text === 'Read this').done"), 3000)));
