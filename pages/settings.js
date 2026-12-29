@@ -12,6 +12,7 @@ const NAMES = {
   midiSysex: 'MIDI full control',
   openExternal: 'Open apps',
   'automatic-downloads': 'Automatic downloads',
+  popups: 'Pop-ups and redirects',
   autoplay: 'Autoplay',
 };
 
@@ -355,7 +356,7 @@ async function load() {
     const label = document.createElement('label');
     label.textContent = d.name;
     const select = document.createElement('select');
-    select.append(new Option('Ask', 'ask'), new Option('Block', 'block'));
+    select.append(new Option(d.key === 'popups' ? 'Only what I ask for' : 'Ask', 'ask'), new Option('Block', 'block'));
     select.value = d.value;
     select.addEventListener('change', () => browserAPI.setPermissionDefault(d.key, select.value));
     label.append(select);

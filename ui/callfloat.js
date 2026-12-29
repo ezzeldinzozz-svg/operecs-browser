@@ -78,13 +78,13 @@ const floating = (() => {
     $('float-cam').classList.toggle('off', call.camOff || call.siteCamOff);
     $('float-cam').hidden = !call.camera;
     label('float-mic', muted ? 'Unmute' : 'Mute');
-    label('float-cam', call.camOff ? 'Turn the camera on' : 'Turn the camera off');
+    label('float-cam', call.camOff || call.siteCamOff ? 'Turn the camera on' : 'Turn the camera off');
     $('float-name').textContent = call.title || call.site;
     const icon = $('float-icon');
     icon.style.backgroundImage = call.icon ? `url("${call.icon}")` : '';
     icon.classList.toggle('letter', !call.icon);
     icon.textContent = call.icon ? '' : (call.site || '?').charAt(0).toUpperCase();
-    $('float-say').textContent = body.classList.contains('hud') ? (call.muted ? 'Muted' : 'You can be heard') : 'You’re muted';
+    $('float-say').textContent = body.classList.contains('hud') ? (call.muted || call.siteMuted ? 'Muted' : 'You can be heard') : 'You’re muted';
     voice.set(muted, call.talking);
     tick();
   });
@@ -93,7 +93,7 @@ const floating = (() => {
   api.onCallMode((mode) => {
     if (mode === 'gone') { body.classList.add('gone'); return void setTimeout(() => body.classList.contains('gone') && stop(), 200); }
     body.classList.toggle('hud', mode === 'hud');
-    if (call) $('float-say').textContent = mode === 'hud' ? (call.muted ? 'Muted' : 'You can be heard') : 'You’re muted';
+    if (call) $('float-say').textContent = mode === 'hud' ? (call.muted || call.siteMuted ? 'Muted' : 'You can be heard') : 'You’re muted';
     requestAnimationFrame(() => body.classList.remove('gone'));
   });
   return { picture, get state() { return { box, live: !!stream, size: [video.videoWidth, video.videoHeight] }; } };

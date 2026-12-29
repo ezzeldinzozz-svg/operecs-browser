@@ -9,7 +9,7 @@
 
 const fs = require('fs');
 const { ipcMain, net } = require('electron');
-const { ElectronBlocker, fromElectronDetails } = require('@ghostery/adblocker-electron');
+const { ElectronBlocker, Request, fromElectronDetails } = require('@ghostery/adblocker-electron');
 
 const { parse } = require('tldts-experimental');
 
@@ -26,6 +26,50 @@ let hooks = { shouldBlock: () => false, onBlocked: () => {}, beforeRequest: () =
 
 const fetchImpl = (url, init) => net.fetch(url, init);
 
+// The lists' rules about pop-ups ("||host^$popup"): the engine has no such type and leaves them out.
+// Only the plain ones, a whole host on every site: they are nearly all of them.
+const LISTS = 'https://raw.githubusercontent.com/ghostery/adblocker/master/packages/adblocker/assets';
+const POPUP_LISTS = ['easylist/easylist.txt', 'ublock-origin/filters.txt'];
+let popupHosts = new Set();
+const popupFile = () => cacheFile.replace(/[^/\\]*$/, 'adblock-popups.json');
+function popupRules(text) {
+  const hosts = new Set();
+  const not = new Set();
+  for (const line of text.split('\n')) {
+    const m = /^(@@)?\|\|([a-z0-9.-]+\.[a-z0-9-]+)\^\$([a-z0-9,~-]+)\s*$/.exec(line);
+    if (m && m[3].split(',').includes('popup')) (m[1] ? not : hosts).add(m[2]);
+  }
+  for (const h of not) hosts.delete(h);
+  return hosts;
+}
+async function refreshPopups() {
+  try {
+    const texts = await Promise.all(POPUP_LISTS.map(async (l) => {
+      const res = await fetchImpl(`${LISTS}/${l}`);
+      if (!res.ok) throw new Error(`${l} answered ${res.status}`);
+      return res.text();
+    }));
+    const hosts = popupRules(texts.join('\n'));
+    if (hosts.size < 100) return; // not the list we know
+    popupHosts = hosts;
+    await fs.promises.writeFile(popupFile(), JSON.stringify([...hosts]));
+  } catch (err) {
+    console.warn('Ad blocker: could not update the pop-up list:', err.message);
+  }
+}
+
+// Is this address, as a page of its own, an ad? page: where it was opened from
+function isAdPage(url, page) {
+  let host;
+  try {
+    host = new URL(url).hostname;
+  } catch {
+    return false;
+  }
+  for (let h = host; h.includes('.'); h = h.slice(h.indexOf('.') + 1)) if (popupHosts.has(h)) return true;
+  return !!engine && engine.match(Request.fromRawDetails({ url, sourceUrl: page, type: 'main_frame' })).match;
+}
+
 async function refresh() {
   try {
     const fresh = await ElectronBlocker.fromPrebuiltAdsAndTracking(fetchImpl);
@@ -37,6 +81,13 @@ async function refresh() {
 }
 
 async function load() {
+  let popups = Infinity;
+  try {
+    popupHosts = new Set(JSON.parse(await fs.promises.readFile(popupFile(), 'utf8')));
+    popups = Date.now() - (await fs.promises.stat(popupFile())).mtimeMs;
+  } catch { /* none yet */ }
+  if (popups > REFRESH_EVERY_MS) refreshPopups();
+  setInterval(refreshPopups, REFRESH_EVERY_MS).unref();
   let age = Infinity;
   try {
     const stat = await fs.promises.stat(cacheFile);
@@ -135,4 +186,4 @@ function attach(ses) {
   });
 }
 
-module.exports = { init, attach, isReady: () => !!engine, scriptsAtStart };
+module.exports = { init, attach, isAdPage, popupRules, isReady: () => !!engine, scriptsAtStart };

@@ -29,7 +29,7 @@ function status(d) {
     case 'completed':
       return `Completed · ${size(d.received)}`;
     case 'dangerous':
-      return "Unconfirmed: this type of file can harm your computer";
+      return `Not kept yet. ${d.wrong || 'This type of file can run commands.'}`;
     case 'cancelled':
       return d.discarded ? 'Discarded' : 'Cancelled';
     default:

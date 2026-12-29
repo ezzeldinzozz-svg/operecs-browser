@@ -14,6 +14,16 @@ const address = $('address');
 // The tab strip doubles as the title bar: room for the macOS traffic lights / Windows buttons.
 document.body.classList.add(navigator.platform.startsWith('Mac') ? 'mac' : navigator.platform.startsWith('Win') ? 'win' : 'linux');
 api.onWindowFullscreen((on) => document.body.classList.toggle('fullscreen', !!on));
+// Windows' own buttons, in the toolbar's size and colors
+for (const [id, what] of [['win-min', 'minimize'], ['win-max', 'maximize'], ['win-close', 'close']]) {
+  document.getElementById(id).addEventListener('mousedown', (e) => e.preventDefault()); // (the page keeps the keyboard)
+  document.getElementById(id).addEventListener('click', () => api.windowAct(what));
+}
+api.onWindowMaximized((on) => {
+  document.body.classList.toggle('maximized', !!on);
+  const b = document.getElementById('win-max');
+  b.title = b.ariaLabel = on ? 'Restore' : 'Maximize';
+});
 
 const SPEAKER = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.75 6.25v3.5H5l3 2.5v-8.5l-3 2.5z"/><path d="M10.5 6.1a2.7 2.7 0 0 1 0 3.8M12.3 4.3a5.2 5.2 0 0 1 0 7.4"/></svg>';
 const SPEAKER_MUTED = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.75 6.25v3.5H5l3 2.5v-8.5l-3 2.5z"/><path d="m10.5 6.25 3.25 3.5M13.75 6.25l-3.25 3.5"/></svg>';
@@ -664,7 +674,10 @@ function render(state) {
   if (state.activeWebContentsId && ext.getAttribute('tab') !== String(state.activeWebContentsId)) {
     ext.setAttribute('tab', String(state.activeWebContentsId));
   }
-  hideExtensionButtons(state.hiddenActions || []);
+  showPinnedExtensions(state.pinnedActions || []);
+  $('gated').hidden = !state.gated;
+  $('gated').lastElementChild.textContent = state.gated || '';
+  $('gated').title = state.gated === 1 ? 'A pop-up or redirect was stopped' : `${state.gated} pop-ups or redirects were stopped`;
   $('private-badge').hidden = !state.private;
   $('burner-badge').hidden = !state.burner;
   document.body.classList.toggle('burner', !!state.burner);
@@ -774,13 +787,23 @@ function render(state) {
 
   currentWarning = state.downloadWarning;
   $('dlwarn').hidden = !currentWarning;
-  $('dlwarn-text').textContent = currentWarning
-    ? `“${currentWarning.filename}” can harm your computer if it isn't from a source you trust. Keep it?`
-    : '';
+  $('dlwarn-text').textContent = currentWarning ? `Keep “${currentWarning.filename}”?` : '';
+  $('dlwarn-text').title = currentWarning ? currentWarning.filename : '';
+  $('dlwarn-note').textContent = currentWarning ? currentWarning.wrong : '';
 
   currentPrompt = state.prompt;
   $('prompt').hidden = !currentPrompt;
   $('prompt-text').textContent = currentPrompt ? currentPrompt.text : '';
+  $('prompt-note').textContent = currentPrompt ? currentPrompt.note || '' : '';
+  const about = currentPrompt ? `${currentPrompt.id} ${currentPrompt.about}` : '';
+  if (about !== $('prompt').dataset.about) {
+    $('prompt').dataset.about = about;
+    if (currentPrompt) $('prompt-icon').innerHTML = `<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="${ASK_ICONS[currentPrompt.about] || ASK_ICONS.other}"/></svg>`;
+    const card = $('prompt').firstElementChild; // another question arrives like the first did
+    card.style.animation = 'none';
+    void card.offsetWidth;
+    card.style.animation = '';
+  }
   $('prompt-allow').textContent = (currentPrompt && currentPrompt.allowLabel) || 'Allow';
   $('prompt-block').textContent = (currentPrompt && currentPrompt.blockLabel) || 'Block';
 
@@ -864,6 +887,15 @@ $('dlwarn-discard').addEventListener('click', () => currentWarning && api.decide
 
 let currentPrompt = null;
 const respond = (decision) => currentPrompt && api.respondPermission(currentPrompt.id, decision);
+const ASK_ICONS = {
+  camera: 'M2 5.250A1.250 1.250 0 0 1 3.250 4h5.500A1.250 1.250 0 0 1 10 5.250v5.500A1.250 1.250 0 0 1 8.750 12h-5.500A1.250 1.250 0 0 1 2 10.750zM10 7l4-2v6l-4-2',
+  microphone: 'M8 2.250a1.750 1.750 0 0 1 1.750 1.750v3.500a1.750 1.750 0 0 1-3.500 0V4A1.750 1.750 0 0 1 8 2.250M4 7.500a4 4 0 0 0 8 0M8 11.500v2.250',
+  geolocation: 'M8 14S3.500 10 3.500 6.500a4.500 4.500 0 0 1 9 0C12.500 10 8 14 8 14M8 5a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3',
+  notifications: 'M4 6.750a4 4 0 0 1 8 0V9.500l1.250 2H2.750L4 9.500zM6.600 13.400a1.500 1.500 0 0 0 2.800 0',
+  openExternal: 'M6.500 3.500H4A1.250 1.250 0 0 0 2.750 4.750V12A1.250 1.250 0 0 0 4 13.250h7.250A1.250 1.250 0 0 0 12.500 12V9.500M9.250 2.750h4v4M13 3 7.500 8.500',
+  'automatic-downloads': 'M8 2.750v7M5 7l3 3 3-3M3 13.250h10',
+  other: 'M8 2.250a5.750 5.750 0 1 0 0 11.500 5.750 5.750 0 0 0 0-11.500M6.400 6.400a1.650 1.650 0 1 1 2.350 1.500c-.5.25-.75.6-.75 1.100M8 11.250v.01',
+};
 $('prompt-allow').addEventListener('click', () => respond('allow'));
 $('prompt-block').addEventListener('click', () => respond('block'));
 $('prompt-close').addEventListener('click', () => respond('dismiss'));
@@ -924,7 +956,8 @@ $('translate-btn').addEventListener('click', () => api.translatePage());
 $('readaloud-btn').addEventListener('click', () => api.readAloud());
 $('bookmarks-btn').addEventListener('click', () => api.openPage('bookmarks'));
 $('history-btn').addEventListener('click', () => api.openPage('history'));
-$('extensions-btn').addEventListener('click', () => api.extensionsMenu());
+$('gated').addEventListener('click', () => api.gateMenu());
+$('extensions-btn').addEventListener('click', openExtensions);
 $('settings-btn').addEventListener('click', () => api.openPage('settings'));
 $('toolbar').addEventListener('contextmenu', (e) => {
   if (e.target.closest('#omnibox, #back, #forward, browser-action-list')) return;
@@ -1051,7 +1084,7 @@ function el(tag, cls, text) {
 }
 
 function closeSitePopup() {
-  if ($('sitepopup').contains(document.activeElement)) ($('sitepopup').classList.contains('media') ? $('media') : $('site')).focus({ preventScroll: true });
+  if ($('sitepopup').contains(document.activeElement)) ($('sitepopup').classList.contains('exts') ? $('extensions-btn') : $('sitepopup').classList.contains('media') ? $('media') : $('site')).focus({ preventScroll: true });
   $('sitepopup').hidden = true;
   $('backdrop').hidden = true;
   setOverlay();
@@ -1062,7 +1095,7 @@ async function openSitePopup() {
   if (!info) return;
   const pop = $('sitepopup');
   pop.textContent = '';
-  pop.classList.remove('right', 'media');
+  pop.classList.remove('right', 'media', 'exts');
   if (info.kind !== 'web') {
     pop.append(el('h3', '', info.title), el('div', 'line', "This is one of the browser's own pages."));
   } else {
@@ -1092,7 +1125,7 @@ async function openSitePopup() {
       const row = el('div', 'perm');
       const select = document.createElement('select');
       select.setAttribute('aria-label', p.name);
-      for (const [v, label] of [['ask', p.default === 'block' ? 'Default (Block)' : 'Ask'], ['allow', 'Allow'], ['block', 'Block']]) select.append(new Option(label, v));
+      for (const [v, label] of [['ask', p.default === 'block' ? 'Default (Block)' : p.key === 'popups' ? 'Only what I ask for' : 'Ask'], ['allow', 'Allow'], ['block', 'Block']]) select.append(new Option(label, v));
       select.value = p.value;
       select.addEventListener('change', () => api.setSitePermission(info.origin, p.key, select.value));
       row.append(el('span', '', p.name), select);
@@ -1224,19 +1257,79 @@ function certificateSection(cert) {
   return box;
 }
 
-// Extension buttons the user chose to hide (Extensions page). The list element's shadow root is
-// open; its buttons carry the extension id.
-function hideExtensionButtons(ids) {
+// Only pinned extensions have a button of their own; the rest are under the Extensions button. The
+// list element's shadow root is open; its buttons carry the extension id.
+function showPinnedExtensions(ids) {
   const root = $('extensions').shadowRoot;
   if (!root) return;
-  let style = root.getElementById('operecs-hidden');
+  let style = root.getElementById('operecs-pinned');
   if (!style) {
     style = document.createElement('style');
-    style.id = 'operecs-hidden';
+    style.id = 'operecs-pinned';
     root.append(style);
   }
-  const css = ids.filter((id) => /^[a-p]{32}$/.test(id)).map((id) => `#${id}`).join(', ');
-  style.textContent = css ? `${css} { display: none !important; }` : '';
+  const kept = ids.filter((id) => /^[a-p]{32}$/.test(id));
+  const css = `button${kept.map((id) => `:not(#${id})`).join('')} { display: none !important; }`;
+  if (style.textContent !== css) style.textContent = css;
+  $('extensions').classList.toggle('none', !kept.some((id) => root.getElementById(id)));
+}
+
+const PIN = '<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2.750h4M6.500 2.750v4L4.250 9.250h7.500L9.500 6.750v-4M8 9.250v4"/></svg>';
+async function openExtensions() {
+  const pop = $('sitepopup');
+  if (!pop.hidden && pop.classList.contains('exts')) return closeSitePopup();
+  const list = await api.extensionsPanel();
+  pop.textContent = '';
+  pop.classList.remove('media');
+  pop.classList.add('right', 'exts');
+  pop.append(el('div', 'sec-title', 'Extensions'));
+  if (!list.length) pop.append(el('div', 'line', 'None yet.'));
+  const own = $('extensions').shadowRoot;
+  for (const e of list) {
+    const row = el('div', 'ext-row');
+    const use = el('button', 'ext-use');
+    const button = own && own.getElementById(e.id);
+    const icon = el('span', 'ext-icon', button && button.style.backgroundImage ? '' : e.name.charAt(0));
+    if (button && button.style.backgroundImage) icon.style.backgroundImage = button.style.backgroundImage;
+    const badge = button && button.querySelector('.badge');
+    use.append(icon, el('span', 'ext-name', e.name));
+    if (badge && badge.textContent) use.append(el('span', 'ext-badge', badge.textContent));
+    use.disabled = !e.hasAction;
+    use.title = e.hasAction ? e.name : `${e.name} works by itself`;
+    const go = (more) => {
+      const { x, y, width, height } = $('extensions-btn').getBoundingClientRect();
+      closeSitePopup();
+      api.useExtension(e.id, { x, y, width, height }, more);
+    };
+    use.addEventListener('click', () => go(false));
+    use.addEventListener('contextmenu', (ev) => { ev.preventDefault(); if (e.hasAction) go(true); });
+    row.append(use);
+    if (e.hasAction) {
+      const pin = el('button', 'media-btn');
+      const look = () => {
+        pin.classList.toggle('on', e.pinned);
+        pin.ariaPressed = String(e.pinned);
+        pin.title = pin.ariaLabel = e.pinned ? `Take ${e.name} out of the toolbar` : `Keep ${e.name} in the toolbar`;
+      };
+      pin.innerHTML = PIN;
+      pin.addEventListener('click', () => { e.pinned = !e.pinned; look(); api.pinExtension(e.id, e.pinned); });
+      look();
+      row.append(pin);
+    }
+    pop.append(row);
+  }
+  const foot = el('div', 'ext-foot');
+  for (const [label, what] of [['Manage', 'manage'], ['Get more', 'store']]) {
+    const b = el('button', '', label);
+    b.addEventListener('click', () => { closeSitePopup(); api.extensionsGo(what); });
+    foot.append(b);
+  }
+  pop.append(foot);
+  anchorPopup(pop, $('extensions-btn'));
+  pop.hidden = false;
+  $('backdrop').hidden = false;
+  setOverlay();
+  pop.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
 }
 
 // Popups open under the button that opened them, on whichever side it is (the toolbar is
@@ -1329,6 +1422,7 @@ function volumeRow(m) {
 }
 function openMediaPopup() {
   const pop = $('sitepopup');
+  pop.classList.remove('exts');
   pop.classList.add('right', 'media');
   renderMediaPopup();
   anchorPopup(pop, $('media'));
@@ -1349,7 +1443,7 @@ async function openNotifications() {
   const pop = $('sitepopup');
   pop.textContent = '';
   pop.classList.add('right');
-  pop.classList.remove('media');
+  pop.classList.remove('media', 'exts');
   const head = el('div', 'news-head');
   const clear = el('button', 'linkish', 'Clear all');
   clear.addEventListener('click', () => {
@@ -1395,7 +1489,7 @@ async function openShieldPopup() {
   const pop = $('sitepopup');
   pop.textContent = '';
   pop.classList.add('right');
-  pop.classList.remove('media');
+  pop.classList.remove('media', 'exts');
   pop.append(el('h3', '', info.site));
   if (!info.available) {
     pop.append(el('div', 'line', 'Ad and tracker blocking is turned off in Settings.'));
@@ -1619,7 +1713,7 @@ async function renderDownloadPanel() {
       main.append(bar);
       row.append(main, action('Cancel', 'cancel'));
     } else if (d.state === 'dangerous') {
-      main.append(el('div', 'st bad', 'Can harm your computer'));
+      main.append(el('div', 'st bad', d.wrong || 'Can run commands'));
       row.append(main, action('Keep', 'keep'), action('Discard', 'discard'));
     } else if (d.state === 'completed') {
       main.append(el('div', 'st', sizeText(d.received)));

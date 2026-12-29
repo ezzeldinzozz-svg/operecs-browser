@@ -119,6 +119,8 @@ function launch(name, inspectPort) {
     check('settings arrive on B', bSettings === 'dark,125', bSettings);
     const devices = await b.main(`return S.status().devices.map((d) => d.name).join(',')`);
     check('B sees device A', devices.includes('Device A'), devices);
+    const lastSeen = await b.main(`const s = E.app && S.status().devices[0]; const D = process.mainModule.require('./lib/context').store.data.sync; const id = s.id; const was = D.remote.tabs[id]; D.remote.tabs[id] = { ...was, m: s.seen + 5000 }; const next = S.status().devices[0].seen; if (was) D.remote.tabs[id] = was; else delete D.remote.tabs[id]; return next - s.seen`);
+    check('it was there when it last sent something', lastSeen === 5000, String(lastSeen));
 
     // B changes things; A gets them
     await b.main(`

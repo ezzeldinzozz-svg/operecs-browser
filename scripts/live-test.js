@@ -4,13 +4,13 @@
 // (lib/sharing.js), routines (lib/routines.js) and recorded tasks (lib/replay.js).
 //
 //   node scripts/live-test.js            all parts, two at a time
-//   node scripts/live-test.js <part>     burner | call | sharing | routines | replay
+//   node scripts/live-test.js <part>     burner | call | sharing | routines | replay | meet
 //
 // Needs no network, and never opens the real microphone, camera or screen: Chromium's pretend devices
 // stand in for them, macOS isn't asked for permission, and the "screen" is one of the test's own tabs.
 
 const http = require('http');
-const { check, harness, sleep } = require('./test-harness');
+const { check, harness, same, sleep } = require('./test-harness');
 
 const CALL = `<!doctype html><title>Design review</title><style>body{margin:0}#them{width:640px;height:360px;display:block}</style><video id="them" autoplay muted playsinline></video><canvas id="c" width="640" height="360" hidden></canvas><script>
   const g = c.getContext('2d'); setInterval(() => { g.fillStyle = 'hsl(' + (Date.now() / 20 % 360) + ' 60% 50%)'; g.fillRect(0, 0, 640, 360); }, 50); them.srcObject = c.captureStream(20);
@@ -18,10 +18,24 @@ const CALL = `<!doctype html><title>Design review</title><style>body{margin:0}#t
   const loud = (stream) => new Promise((r) => { const x = new AudioContext(); const a = x.createAnalyser(); x.createMediaStreamSource(stream).connect(a); const d = new Float32Array(a.fftSize); let top = 0; const n = setInterval(() => { a.getFloatTimeDomainData(d); top = Math.max(top, ...d.map(Math.abs)); }, 20); setTimeout(() => { clearInterval(n); x.close(); r(top); }, 1300); });
   let shown = null; const present = () => { navigator.mediaDevices.getDisplayMedia({ video: true }).then((d) => (shown = d), (e) => (shown = e.name)); };
 </script>`;
+// Works as Google Meet does: its own buttons (icons by name), a copy of the microphone that stays on, a camera
+// that's given back while it's off, and a floating window of its own. ?plain: only the media keys' switches.
+const MEET = `<!doctype html><title>Standup</title><style>body{margin:0}video{width:640px;height:360px;display:block}</style><video id="me" autoplay muted playsinline></video><div id="bar"></div><script>
+  const plain = location.search === '?plain'; let s, spare, mic = false, cam = false, pressed = [], left = false;
+  const draw = () => { bar.innerHTML = left || plain ? '' : '<div role="button" data-is-muted="' + mic + '"><i>' + (mic ? 'mic_off' : 'mic') + '</i></div><div role="button" data-is-muted="' + cam + '"><i>' + (cam ? 'videocam_off' : 'videocam') + '</i></div><button><i>call_end</i></button>';
+    if (!left && !plain) { bar.children[0].onclick = () => setTimeout(flipMic, 200); bar.children[1].onclick = () => setTimeout(flipCam, 200); bar.children[2].onclick = leave; }
+    navigator.mediaSession.setMicrophoneActive(!mic); navigator.mediaSession.setCameraActive(!cam); };
+  const flipMic = () => { mic = !mic; pressed.push('mic'); s.getAudioTracks()[0].enabled = !mic; draw(); };
+  const flipCam = async () => { cam = !cam; pressed.push('cam'); if (cam) { const v = s.getVideoTracks()[0]; v.stop(); s.removeTrack(v); } else s.addTrack((await navigator.mediaDevices.getUserMedia({ video: true })).getVideoTracks()[0]); draw(); };
+  const leave = () => { left = true; for (const t of [...s.getTracks(), ...spare.getTracks()]) t.stop(); draw(); };
+  const float = async () => { const p = await documentPictureInPicture.requestWindow({ width: 320, height: 200 }); p.document.body.innerHTML = '<h1 id="inside">Meet</h1>'; return p.innerWidth; };
+  const join = async () => { s = await navigator.mediaDevices.getUserMedia({ audio: true, video: true }); spare = new MediaStream(s.getAudioTracks().map((t) => t.clone())); me.srcObject = s; navigator.mediaSession.setActionHandler('togglemicrophone', flipMic); navigator.mediaSession.setActionHandler('togglecamera', flipCam); if (!plain) navigator.mediaSession.setActionHandler('enterpictureinpicture', float); draw(); return 1; };
+</script>`;
 const site = http.createServer((q, s) => {
   const { pathname } = new URL(q.url, 'http://x');
   s.setHeader('content-type', 'text/html');
   if (pathname === '/call') return s.end(CALL);
+  if (pathname === '/meet') return s.end(MEET);
   if (pathname === '/cookies') { s.setHeader('set-cookie', ['who=me; max-age=9999', 'theme=dark']); return s.end(`<!doctype html><title>Cookies</title><p id="had">${q.headers.cookie || 'none'}</p><a href="/cookies?2" target="_blank">more</a><script>localStorage.seen = 1</script>`); }
   if (pathname === '/sheet') return s.end(`<!doctype html><title>Timesheet</title><main id="m"></main><script>setTimeout(() => { m.innerHTML = ${q.url.includes('changed') ? "'<nav><a href=\"/x\">Help</a></nav><section><p>New here</p><div class=\"k2\"><a class=\"zz\" href=\"/entry\">New entry (4)</a></div></section>'" : q.url.includes('renamed') ? "'<a href=\"/entry?r\">Log your time</a>'" : "'<a href=\"/entry\">New entry (3)</a>'"}; }, 300)</script>`);
   if (pathname === '/entry') return s.end(`<!doctype html><title>Entry</title><form action="/saved"><label for="t">Work</label><input id="t" name="t"><label>Day <input name="d" type="date"></label><label>Project <select name="p"><option value="1">One</option><option value="2">Two</option></select></label><label for="s">Password</label><input id="s" type="password"><label><input type="checkbox" name="b"> Billable</label><button>Save</button></form><script>document.addEventListener('click', (e) => { window.real = (window.real === undefined || window.real) && e.isTrusted; });</script>`);
@@ -43,7 +57,9 @@ async function burner() {
   await go(id, '/cookies?again');
   check('it has cookies of its own', (await inTab(id, 'had.textContent')).includes('who=me'));
   check('the rest of the browser never sees them', await t.main("return !(await E.session.defaultSession.cookies.get({})).some((c) => c.name === 'who') && !(await tab.w.tabs[0].wc.session.cookies.get({})).some((c) => c.name === 'who')"));
-  const next = await t.main(`const b = M.getTab(w, ${id}); await b.wc.executeJavaScript("document.querySelector('a').click()", true); await sleep(900); return w.activeId === b.id ? (w.tabs.find((x) => x.burner && x.id !== b.id) || {}).id : w.activeId`);
+  const spot = await inTab(id, "(() => { const r = document.querySelector('a').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()");
+  await t.click(t.at('shop', '/cookies?again'), ...spot);
+  const next = await t.main(`const b = M.getTab(w, ${id}); await sleep(900); return w.activeId === b.id ? (w.tabs.find((x) => x.burner && x.id !== b.id) || {}).id : w.activeId`);
   check('a link opened from it stays with it', !!next && (await t.main(`return M.getTab(w, ${next}).burner === M.getTab(w, ${id}).burner`)) && (await t.until(async () => (await inTab(next, 'had.textContent')).includes('theme=dark'))));
   check('its pages are not in the history', await t.main("await sleep(700); return !req('./history-db').pagesMatching('cookies', 8).length && req('./history-db').pagesMatching('first', 8).length === 1"));
   check('nor in what is saved for the next start', await t.main("M.saveSession && M.saveSession(); return !JSON.stringify(M.store.data).includes('/cookies')"));
@@ -77,9 +93,12 @@ async function call() {
   await t.until(() => calls('return calls.state().muted'));
   check('muted, nothing gets through', (await inTab(id, 'loud(s)')) < 0.001);
   check('nor through a copy, or a new microphone', (await inTab(id, 'const copy = s.clone(); loud(copy).then((v) => { copy.getTracks().forEach((k) => k.stop()); return v; })')) < 0.001 && (await inTab(id, 'navigator.mediaDevices.getUserMedia({ audio: true }).then((x) => loud(x).then((v) => { x.getTracks().forEach((k) => k.stop()); return v; }))')) < 0.001);
-  check('the site can’t switch it back on', (await inTab(id, 's.getAudioTracks()[0].enabled = false; s.getAudioTracks()[0].enabled = true; loud(s)')) < 0.001);
+  await sleep(5200); // (what the test runs counts as a click for 5 s)
+  check('the site can’t switch it back on by itself', (await t.main(`return M.getTab(w, ${id}).wc.executeJavaScript('s.getAudioTracks()[0].enabled = false; s.getAudioTracks()[0].enabled = true; loud(s)')`)) < 0.001);
   check('talking while muted is said', await calls("for (let i = 0; i < 12; i++) calls.level(calls.now().page.wc, 0.4); return calls.state().talking") && (await t.until(() => t.ui("return document.getElementById('call').classList.contains('talking')"))));
   await t.shot('call-muted');
+  await inTab(id, 's.getAudioTracks()[0].enabled = false; s.getAudioTracks()[0].enabled = true; 1');
+  check('a click on the site’s own button does', !!(await t.until(() => calls('return !calls.state().muted'))));
   await calls('calls.mute(false); return 1');
   check('unmuted, you are heard again', (await inTab(id, 'loud(s)')) > 0.1);
   const float = "const f = E.BrowserWindow.getAllWindows().find((x) => x.webContents.getURL().includes('callfloat'));";
@@ -98,6 +117,53 @@ async function call() {
   await inTab(id, 'join()');
   await sleep(1500);
   check('turned off in Settings, there is no call', await calls('return calls.state() === null'));
+}
+
+// A site with buttons and a floating window of its own
+async function meet() {
+  await devices();
+  await t.main(`M.store.data.permissions['${t.at('keys').slice(0, -1)}'] = { camera: 'allow', microphone: 'allow' }; return 1`);
+  const calls = (code) => t.main(`const calls = req('./lib/calls'); ${code}`);
+  const state = () => calls('return calls.state()');
+  const first = await t.open(t.at('plain', '/first'));
+  for (const url of [t.at('meet', '/meet'), t.at('keys', '/meet?plain')]) {
+    const kind = url.includes('plain') ? 'media keys' : 'its buttons';
+    const id = await t.open(url);
+    const site = () => inTab(id, '({ mic, cam, pressed: pressed.length, on: s.getAudioTracks()[0].enabled })');
+    await inTab(id, 'join()');
+    check(`${kind}: a call`, !!(await t.until(async () => (await state())?.canMic)));
+    await t.ui("document.getElementById('call-mic').click(); return 1");
+    check('muted in the toolbar, the site shows it too, pressed once', !!(await t.until(async () => (await site()).mic && (await state()).siteMuted)) && (await sleep(2000), (await site()).pressed === 1), JSON.stringify([await site(), await state()]));
+    check('…and nothing of ours is left holding it', !(await state()).muted);
+    await inTab(id, 'flipMic()');
+    check('unmuted on the site, the toolbar follows, and you are heard', !!(await t.until(async () => { const x = await state(); return !x.muted && !x.siteMuted; })) && (await t.until(() => t.ui("return !document.getElementById('call-mic').classList.contains('off')"))) && (await site()).on);
+    await inTab(id, 'flipMic()');
+    check('muted on the site, the toolbar shows it', !!(await t.until(() => t.ui("return document.getElementById('call-mic').classList.contains('off')"))));
+    await t.ui("document.getElementById('call-mic').click(); return 1");
+    check('…and unmutes it from there', !!(await t.until(async () => { const x = await site(); return !x.mic && x.on && !(await state()).siteMuted; })));
+    await t.ui("document.getElementById('call-cam').click(); return 1");
+    check('the camera goes off on both, and its button stays', !!(await t.until(async () => (await site()).cam && (await state()).siteCamOff && (await state()).camera)) && (await t.ui("return !document.getElementById('call-cam').hidden")), JSON.stringify(await state()));
+    await t.ui("document.getElementById('call-cam').click(); return 1");
+    check('…and on again', !!(await t.until(async () => !(await site()).cam && !(await state()).siteCamOff)) && (await inTab(id, 's.getVideoTracks()[0].readyState')) === 'live');
+    if (kind === 'media keys') { await inTab(id, 'leave()'); check('it ends', !!(await t.until(async () => !(await state())))); break; }
+
+    const windows = () => t.main("const p = req('./lib/pip').of(M.getTab(w, " + id + ").wc); const f = E.BrowserWindow.getAllWindows().find((x) => x.webContents.getURL().includes('callfloat')); return { own: !!p && p.isVisible() && p.isAlwaysOnTop() && [p.getContentSize(), p.getTitle(), await p.webContents.executeJavaScript('document.body.textContent')], ours: !!f && f.isVisible() }");
+    const width = await inTab(id, 'float()');
+    let is = await t.until(async () => { const x = await windows(); return x.own && x; });
+    check('the site’s own floating window opens', width > 100 && is && same(is.own[0], [320, 200]) && is.own[1].includes('meet') && is.own[2] === 'Meet', JSON.stringify([width, is]));
+    await t.main(`M.selectTab(w, ${first}); return 1`);
+    await sleep(1600);
+    check('…and ours stays away', (await windows()).own && !(await windows()).ours);
+    await inTab(id, 'documentPictureInPicture.window.close()');
+    await sleep(1800);
+    check('closed, nothing comes in its place', same(await windows(), { own: false, ours: false }), JSON.stringify(await windows()));
+    await t.main(`M.selectTab(w, ${id}); await sleep(600); M.selectTab(w, ${first}); return 1`);
+    check('leaving the tab opens the site’s own, not ours', !!(await t.until(async () => { const x = await windows(); return x.own && !x.ours; })) && (await sleep(1200), !(await windows()).ours), JSON.stringify(await windows()));
+    await t.main(`M.selectTab(w, ${id}); return 1`);
+    check('…and coming back closes it', !!(await t.until(async () => !(await windows()).own)));
+    await calls("calls.act('leave'); return 1");
+    check('leaving presses its red button; the tab stays', !!(await t.until(async () => !(await state()))) && (await inTab(id, 'left')) && (await t.main(`return !!M.getTab(w, ${id})`)));
+  }
 }
 
 async function sharing() {
@@ -272,5 +338,5 @@ async function replay() {
   void id;
 }
 
-const t = harness({ file: __filename, parts: { burner, call, sharing, routines, replay }, ports: 9020, site, args: ['--use-fake-device-for-media-stream', '--disable-audio-output'] });
+const t = harness({ file: __filename, parts: { burner, call, sharing, routines, replay, meet }, ports: 9020, site, args: ['--use-fake-device-for-media-stream', '--disable-audio-output'] });
 t.start();

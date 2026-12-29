@@ -39,9 +39,9 @@ function render(items) {
       show.className = 'check';
       const showBox = document.createElement('input');
       showBox.type = 'checkbox';
-      showBox.checked = !e.hidden;
-      showBox.addEventListener('change', async () => render(await browserAPI.setExtensionHidden(e.id, !showBox.checked)));
-      show.append(showBox, ' Show in toolbar');
+      showBox.checked = e.pinned;
+      showBox.addEventListener('change', async () => render(await browserAPI.setExtensionPinned(e.id, showBox.checked)));
+      show.append(showBox, ' Pin to toolbar');
       toggles.append(show);
     }
     const remove = document.createElement('button');

@@ -667,10 +667,13 @@ function code() {
   return c ? encodeCode(c) : '';
 }
 
+const PER_DEVICE_SEEN = ['tabs', 'ext'];
 function status() {
   const s = ctx.store.data.sync;
   if (!s || !keys) return { on: false, deviceName: (s && s.deviceName) || os.hostname().replace(/\.local$/, ''), server: (s && s.server) || (s && s.lastServer) || DEFAULT_SERVER, lastError: (s && s.lastError) || '' };
-  const devices = Object.entries(s.remote.dev || {}).map(([id, d]) => ({ id, name: d.name, platform: d.platform, seen: d.m }));
+  // (a device's own record only changes with its name: what it sent last says when it was there)
+  const seen = (id, d) => Math.max(d.m || 0, ...PER_DEVICE_SEEN.map((t) => ((s.remote[t] || {})[id] || {}).m || 0));
+  const devices = Object.entries(s.remote.dev || {}).map(([id, d]) => ({ id, name: d.name, platform: d.platform, seen: seen(id, d) }));
   return {
     on: true,
     server: s.server,

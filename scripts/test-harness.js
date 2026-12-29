@@ -111,6 +111,12 @@ function harness({ file, parts, ports, site, fresh = [], args = [], data = {}, s
       await c.send('Input.dispatchMouseEvent', event);
       c.close();
     };
+    // a real click in a page, in the frame that lies there
+    async function click(match, x, y) {
+      const c = await connect(await target(PAGES, match));
+      for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) (await c.send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1 }), await sleep(40));
+      c.close();
+    }
     // two fingers on the trackpad, or a wheel, with the pointer at this place: [[right, down], …] in px as a page gets them
     async function wheel([x, y], moves, every = 16) {
       const c = await connect(await target(PAGES, 'browser://ui/'));
@@ -125,7 +131,7 @@ function harness({ file, parts, ports, site, fresh = [], args = [], data = {}, s
       c.close();
       fs.writeFileSync(path.join(process.env.SHOTS, `${name}.png`), Buffer.from(data, 'base64'));
     };
-    return { MAIN, PAGES, drag, inPage, input, main, open, shot, ui, wheel };
+    return { MAIN, PAGES, click, drag, inPage, input, main, open, shot, ui, wheel };
   }
   const mine = tools(MAIN, PAGES);
   const friend = tools(MAIN + FRIEND, PAGES + FRIEND);

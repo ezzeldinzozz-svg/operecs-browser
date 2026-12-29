@@ -130,7 +130,7 @@ setTimeout(() => {
     })) {
       const all = { compactMode: false, compactToolbar: false, verticalTabs: false, verticalTabsCollapsed: false, showBookmarksBar: false, ...set };
       const page = JSON.parse(await main(`Object.assign(M.store.data.settings, ${JSON.stringify(all)}); req('./lib/settings').apply('verticalTabs'); const b = tab.view.getBounds(); return JSON.stringify([b.x, b.y])`));
-      const fit = async () => JSON.parse(await inPage('browser://ui/', "const t = document.getElementById('toolbar').getBoundingClientRect(); const s = document.getElementById('tabstrip').getBoundingClientRect(); return JSON.stringify([document.body.classList.contains('vertical') ? s.right + 8 : 8, t.bottom])"));
+      const fit = async () => JSON.parse(await inPage('browser://ui/', "const t = document.getElementById('toolbar').getBoundingClientRect(); const s = document.getElementById('tabstrip').getBoundingClientRect(); return JSON.stringify([document.body.classList.contains('vertical') ? s.right + (document.body.classList.contains('collapsed') ? 0 : 8) : 8, t.bottom])"));
       await until(async () => String(await fit()) === String(page), 1500);
       check(`the page meets the bars: ${name}`, String(await fit()) === String(page), `bars ${await fit()} page ${page}`);
     }

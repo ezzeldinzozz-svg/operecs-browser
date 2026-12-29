@@ -76,6 +76,8 @@ const hints = require('./lib/hints');
 const pictures = require('./lib/pictures');
 const timeline = require('./lib/timeline');
 const pieces = require('./lib/pieces');
+const gate = require('./lib/gate');
+const pip = require('./lib/pip');
 const spaces = require('./lib/spaces');
 const shared = require('./lib/shared');
 const restyle = require('./lib/restyle');
@@ -215,6 +217,7 @@ Object.defineProperties(M, {
   exportAllData: { get: () => exportAllData },
   exportBookmarks: { get: () => exportBookmarks },
   extensionList: { get: () => extensionList },
+  extensions: { get: () => extensions },
   findInTab: { get: () => findInTab },
   findStep: { get: () => findStep },
   finishDeviceChooser: { get: () => finishDeviceChooser },
@@ -338,7 +341,8 @@ function chromeSizes(isApp) {
   return {
     tabbar: isApp || s.verticalTabs ? 0 : compact ? 34 : 38, // the tab strip, also the title bar
     toolbar: isApp || compact || s.compactToolbar ? 34 : 40,
-    sidebar: s.verticalTabsCollapsed ? (compact ? 44 : 48) : (compact ? 200 : 216), // vertical tabs
+    // collapsed: with the 8 px before the page, as wide as the toolbar is high
+    sidebar: s.verticalTabsCollapsed ? (compact ? 26 : 32) : (compact ? 200 : 216), // vertical tabs
   };
 }
 // Pages sit in a rounded card inset from the window edge (matches the brand's card look).
@@ -347,11 +351,6 @@ const PAGE_RADIUS = 12;
 // Window background behind the toolbar and around the page card; keep in sync with --canvas in ui/style.css.
 const CANVAS = { light: '#ecebf1', dark: '#08070b', private: '#120a22' };
 const canvasColor = (isPrivate) => (isPrivate ? CANVAS.private : nativeTheme.shouldUseDarkColors ? CANVAS.dark : CANVAS.light);
-const windowsTitleBar = (isPrivate, isApp = false) => ({
-  color: canvasColor(isPrivate),
-  symbolColor: isPrivate || nativeTheme.shouldUseDarkColors ? '#f3f1f7' : '#17141f',
-  height: windowButtonsHeight(isApp),
-});
 // The window's buttons sit in the middle of the top row: the tab strip, or the toolbar when tabs are vertical.
 function windowButtonsHeight(isApp) {
   const { tabbar, toolbar } = chromeSizes(isApp);
@@ -360,10 +359,8 @@ function windowButtonsHeight(isApp) {
 const trafficLights = (isApp) => ({ x: 14, y: Math.round((windowButtonsHeight(isApp) - 12) / 2) });
 const BOOKMARKS_BAR_H = 30;
 // "Only the page": it goes to the window's edges, and the bars slide in over it (setBarePeek in ui/ui.js).
-// Several pages, a panel or a device beside it keep their gaps; Windows draws its window buttons over the
-// page area, so they keep a slim row there.
+// Several pages, a panel or a device beside it keep their gaps.
 function bareEdge(w) {
-  if (process.platform === 'win32') return 32;
   const tab = activeTab(w);
   return split.ids(w).length > 1 || side.width(w) || (tab && tab.device) ? PAGE_INSET : 0;
 }
@@ -395,12 +392,12 @@ function canvasFor(w) {
 }
 function frameColor(w) {
   const color = canvasFor(w);
-  if (process.platform === 'win32' && w.frameColor !== color) w.win.setTitleBarOverlay({ ...windowsTitleBar(w.private, !!w.app), color });
   if (w.frameColor !== color) for (const x of [w.win, w.win.contentView]) x.setBackgroundColor(color);
   w.frameColor = color;
   return color;
 }
-const BAR_H = 40; // optional bars under the toolbar: permission prompt, sign-in, find
+const BAR_H = 40; // optional bars under the toolbar: sign-in, find
+const ASK_H = 88; // a question that needs an answer (permission, a suspicious download): .ask in ui/style.css
 const UI_DIR = path.join(__dirname, 'ui');
 const PAGES_DIR = path.join(__dirname, 'pages');
 const PRELOAD = path.join(__dirname, 'gen', 'preload.js'); // bundled from preload.js by scripts/build.js
@@ -450,6 +447,7 @@ const PERM_LABELS = {
   midiSysex: 'fully control your MIDI devices',
   openExternal: 'open an app on your computer',
   'automatic-downloads': 'download multiple files',
+  popups: 'open pop-ups and send you to other sites',
   autoplay: 'play media with sound automatically',
   // An embedded site (sign-in widget, video player…) asking for its cookies while third-party
   // cookies are blocked (Storage Access API).
@@ -457,7 +455,7 @@ const PERM_LABELS = {
   'top-level-storage-access': 'use its cookies and site data while embedded on other sites',
 };
 // Permission types that can be set to Ask or Block for every site in Settings.
-const PERMISSION_DEFAULT_KEYS = ['camera', 'microphone', 'geolocation', 'notifications', 'clipboard-read', 'openExternal', 'automatic-downloads', 'autoplay'];
+const PERMISSION_DEFAULT_KEYS = ['camera', 'microphone', 'geolocation', 'notifications', 'clipboard-read', 'openExternal', 'automatic-downloads', 'popups', 'autoplay'];
 const PROMPTABLE = new Set(['media', ...Object.keys(PERM_LABELS)]);
 
 const isMac = process.platform === 'darwin';
@@ -731,10 +729,16 @@ function sendTabs(w) {
           id: prompt.id,
           allowLabel: prompt.kind === 'save-address' ? 'Save' : prompt.kind === 'youtube-ads' ? 'Block ads' : 'Allow',
           blockLabel: prompt.kind === 'save-address' ? 'Not now' : prompt.kind === 'youtube-ads' ? 'Keep fast' : 'Block',
-          text: prompt.kind === 'youtube-ads'
-            ? 'Operecs lets YouTube\u2019s video ads play, so videos start right away. Block them? YouTube then makes some videos wait 5 to 20 seconds. You can change this in the shield.'
+          about: prompt.kind === 'save-address' || prompt.kind === 'youtube-ads' ? prompt.kind : prompt.scheme ? 'openExternal' : prompt.keys[0],
+          note: prompt.kind === 'youtube-ads'
+            ? 'They play now, so videos start right away. Blocked, YouTube makes some videos wait 5 to 20 seconds. You can change this in the shield.'
             : prompt.kind === 'save-address'
-            ? `Save this address for filling in forms? ${[prompt.address.name, prompt.address.street || prompt.address.email].filter(Boolean).join(', ')}`
+            ? [prompt.address.name, prompt.address.street || prompt.address.email].filter(Boolean).join(', ')
+            : 'Change it any time at the start of the address bar.',
+          text: prompt.kind === 'youtube-ads'
+            ? 'Block YouTube\u2019s video ads?'
+            : prompt.kind === 'save-address'
+            ? 'Save this address for filling in forms?'
             : prompt.kind === 'protocol-handler'
             ? `${new URL(prompt.origin).host} wants to open \u201c${prompt.scheme}:\u201d links`
             : prompt.scheme
@@ -762,8 +766,9 @@ function sendTabs(w) {
     showHome: !!settings.toolbarButtons().home,
     downloadWarning: (() => {
       const rec = store.data.downloads.find((d) => d.id === w.downloadWarnings[0]);
-      return rec ? { id: rec.id, filename: rec.filename } : null;
+      return rec ? { id: rec.id, filename: rec.filename, wrong: rec.wrong || 'This type of file can run commands.' } : null;
     })(),
+    gated: (current && current.gated && current.gated.length) || 0, // lib/gate.js
     shield: {
       available: !!site && store.data.settings.adblock,
       site,
@@ -831,7 +836,7 @@ function sendTabs(w) {
     notes: !!w.notesView,
     shelf: shelf.count(w),
     quietAsk: (current && current.quietAsk && siteOf(current.quietAsk)) || '',
-    hiddenActions: store.data.settings.hiddenActions || [],
+    pinnedActions: store.data.settings.pinnedActions || [],
     profile: (() => {
       const p = profileInfo();
       return { name: p.name, color: p.color, initial: (p.name.trim()[0] || 'P').toUpperCase(), many: readProfiles().length > 1 };
@@ -986,8 +991,9 @@ function chromeHeight(w) {
   const tab = activeTab(w);
   if (!tab) return baseH + bmH;
   if (tab.fullscreen) return 0;
-  const bars = [w.restoreOffer, w.downloadWarnings.length, tab.prompts.length, tab.auth.length, tab.find.open].filter(Boolean).length;
-  return baseH + bmH + bars * BAR_H;
+  const bars = [w.restoreOffer, tab.auth.length, tab.find.open].filter(Boolean).length;
+  const asks = [w.downloadWarnings.length, tab.prompts.length].filter(Boolean).length;
+  return baseH + bmH + bars * BAR_H + asks * ASK_H;
 }
 
 function sidebarWidth(w) {
@@ -1140,10 +1146,6 @@ function restoreHistory(tab, history) {
 function layout(w) {
   if (!liveWindow(w)) return;
   pointerWatch.update();
-  if (process.platform === 'win32' && w.windowButtonsHeight !== windowButtonsHeight(!!w.app)) {
-    w.windowButtonsHeight = windowButtonsHeight(!!w.app);
-    w.win.setTitleBarOverlay({ ...windowsTitleBar(w.private, !!w.app), color: canvasFor(w) });
-  }
   if (isMac && w.windowButtonsHeight !== windowButtonsHeight(!!w.app)) {
     w.windowButtonsHeight = windowButtonsHeight(!!w.app);
     w.win.setWindowButtonPosition(trafficLights(!!w.app));
@@ -1223,7 +1225,6 @@ function watchTheme() {
   nativeTheme.on('updated', () => {
     for (const w of windows.filter(liveWindow)) {
       paintCanvas(w.win, w.private);
-      if (process.platform === 'win32') w.win.setTitleBarOverlay({ ...windowsTitleBar(w.private, !!w.app), color: canvasFor(w) });
       sendTabs(w); // (its frame color as well)
     }
   });
@@ -1244,9 +1245,9 @@ function createWindow({ private: isPrivate = false, agent: isAgent = false, sess
     minHeight: 320,
     title: webApp ? webApp.title : isAgent ? 'Operecs — Agent' : isPrivate ? 'Operecs — Private' : readProfiles().length > 1 ? `Operecs — ${profileInfo().name}` : 'Operecs',
     backgroundColor: canvasColor(isPrivate),
-    // The tab strip is the title bar: traffic lights inset on macOS, overlay buttons on Windows.
+    // The tab strip is the title bar: traffic lights inset on macOS; on Windows the toolbar's page draws the buttons (#winbtns), as large as its own.
     ...(isMac ? { titleBarStyle: 'hiddenInset', trafficLightPosition: trafficLights(!!webApp) } : {}),
-    ...(process.platform === 'win32' ? { titleBarStyle: 'hidden', titleBarOverlay: windowsTitleBar(isPrivate, !!webApp) } : {}),
+    ...(process.platform === 'win32' ? { titleBarStyle: 'hidden' } : {}),
   });
   const chromeView = new WebContentsView({
     webPreferences: { preload: PRELOAD, sandbox: true, contextIsolation: true, nodeIntegration: false },
@@ -1294,6 +1295,7 @@ function createWindow({ private: isPrivate = false, agent: isAgent = false, sess
   cwc.loadURL(UI_URL);
   cwc.once('did-finish-load', () => {
     sendTabs(w);
+    cwc.send('window:maximized', win.isMaximized());
     learnClientHints(cwc);
   });
 
@@ -1321,6 +1323,7 @@ function createWindow({ private: isPrivate = false, agent: isAgent = false, sess
     w.chromeView.webContents.send('window:fullscreen', false);
   });
   win.on('enter-full-screen', () => w.chromeView.webContents.send('window:fullscreen', true));
+  for (const e of ['maximize', 'unmaximize']) win.on(e, () => w.chromeView.webContents.send('window:maximized', win.isMaximized()));
   win.on('close', (e) => {
     if (w.app && !quitting) {
       webapps.rememberBounds(w);
@@ -1791,8 +1794,12 @@ function openPage(tab) {
   }
   protection.applyWebRtc(wc);
 
-  wc.setWindowOpenHandler(({ url: target, disposition, features, postBody, referrer }) => {
-    if (isBlockedNavigation(wc.getURL(), target)) return { action: 'deny' };
+  gate.watch(wc);
+  wc.setWindowOpenHandler((asked) => {
+    const { url: target, disposition, features, postBody, referrer } = asked;
+    const small = pip.answer(wc, asked);
+    if (small) return small;
+    if (isBlockedNavigation(wc.getURL(), target) || !gate.popup(tab, wc, asked)) return { action: 'deny' };
     // a Shift-click asks for a new window without saying how big; a page's own pop-ups do say
     if (disposition === 'new-window' && !features && !postBody && isWeb(target)) {
       peek.open(tab, target, referrer);
@@ -1802,10 +1809,15 @@ function openPage(tab) {
     // real popup that keeps window.opener, which those flows need to report back.
     if (disposition === 'new-window' && isWeb(target)) return { action: 'allow', overrideBrowserWindowOptions: popupOptions(features, tab.w) };
     const resolved = resolveInput(target);
-    if (resolved) createTab(tab.w, resolved, { after: tab, background: disposition === 'background-tab' }).fromLink = true;
+    if (resolved) {
+      const opened = createTab(tab.w, resolved, { after: tab, background: disposition === 'background-tab' });
+      opened.fromLink = true;
+      opened.openedBy = { w: tab.w, id: tab.id };
+      if (isWeb(wc.getURL()) && gate.scripted(wc, target)) opened.sent = wc.getURL();
+    }
     return { action: 'deny' };
   });
-  wc.on('did-create-window', (popup) => setupPopup(popup, tab));
+  wc.on('did-create-window', (popup, details) => pip.created(wc, popup, details) || setupPopup(popup, tab));
   wc.on('context-menu', (_e, params) => showPageMenu(tab, params));
   // Websites (in any frame, or via redirect) may never load the browser's own pages.
   const guard = (e) => {
@@ -1821,6 +1833,7 @@ function openPage(tab) {
   };
   wc.on('will-frame-navigate', guard);
   wc.on('will-redirect', guard);
+  wc.on('will-redirect', (e) => e.isMainFrame && !e.defaultPrevented && gate.redirected(tab, e.url) && e.preventDefault());
   // a link the user clicked (capture-preload.js says which) may belong in another space or account
   wc.on('will-navigate', (e) => {
     const invite = shared.inviteFor(e.url);
@@ -1831,6 +1844,7 @@ function openPage(tab) {
     const link = tab.linkClicked;
     tab.linkClicked = null;
     if (link && link.url === e.url && Date.now() - link.at < 3000 && !e.defaultPrevented && linkrules.takeOver(tab, e.url)) e.preventDefault();
+    if (!e.defaultPrevented && gate.leaving(tab, e.url)) e.preventDefault();
   });
   pagecheck.watch(tab);
 
@@ -1896,6 +1910,7 @@ function openPage(tab) {
   });
   wc.on('did-navigate', (_e, u) => {
     if (isWeb(u)) tab.httpsUpgrade = null;
+    gate.arrived(tab);
     tab.capture.clear();
     restyle.follow(tab);
     marks.follow(tab);
@@ -2138,6 +2153,7 @@ function setupPopup(popup, opener) {
   const pwc = popup.webContents;
   protection.applyWebRtc(pwc);
   popupOpeners.set(pwc, opener);
+  gate.watch(pwc);
   syncUserAgent(pwc, pwc.getURL());
   pwc.on('did-start-navigation', (d) => d.isMainFrame && !d.isSameDocument && syncUserAgent(pwc, d.url));
   const titled = () => {
@@ -2156,9 +2172,10 @@ function setupPopup(popup, opener) {
   };
   pwc.on('will-frame-navigate', guard);
   pwc.on('will-redirect', guard);
-  pwc.setWindowOpenHandler(({ url: target }) => {
+  pwc.setWindowOpenHandler((asked) => {
+    const { url: target } = asked;
     const w = opener.w;
-    if (!isBlockedNavigation(pwc.getURL(), target) && liveWindow(w)) {
+    if (!isBlockedNavigation(pwc.getURL(), target) && liveWindow(w) && gate.popup(opener, pwc, asked)) {
       const resolved = resolveInput(target);
       if (resolved) createTab(w, resolved, { after: opener });
     }
@@ -4585,7 +4602,7 @@ const { savePageAs, searchSuggestions, showAddressMenu, switchToTab } = require(
 
 // ---------------------------------------------------------------- site info
 
-const SITE_PERMISSIONS = ['camera', 'microphone', 'geolocation', 'notifications', 'clipboard-read', 'openExternal', 'automatic-downloads', 'autoplay'];
+const SITE_PERMISSIONS = ['camera', 'microphone', 'geolocation', 'notifications', 'clipboard-read', 'openExternal', 'automatic-downloads', 'popups', 'autoplay'];
 const PERMISSION_NAMES = {
   'storage-access': 'Cookies while embedded',
   'top-level-storage-access': 'Cookies while embedded',
@@ -4596,6 +4613,7 @@ const PERMISSION_NAMES = {
   'clipboard-read': 'Clipboard',
   openExternal: 'Open apps',
   'automatic-downloads': 'Automatic downloads',
+  popups: 'Pop-ups and redirects',
   autoplay: 'Autoplay audio',
 };
 
@@ -5310,7 +5328,7 @@ function sendToDeviceMenu(w, tab) {
 }
 
 function extensionList() {
-  const hidden = new Set(store.data.settings.hiddenActions || []);
+  const pinned = new Set(store.data.settings.pinnedActions || []);
   const loaded = session.defaultSession.extensions.getAllExtensions().map((e) => ({
     id: e.id,
     name: e.name,
@@ -5318,11 +5336,11 @@ function extensionList() {
     description: e.manifest.description || '',
     enabled: true,
     hasAction: !!(e.manifest.action || e.manifest.browser_action),
-    hidden: hidden.has(e.id),
+    pinned: pinned.has(e.id),
   }));
   const off = (store.data.settings.disabledExtensions || [])
     .filter((d) => !loaded.some((e) => e.id === d.id))
-    .map((d) => ({ id: d.id, name: d.name, version: d.version, description: d.description, enabled: false, hasAction: false, hidden: hidden.has(d.id) }));
+    .map((d) => ({ id: d.id, name: d.name, version: d.version, description: d.description, enabled: false, hasAction: false, pinned: pinned.has(d.id) }));
   return [...loaded, ...off].sort((a, b) => a.name.localeCompare(b.name));
 }
 

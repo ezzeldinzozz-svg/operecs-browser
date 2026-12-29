@@ -116,6 +116,9 @@ Edit freely: move lines between sections, delete what you don't want, add your o
 - [x] Video tools: any speed, loop a part, save a frame, notes that jump to the moment, skip sponsors
 - [x] Split view with up to four pages, in layouts that can be saved
 - [x] Shelf: drop pictures, links, text and files at the window's edge, drag them out anywhere
+- [x] Pop-up and redirect blocking, per site (2026-12-29)
+- [x] Extensions under one button, pinned to the toolbar by choice (2026-12-29)
+- [x] Calls in step with the site's own mute, camera and floating window; messengers one column at a time in the side panel (2026-12-29)
 - [x] Call mode: one mute key from any app, notifications paused, the call floating
 - [x] Safe screen sharing: bookmarks, other tabs and notifications hidden while sharing
 - [x] Burner tab: forgets everything when it closes

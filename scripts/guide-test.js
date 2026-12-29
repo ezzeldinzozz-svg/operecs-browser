@@ -215,7 +215,9 @@ async function hints() {
   await forget();
   await t.main(`M.selectTab(w, ${second}); return 1`);
   for (const n of ['x', 'y', 'z']) {
-    await t.inPage(t.at('site', '/Two'), `const a = document.createElement('a'); a.href = '/${n}'; a.target = '_blank'; document.body.append(a); a.click(); return 1`);
+    await t.inPage(t.at('site', '/Two'), `const a = document.createElement('a'); a.href = '/${n}'; a.target = '_blank'; a.textContent = 'x'; a.style = 'position:fixed;left:0;top:0;width:90px;height:40px;z-index:99;background:#fff'; document.body.append(a); return 1`);
+    await sleep(150);
+    await t.click(t.at('site', '/Two'), 30, 20);
     await t.until(() => t.main(`return M.activeTab(w).fromLink && M.activeTab(w).wc.getURL().endsWith('/${n}')`));
     await t.main(`M.closeTab(w, M.activeTab(w).id); M.selectTab(w, ${second}); return 1`);
   }

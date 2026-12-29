@@ -32,6 +32,11 @@
     <button id="newtab" title="New tab" aria-label="New tab"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg><span class="newtab-label">New tab</span></button>
     <button id="stepback" title="Step back: every tab at a glance (⇧⌘\)" aria-label="Step back"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.25" y="7" width="11.5" height="6.75" rx="1.6"/><path d="M4 4.6h8M5.75 2.25h4.5"/></svg></button>
   </div>
+  <div id="winbtns" role="group" aria-label="Window">
+    <button id="win-min" title="Minimize" aria-label="Minimize"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.75 8h8.5"/></svg></button>
+    <button id="win-max" title="Maximize" aria-label="Maximize"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect class="big" x="3.75" y="3.75" width="8.5" height="8.5" rx="1.5"/><path class="small" d="M6 5.75V4.5a1 1 0 0 1 1-1h4.500a1 1 0 0 1 1 1V9a1 1 0 0 1-1 1h-1.250M4.500 6h4.750a1 1 0 0 1 1 1v4.500a1 1 0 0 1-1 1H4.500a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z"/></svg></button>
+    <button id="win-close" title="Close" aria-label="Close"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="m4.250 4.250 7.500 7.500M11.750 4.250l-7.500 7.500"/></svg></button>
+  </div>
   <div id="toolbar">
     <button id="sidebar-toggle" title="Collapse vertical tabs" aria-label="Toggle vertical tabs width"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M6 3v10"/></svg></button>
     <div class="cluster" id="navcluster">
@@ -50,6 +55,7 @@
       </div>
       <div id="app-title" hidden></div>
       <button id="capture" hidden title="Stop sharing"></button>
+      <button id="gated" hidden aria-label="Stopped pop-ups and redirects" aria-haspopup="menu"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.250 3.250H4A1.250 1.250 0 0 0 2.750 4.500V12A1.250 1.250 0 0 0 4 13.250h7.500A1.250 1.250 0 0 0 12.750 12V9.750M9.250 2.750l4 4M13.250 2.750l-4 4"/></svg><span></span></button>
       <button id="zoom" hidden title="Reset zoom"></button>
       <button id="later" title="Save for later (⇧⌘L)" aria-label="Save for later" aria-haspopup="dialog"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 4.5C6.8 3.6 5 3.25 2.5 3.25v8.5c2.5 0 4.3.35 5.5 1.25 1.2-.9 3-1.25 5.5-1.25v-8.5C11 3.25 9.2 3.6 8 4.5z"/><path d="M8 4.5V13"/></svg></button>
       <div id="suggest" hidden></div>
@@ -103,17 +109,19 @@
     <button id="restore-yes" class="primary">Restore pages</button>
     <button id="restore-no">Dismiss</button>
   </div>
-  <div id="dlwarn" class="bar" role="alert" hidden>
-    <span id="dlwarn-text"></span>
-    <button id="dlwarn-discard" class="primary">Discard</button>
+  <div id="dlwarn" class="ask bad" role="alert" hidden><div class="ask-card">
+    <span class="ask-icon"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.500 14 13H2zM8 6.500v3M8 11.250v.01"/></svg></span>
+    <span class="ask-words"><b id="dlwarn-text"></b><small id="dlwarn-note"></small></span>
     <button id="dlwarn-keep">Keep</button>
-  </div>
-  <div id="prompt" hidden role="alert">
-    <span id="prompt-text"></span>
-    <button id="prompt-allow" class="primary">Allow</button>
+    <button id="dlwarn-discard" class="primary">Discard</button>
+  </div></div>
+  <div id="prompt" class="ask" hidden role="alert"><div class="ask-card">
+    <span class="ask-icon" id="prompt-icon"></span>
+    <span class="ask-words"><b id="prompt-text"></b><small id="prompt-note"></small></span>
     <button id="prompt-block">Block</button>
+    <button id="prompt-allow" class="primary">Allow</button>
     <button id="prompt-close" class="close" title="Not now" aria-label="Not now"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>
-  </div>
+  </div></div>
   <form id="authbar" role="alert" hidden>
     <span id="auth-text"></span>
     <input id="auth-user" aria-label="Username" type="text" autocomplete="off" spellcheck="false" placeholder="Username">

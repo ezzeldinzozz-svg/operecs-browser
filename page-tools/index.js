@@ -10,6 +10,7 @@ const { ipc } = globalThis.operecsPage; // from capture-preload.js
 const TOOLS = {
   marked: require('./marker').marked,
   marker: require('./marker').marker,
+  onepane: require('./onepane').onepane,
   'piece-cut': require('./piece').cut,
   point: require('./point').point,
   fixing: require('./point').fixing,

@@ -1,6 +1,18 @@
 {
   "_comment": "Shown on browser://whatsnew after an update. Add user-visible changes to \"next\" as they land; `npm run release` renames \"next\" to the version it releases (and refuses to release without notes).",
-  "next": [],
+  "next": [
+    "Video calls: a site’s own floating window opens now, as in Google Meet. Operecs’ floating call only steps in when the site has none",
+    "Mute and camera are in step with the site’s own buttons: press either one and both show it",
+    "Apps in the side panel fit it, without scrolling sideways. WhatsApp shows its chats or the open chat, one at a time, as on a phone",
+    "No more white corners around dark pages",
+    "On Windows, minimize, maximize and close are as large as the toolbar’s buttons and move with it",
+    "Fixed: Settings → Sync said a device last synced when it was named, not when it was last there",
+    "Spam pop-ups and redirects are stopped: windows nobody asked for, ads in new tabs, and pages that send you off to one. The address bar says so and can still open them; allow or block a site’s pop-ups there",
+    "Extensions are under the Extensions button now. Pin the ones you want in the toolbar",
+    "The question to allow or block something is a card you can’t miss, not a thin line",
+    "Downloads such as .exe and .dmg are no longer called unsafe for what they are. You’re only asked when something is wrong: a disguised name, a script, an unencrypted connection or a site known for harmful files",
+    "The collapsed sidebar is as thin as the toolbar, and tabs stay where they are when it opens under your pointer"
+  ],
   "0.36.3": [
     "Fixed: closing a floating live piece showed an error, and the piece came back at every start"
   ],

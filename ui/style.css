@@ -109,19 +109,17 @@ body.private {
 body {
   --tabbar: 38px; --bar: 40px; --btn: 28px; --field: 30px; --tab: 28px; --ico: 16px;
   --r-s: 6px; --r: 8px; --r-pop: 12px; --r-box: 16px;
-  --gap: 8px; --pad: 10px; --side: 216px; --rail: 48px;
+  --gap: 8px; --pad: 10px; --side: 216px; --rail: 32px; /* collapsed: with the 8 px before the page, as wide as the bar is high */
   --chrome: calc(var(--tabbar) + var(--bar)); /* where the page (and the popups) start */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   /* one way of moving, everywhere: things arrive on this spring (0.36 s) and leave quickly (also SPRING in ui.js) */
   --spring: linear(0, 0.04, 0.135, 0.257, 0.385, 0.509, 0.621, 0.717, 0.796, 0.86, 0.909, 0.945, 0.972, 0.99, 1.002, 1.009, 1.013, 1.014, 1.014, 1.013, 1.011, 1.009, 1.007, 1.006, 1);
 }
 body.compact, body.compact-toolbar { --bar: 34px; --btn: 24px; --field: 26px; --ico: 15px; --r: 7px; --gap: 6px; --pad: 8px; }
-body.compact { --tabbar: 34px; --tab: 26px; --side: 200px; --rail: 44px; }
+body.compact { --tabbar: 34px; --tab: 26px; --side: 200px; --rail: 26px; }
 body.vertical, body.app { --tabbar: 0px; }
 body.vertical { --tab: 30px; }
 body.vertical.compact { --tab: 26px; }
-body.vertical.collapsed { --tab: 34px; }
-body.vertical.collapsed.compact { --tab: 30px; }
 body.app { --bar: 34px; --btn: 24px; --field: 26px; --side: 0px; --rail: 0px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 @media (forced-colors: active) {
@@ -182,7 +180,31 @@ button.primary:hover, #prompt button.primary:hover, #dlwarn button.primary:hover
 }
 body.mac #tabstrip { padding-left: 80px; }
 body.mac.fullscreen #tabstrip { padding-left: var(--pad); }
-body.win #tabstrip { padding-right: 144px; }
+/* Windows: its three buttons, as large as the toolbar's own and in the middle of the top row */
+body { --winbtns: calc(3 * var(--btn) + 4px + 2 * var(--pad)); }
+body.win #tabstrip { padding-right: var(--winbtns); }
+body.win.fullscreen #tabstrip { padding-right: var(--pad); }
+#winbtns { display: none; }
+body.win:not(.fullscreen) #winbtns {
+  position: fixed; top: 0; right: 0; z-index: 25; display: flex; align-items: center; gap: 2px;
+  height: var(--tabbar); padding: 0 var(--pad); -webkit-app-region: no-drag;
+}
+body.win:is(.vertical, .app) #winbtns { height: var(--bar); }
+#winbtns button {
+  position: relative; display: flex; align-items: center; justify-content: center; width: var(--btn); height: var(--btn); padding: 0;
+  border: none; border-radius: var(--r); background: transparent; color: var(--fg-dim); cursor: default; transition: background 0.12s, color 0.12s;
+}
+/* a click at the very top, or in the corner, counts */
+#winbtns button::before { content: ''; position: absolute; inset: -6px -1px; }
+#winbtns #win-close::before { right: calc(-1 * var(--pad)); }
+#winbtns button:hover { background: var(--surface-hover); color: var(--fg); }
+#winbtns button:active { background: var(--line-strong); }
+#winbtns #win-close:hover { background: #c42b1c; color: #fff; }
+#winbtns #win-close:active { background: #a52417; color: #fff; }
+#winbtns .small, body.maximized #winbtns .big { display: none; }
+body.maximized #winbtns .small { display: inline; }
+body.win.bare #winbtns { transform: translateY(calc(-1 * var(--chrome) - 4px)); transition: transform 0.18s var(--ease); }
+body.win.bare.bare-peek #winbtns { transform: none; }
 /* always some empty bar to drag the window by, however many tabs are open */
 body:not(.vertical) #tabstrip::after { content: ''; flex: none; width: 72px; height: 100%; }
 #tablist, #newtab, .tab, #sidebar-head, #sidebar-toggle { -webkit-app-region: no-drag; }
@@ -421,7 +443,21 @@ body:not(.vertical) #tabstrip::after { content: ''; flex: none; width: 72px; hei
 
 /* Extension buttons (electron-chrome-extensions' <browser-action-list>) */
 browser-action-list { display: flex; align-items: center; gap: 2px; flex: none; }
-browser-action-list[hidden] { display: none; }
+browser-action-list[hidden], browser-action-list.none { display: none; }
+#toolbar #gated { gap: 3px; padding: 0 5px; color: var(--violet-text); font-variant-numeric: tabular-nums; }
+#sitepopup.exts { width: 300px; }
+.ext-row { display: flex; align-items: center; gap: 4px; margin: 2px -8px 0; }
+#sitepopup .ext-use { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; height: 36px; padding: 0 8px; border: 0; border-radius: var(--r); background: none; color: var(--fg); font: inherit; text-align: start; }
+#sitepopup .ext-use:hover:not(:disabled) { background: var(--surface-hover); }
+#sitepopup .ext-use:disabled { color: var(--fg-dim); }
+.ext-icon { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 4px; background: center / contain no-repeat; font-size: 11px; }
+.ext-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ext-badge { font-family: var(--mono); font-size: 10px; color: var(--fg-dim); }
+#sitepopup .ext-row .media-btn { width: 32px; height: 32px; border-radius: var(--r); background: none; color: var(--quiet); }
+#sitepopup .ext-row .media-btn:hover { background: var(--surface-hover); color: var(--fg); opacity: 1; }
+#sitepopup .ext-row .media-btn.on { color: var(--violet-text); }
+#sitepopup .ext-row .media-btn.on path { fill: currentColor; }
+.ext-foot { display: flex; gap: 8px; margin-top: 12px; }
 browser-action-list::part(action) {
   width: var(--btn); height: var(--btn); border-radius: var(--r); background-size: 16px; background-position: center;
 }
@@ -476,7 +512,7 @@ body.bmbar-hover-mode #bmbar-overflow { width: 30px; height: 30px; border-radius
 #bmbar .bm.drop-into { outline: 2px solid var(--violet); }
 #bmbar .hint { color: var(--quiet); font-size: 12px; padding: 0 4px; }
 
-#prompt, #dlwarn, #restorebar, #authbar, #findbar {
+#restorebar, #authbar, #findbar {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -484,10 +520,10 @@ body.bmbar-hover-mode #bmbar-overflow { width: 30px; height: 30px; border-radius
   padding: 0 var(--pad) 4px 14px;
   background: var(--canvas);
 }
-#prompt > span, #dlwarn > span, #restorebar > span, #authbar > span { position: relative; }
+#restorebar > span, #authbar > span { position: relative; }
 #prompt[hidden], #dlwarn[hidden], #restorebar[hidden], #authbar[hidden], #findbar[hidden] { display: none; }
-#prompt-text, #dlwarn-text, #restore-text, #auth-text { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; }
-#prompt-text::before, #dlwarn-text::before, #restore-text::before, #auth-text::before {
+#restore-text, #auth-text { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; }
+#restore-text::before, #auth-text::before {
   content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 10px 1px 0; border-radius: 50%;
   background: var(--violet); box-shadow: 0 0 0 4px var(--violet-soft); vertical-align: middle;
 }
@@ -495,6 +531,24 @@ body.bmbar-hover-mode #bmbar-overflow { width: 30px; height: 30px; border-radius
   display: grid; place-items: center; width: 28px; padding: 0; border: 0; color: var(--quiet);
 }
 #prompt button.close:hover, #findbar button.close:hover { background: var(--surface-hover); color: var(--fg); }
+/* a question that needs an answer: a card under the address bar, which it can't be mistaken for (ASK_H in main.js) */
+.ask { display: flex; justify-content: center; height: 88px; padding: 6px var(--pad) 14px; background: var(--canvas); }
+.ask-card {
+  --mark: var(--violet); --mark-soft: var(--violet-soft);
+  display: flex; align-items: center; gap: 10px; width: min(720px, 100%); min-width: 0; height: 68px; padding: 0 14px;
+  border: 1px solid var(--mark); border-radius: var(--r-box); background: linear-gradient(var(--mark-soft), var(--mark-soft)), var(--panel);
+  animation: ask-in 0.36s var(--spring), ask-ring 1.1s 0.3s ease-out 2;
+}
+.ask.bad .ask-card { --mark: var(--danger); --mark-soft: color-mix(in srgb, var(--danger) 12%, transparent); }
+@keyframes ask-in { from { opacity: 0; transform: translateY(-22px) scale(0.96); } }
+@keyframes ask-ring { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--mark) 60%, transparent); } to { box-shadow: 0 0 0 10px transparent; } }
+.ask-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--mark); color: #fff; }
+.ask .ask-icon .ico { width: 20px; height: 20px; }
+.ask-words { flex: 1; display: grid; gap: 2px; min-width: 0; padding: 0 4px; }
+.ask-words b { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ask-words small { font-size: 12px; line-height: 1.3; color: var(--fg-dim); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+#prompt .ask-card button:not(.close), #dlwarn .ask-card button { flex: none; height: 36px; padding: 0 18px; border-radius: 10px; font-size: 14px; }
+@media (max-width: 640px) { .ask-words small { display: none; } .ask-words b { font-size: 13px; white-space: normal; } #prompt .ask-card button:not(.close), #dlwarn .ask-card button { padding: 0 12px; } }
 #auth-text .warn { color: var(--danger); }
 #authbar input, #find-input {
   width: 170px;
@@ -912,7 +966,7 @@ body.compact .tab { font-size: 12px; }
 body.vertical #toolbar { position: relative; }
 body.mac.vertical:not(.fullscreen) #toolbar { padding-left: 80px; }
 /* vertical tabs on Windows: the toolbar is the top row, so it leaves room for the window buttons */
-body.win.vertical #toolbar { padding-right: 144px; }
+body.win.vertical:not(.fullscreen) #toolbar { padding-right: var(--winbtns); }
 body:not(.vertical) #sidebar-toggle { display: none !important; }
 /* the only bar on top here: always some of it left to drag the window by */
 body.vertical #navcluster { padding-right: 24px; }
@@ -944,12 +998,16 @@ body.vertical #prompt, body.vertical #dlwarn, body.vertical #restorebar, body.ve
 body.vertical.collapsed:not(.bmbar-hover-mode) #bmbar { margin-left: var(--rail); }
 body.vertical.collapsed #prompt, body.vertical.collapsed #dlwarn, body.vertical.collapsed #restorebar, body.vertical.collapsed #authbar, body.vertical.collapsed #findbar { margin-left: var(--rail); }
 /* Collapsed vertical tabs: one column of icons on one center line, the same space on both sides
-   (8 from the window's edge, 8 to the page), and room between them. */
-body.vertical.collapsed:not(.sidebar-hover) #tabstrip { width: var(--rail); padding: 6px 0 10px; align-items: stretch; }
-body.vertical.collapsed:not(.sidebar-hover) #tablist { align-items: stretch; gap: 4px; padding: 0 0 0 8px; }
+   and room between them. Opened by pointing at it, nothing may move away from under the pointer:
+   heights, gaps and the icons' line are the same in both (gate-test.js, sidebar). */
+body.vertical.collapsed #tabstrip { padding: 6px 0 10px; }
+body.vertical.collapsed #tablist { gap: 4px; }
+body.vertical.collapsed #newtab { margin-top: 4px; }
+body.vertical.collapsed:not(.sidebar-hover) #tabstrip { width: calc(var(--rail) + 8px); align-items: center; }
+body.vertical.collapsed:not(.sidebar-hover) #tablist { width: 100%; align-items: center; padding: 0; }
 body.vertical.collapsed:not(.sidebar-hover) .tab,
 body.vertical.collapsed:not(.sidebar-hover) .tab.pinned {
-  width: 100%; height: var(--tab); min-width: 0; padding: 0; gap: 0; justify-content: center;
+  width: var(--tab); height: var(--tab); min-width: 0; padding: 0; gap: 0; justify-content: center;
 }
 body.vertical.collapsed:not(.sidebar-hover) .tab .title,
 body.vertical.collapsed:not(.sidebar-hover) .tab .close,
@@ -961,11 +1019,11 @@ body.vertical.collapsed:not(.sidebar-hover) .tab-group input {
 }
 /* a group is a short line in its color; its tabs keep a thin mark at the window's edge, outside the icon's box */
 body.vertical.collapsed:not(.sidebar-hover) .tab-group {
-  height: 10px; padding: 0; margin: 2px 0 0; justify-content: center; border: 0; background: none;
+  padding: 0; margin: 0; justify-content: center; border: 0; background: none;
 }
 body.vertical.collapsed:not(.sidebar-hover) .tab-group .dot { width: 16px; height: 3px; border-radius: 2px; }
 body.vertical.collapsed:not(.sidebar-hover) .tab.grouped { padding: 0; }
-body.vertical.collapsed:not(.sidebar-hover) .tab.grouped::before { left: -5px; top: 9px; bottom: 9px; width: 2px; }
+body.vertical.collapsed:not(.sidebar-hover) .tab.grouped::before { left: -4px; top: 9px; bottom: 9px; width: 2px; }
 /* sound and recording: small marks in the icon's corner, inside the tab */
 body.vertical.collapsed:not(.sidebar-hover) .tab .audio {
   position: absolute; left: calc(50% + 3px); top: calc(50% + 1px); width: 14px; height: 14px; margin: 0;
@@ -973,12 +1031,17 @@ body.vertical.collapsed:not(.sidebar-hover) .tab .audio {
 }
 body.vertical.collapsed:not(.sidebar-hover) .tab .audio .ico, body.vertical.collapsed:not(.sidebar-hover) .tab .audio svg { width: 10px; height: 10px; }
 body.vertical.collapsed:not(.sidebar-hover) .tab .rec { position: absolute; left: calc(50% + 5px); top: calc(50% - 11px); width: 7px; height: 7px; }
-body.vertical.collapsed:not(.sidebar-hover) #newtab { width: auto; margin-left: 8px; height: var(--tab); padding: 0; margin-top: 4px; justify-content: center; }
+body.vertical.collapsed:not(.sidebar-hover) #newtab { width: var(--tab); margin-left: 0; height: var(--tab); padding: 0; justify-content: center; }
 body.vertical.collapsed.sidebar-hover #tabstrip {
-  width: calc(var(--side) + 8px); padding-right: 8px; background: var(--canvas);
+  --in: calc(var(--rail) / 2 - 12px); /* puts the icons on the same line */
+  width: calc(var(--side) + 8px); padding: 5px 8px 9px var(--in); background: var(--canvas);
   border: 1px solid var(--line-strong); border-left: none;
   border-radius: 0 var(--r-pop) var(--r-pop) 0; box-shadow: var(--shadow); z-index: 30;
 }
+
+body.vertical.collapsed.sidebar-hover .tab.grouped { padding-left: 8px; }
+body.vertical.collapsed.sidebar-hover .tab.grouped::before { left: 1px; }
+body.vertical.collapsed.sidebar-hover #stepback { margin-left: calc(16px - var(--tab) / 2); }
 
 /* ---------------------------------------------------------------- workspaces, tab groups, split badge, tab preview */
 
@@ -1082,7 +1145,7 @@ body.app #toolbar #omnibox button { -webkit-app-region: no-drag; }
 #toolbar #markup:hover { background: var(--surface-hover); }
 #toolbar #notes-btn.on { color: var(--violet-text); }
 .tab .audio .ico { width: 14px; height: 14px; }
-.bar .ico, #prompt .ico, #findbar .ico { width: 14px; height: 14px; }
+.bar .ico, #prompt button .ico, #findbar .ico { width: 14px; height: 14px; }
 
 /* ---- "Hide everything" (⇧⌘F): only the page; the bars wait above the window and slide in over it */
 body.bare { padding-top: var(--edge); }

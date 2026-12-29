@@ -51,12 +51,13 @@ const calling = (() => {
     box.classList.toggle('muted', muted);
     box.classList.toggle('talking', call.talking);
     mic.classList.toggle('off', muted);
-    mic.setAttribute('aria-pressed', String(call.muted));
+    const stuck = call.siteMuted && !call.canMic && !call.muted; // muted on a page whose button we can't press
+    mic.setAttribute('aria-pressed', String(muted));
     const key = call.key ? ` (${keyName(call.key)}, from any app)` : '';
-    mic.title = mic.ariaLabel = call.talking ? `You’re muted${key}` : call.muted ? `Unmute${key}` : call.siteMuted ? 'You’re muted on the page itself: unmute there' : `Mute${key}`;
+    mic.title = mic.ariaLabel = call.talking ? `You’re muted${key}` : stuck ? 'You’re muted on the page itself: unmute there' : muted ? `Unmute${key}` : `Mute${key}`;
     cam.hidden = !call.camera;
     cam.classList.toggle('off', call.camOff || call.siteCamOff);
-    cam.title = cam.ariaLabel = call.camOff ? 'Turn the camera on' : call.siteCamOff ? 'The camera is off on the page itself' : 'Turn the camera off';
+    cam.title = cam.ariaLabel = call.siteCamOff && !call.canCam && !call.camOff ? 'The camera is off on the page itself' : call.camOff || call.siteCamOff ? 'Turn the camera on' : 'Turn the camera off';
     go.title = go.ariaLabel = `Call: ${call.title || call.site}`;
     voice.set(muted, call.talking);
     if (fresh && !calm.matches) box.animate([{ opacity: 0, transform: 'scale(0.86)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: SPRING });

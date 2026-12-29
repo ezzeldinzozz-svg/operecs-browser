@@ -113,6 +113,12 @@ const FEATURES = [
     how: 'In Settings → Tabs, name a site and the space or account it belongs to. From then on its links go there.' },
 
   // ---- watch, call, share
+  { id: 'popups', group: 'start', name: 'No spam pop-ups', go: 'browser://settings/#perm-defaults', since: '0.36.4', news: 'Spam pop-ups and redirects are stopped',
+    line: 'Windows you didn’t ask for don’t open, and pages can’t send you off to an ad.',
+    how: 'It works by itself. When something was stopped, a small icon with a number stands at the end of the address bar: click it to open the page after all, or to allow or block all pop-ups of that site.' },
+  { id: 'extensions', group: 'start', name: 'Extensions in one place', go: 'browser://extensions/', since: '0.36.4', news: 'Extensions are under the Extensions button now',
+    line: 'All your extensions under one button, and only the ones you want beside it.',
+    how: 'Click the Extensions button in the toolbar, then an extension to use it. The pin keeps its own button in the toolbar.' },
   { id: 'video-tools', group: 'people', name: 'Video tools', cmd: 'video-tools', on: 'page', since: '0.32.0',
     line: 'Loop a hard part, slow it down, keep the moment.',
     how: 'Press {video-tools} on a page with a video. L repeats a part. Notes you add remember the moment, and lead back to it.' },

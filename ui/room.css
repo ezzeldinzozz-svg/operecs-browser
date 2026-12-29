@@ -114,4 +114,5 @@ body.private { --room: #120a22; --room-low: #2f1f55; --room-high: #1d1236; }
 /* the button that takes you there, at the end of the tab strip */
 #stepback { display: flex; align-items: center; justify-content: center; flex: none; width: var(--tab); height: var(--tab); margin-left: auto; padding: 0; border-radius: var(--r); color: var(--fg-dim); -webkit-app-region: no-drag; }
 #stepback:hover { background: var(--surface-hover); color: var(--fg); }
+body.vertical.collapsed #stepback { margin-left: 0; }
 body.app #stepback, body.vertical.collapsed:not(.sidebar-hover) #stepback .label { display: none; }

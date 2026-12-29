@@ -61,7 +61,7 @@ if (web) {
         });
 
         // Next/previous/play/pause as the site registered them for media keys, for the phone remote
-        // (lib/remote.js): handlers(action) runs one, handlers(action, true) only says if it exists.
+        // (lib/remote.js) and call mode: handlers(action) runs one, handlers(action, true) only says if it exists.
         const actions = new Map();
         const session = window.MediaSession && MediaSession.prototype;
         if (session && session.setActionHandler) {
@@ -77,9 +77,9 @@ if (web) {
           ours.add(wrapped);
           session.setActionHandler = wrapped;
           Object.defineProperty(window, Symbol.for('operecs.media'), {
-            value: (action, ask) => {
+            value: (action, ask, more) => {
               const handler = actions.get(action);
-              if (handler && !ask) handler({ action });
+              if (handler && !ask) handler({ ...more, action });
               return !!handler;
             },
           });
@@ -132,18 +132,101 @@ if (web) {
   try {
     page = contextBridge.executeInMainWorld({
       func: (report, level, look, off) => {
-        const none = { stop: () => {}, mute: () => {}, watch: () => {} };
+        const none = { stop: () => {}, mute: () => {}, watch: () => {}, turn: () => {}, leave: () => {}, float: () => {} };
         if (!navigator.mediaDevices || typeof MediaStreamTrack !== 'function') return none;
         const native = window[Symbol.for('operecs.native')] || ((f) => f);
         const proto = MediaStreamTrack.prototype;
         const enabled = Object.getOwnPropertyDescriptor(proto, 'enabled');
         const cloneTrack = proto.clone;
         const live = new Set();
+        let watching = false; // a call (lib/calls.js)
         const mine = new WeakSet(); // the camera's and microphone's tracks, and their copies
         const wants = new WeakMap(); // what the page set `enabled` to; what it really is also depends on call mode (lib/calls.js)
         const on = (t) => wants.get(t) !== false;
         const hold = (t) => enabled.set.call(t, on(t) && !off[t.kind]);
+
+        // ---- the site's own switches. Muting presses the site's button, so both always say the same: the
+        // one it gave to the media keys (togglemicrophone, togglecamera), or on Google Meet the button itself.
+        // Until the site has followed, or where there is no such button, the track is held silent (off).
+        const media = window[Symbol.for('operecs.media')] || (() => false);
+        const ACTION = { audio: 'togglemicrophone', video: 'togglecamera' };
+        const says = {}; // what the site told the media session: { audio: true } is muted
+        const session = window.MediaSession && MediaSession.prototype;
+        for (const [name, kind] of [['setMicrophoneActive', 'audio'], ['setCameraActive', 'video']]) {
+          const original = session && session[name];
+          if (!original) continue;
+          session[name] = native({ [name](active) { const r = original.apply(this, arguments); says[kind] = !active; send(); return r; } }[name]);
+        }
+        const meet = /^meet\./.test(location.hostname);
+        const DRAWN = { audio: /^mic(_|$)/, video: /^videocam(_|$)/, leave: /^call_end$/ }; // the names of Meet's icons, the same in every language
+        const drawn = (b, what) => [...b.querySelectorAll('i')].some((i) => DRAWN[what].test(i.textContent.trim()));
+        const buttonFor = (kind) => {
+          if (!meet) return null;
+          const all = [...document.querySelectorAll('button[data-is-muted], [role="button"][data-is-muted]')];
+          return all.find((b) => drawn(b, kind)) || (all.length === 2 && !all.some((b) => drawn(b, 'audio') || drawn(b, 'video')) ? all[kind === 'audio' ? 0 : 1] : null);
+        };
+        const siteOff = (kind) => { // true, false, or undefined when it doesn't say
+          const b = buttonFor(kind);
+          if (b) return b.dataset.isMuted === 'true';
+          return media(ACTION[kind], true) ? says[kind] : undefined;
+        };
+        const canPress = (kind) => !!buttonFor(kind) || (media(ACTION[kind], true) && says[kind] !== undefined);
+        const tried = { audio: { at: 0, n: 0 }, video: { at: 0, n: 0 } };
+        const press = (kind, want) => {
+          tried[kind].at = Date.now();
+          tried[kind].n++;
+          const b = buttonFor(kind);
+          if (b) b.click();
+          else media(ACTION[kind], false, { isActivating: !want });
+          setTimeout(send, 250);
+          setTimeout(send, 1700);
+        };
+        // Held silent, but the site knows better by now: it follows, or is asked again (twice at most)
+        const settle = () => {
+          for (const kind of ['audio', 'video']) {
+            if (!off[kind] || !canPress(kind)) continue;
+            if (siteOff(kind)) { off = { ...off, [kind]: false }; tried[kind].n = 0; for (const t of live) if (mine.has(t)) hold(t); } else if (tried[kind].n < 2 && Date.now() - tried[kind].at > 1500) press(kind, true);
+          }
+        };
+        const turn = (kind, want) => {
+          off = { ...off, [kind]: want };
+          for (const t of live) if (mine.has(t)) hold(t);
+          tried[kind] = { at: 0, n: 0 };
+          if (want) settle();
+          else if (siteOff(kind) && canPress(kind)) press(kind, false);
+          send();
+        };
+
+        // ---- windows the page fills itself: lib/pip.js
+        let small = null;
+        let auto = false; // opened because the tab was left, not by a click
+        let videoOut = false;
+        const dpip = window.top === window && window.DocumentPictureInPicture && DocumentPictureInPicture.prototype;
+        if (dpip && dpip.requestWindow) {
+          dpip.requestWindow = native({ async requestWindow(options = {}) {
+            if (!navigator.userActivation.isActive) throw new DOMException("Failed to execute 'requestWindow' on 'DocumentPictureInPicture': Document PiP requires user activation", 'NotAllowedError');
+            if (small && !small.closed) {
+              small.close();
+              for (let i = 0; i < 20 && !small.closed; i++) await new Promise((r) => setTimeout(r, 25));
+              await new Promise((r) => setTimeout(r, 60));
+            }
+            const { width = 0, height = 0 } = options || {};
+            const p = window.open('about:blank', 'operecs-pip', `popup,width=${Math.round(Number(width)) || 360},height=${Math.round(Number(height)) || 260}`);
+            if (!p) throw new DOMException("Failed to execute 'requestWindow' on 'DocumentPictureInPicture': Internal error: no window", 'InvalidStateError');
+            small = p;
+            for (let i = 0; i < 50 && !p.innerWidth && !p.closed; i++) await new Promise((r) => setTimeout(r, 20)); // (it has a size once it's on screen)
+            p.addEventListener('pagehide', () => { if (small === p) { small = null; auto = false; send(); } });
+            this.dispatchEvent(new DocumentPictureInPictureEvent('enter', { window: p }));
+            send();
+            return p;
+          } }.requestWindow);
+          Object.defineProperty(dpip, 'window', { configurable: true, enumerable: true, get: native({ get window() { return small && !small.closed ? small : null; } }.__lookupGetter__('window')) });
+        }
+        document.addEventListener('enterpictureinpicture', () => { videoOut = true; send(); }, true);
+        document.addEventListener('leavepictureinpicture', () => { videoOut = false; send(); }, true);
+
         const send = () => {
+          settle();
           const state = { camera: false, microphone: false, screen: false, micOff: true, camOff: true };
           for (const t of [...live]) {
             if (t.readyState !== 'live') {
@@ -154,8 +237,17 @@ if (web) {
             else if (t.kind === 'video') { state.camera = true; if (on(t)) state.camOff = false; }
             else if (t.kind === 'audio') { state.microphone = true; if (on(t)) state.micOff = false; }
           }
-          state.micOff = state.microphone && state.micOff;
-          state.camOff = state.camera && state.camOff;
+          const [mic, cam] = [siteOff('audio'), siteOff('video')];
+          state.micOff = mic ?? (state.microphone && state.micOff);
+          state.camOff = cam ?? (state.camera && state.camOff);
+          // Meet gives a camera that's off back, and sometimes the microphone: the call goes on
+          state.call = state.microphone || (watching && !!buttonFor('audio'));
+          state.canCam = state.camera || (watching && canPress('video'));
+          state.canMic = canPress('audio');
+          state.held = { audio: !!off.audio, video: !!off.video };
+          state.canLeave = media('hangup', true) || (meet && !!leaveButton());
+          state.floats = videoOut;
+          state.canFloat = media('enterpictureinpicture', true);
           report(state);
           if (watching) meterOn();
         };
@@ -191,7 +283,10 @@ if (web) {
           get: native({ get enabled() { return mine.has(this) ? on(this) : enabled.get.call(this); } }.__lookupGetter__('enabled')),
           set: native({ set enabled(v) {
             if (!mine.has(this)) return void enabled.set.call(this, v);
+            const was = on(this);
             wants.set(this, !!v);
+            // you muted in the toolbar and unmute on a site that has no button for us: a real click counts
+            if (v && !was && off[this.kind] && !canPress(this.kind) && navigator.userActivation.isActive) off = { ...off, [this.kind]: false };
             hold(this);
             send();
           } }.__lookupSetter__('enabled')),
@@ -207,7 +302,6 @@ if (web) {
 
         // How loud the microphone is (also while muted: "you're muted"), measured on a copy that goes nowhere
         const Context = window.AudioContext;
-        let watching = false;
         let meter = null;
         function meterOff() {
           if (!meter) return;
@@ -246,6 +340,20 @@ if (web) {
             meter = null;
           }
         }
+        // Meet's buttons, and what the site says, are looked at again whenever they change
+        let eyes = null;
+        let seen = '';
+        const again = () => {
+          const now = JSON.stringify([siteOff('audio'), siteOff('video'), !!buttonFor('audio')]);
+          if (now !== seen) { seen = now; send(); }
+        };
+        function eyesOn(open) {
+          if (open === !!eyes || !meet) return;
+          if (!open) { eyes.m.disconnect(); clearInterval(eyes.t); eyes = null; return; }
+          eyes = { m: new MutationObserver(again), t: setInterval(again, 1000) };
+          eyes.m.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['data-is-muted'] });
+        }
+        const leaveButton = () => [...document.querySelectorAll('button')].find((b) => drawn(b, 'leave'));
         // The largest video of somebody else, as parts of the page; your own only if there is no other
         function best() {
           let top = null;
@@ -272,8 +380,17 @@ if (web) {
             off = next;
             for (const t of live) if (mine.has(t)) hold(t);
           },
+          turn,
+          leave: () => { if (!media('hangup')) leaveButton()?.click(); },
+          // The site's own floating window, when the call's tab is left (Meet's), and away with it when you're back
+          float: (open) => {
+            if (open) { auto = true; media('enterpictureinpicture', false, { enterPictureInPictureReason: 'contentoccluded' }); } else if (auto && small) small.close();
+          },
           watch: (next) => {
+            if (watching === next) return;
             watching = next;
+            eyesOn(next);
+            if (next) send();
             if (next) meterOn();
             else meterOff();
           },
@@ -290,6 +407,9 @@ if (web) {
     page = null;
   }
   ipcRenderer.on('call:mute', (_e, off) => page && page.mute(off));
+  ipcRenderer.on('call:turn', (_e, kind, want) => page && page.turn(kind === 'video' ? 'video' : 'audio', !!want));
+  ipcRenderer.on('call:leave', () => page && page.leave());
+  ipcRenderer.on('call:float', (_e, open) => page && page.float(!!open));
   ipcRenderer.on('call:watch', (_e, on) => page && page.watch(on));
   ipcRenderer.on('capture:stop', (_e, onlyScreen) => page && page.stop(!!onlyScreen));
 }
@@ -1330,4 +1450,59 @@ if (location.href !== 'browser://ui/') {
     if (!e.ctrlKey || held || !e.isTrusted || !e.deltaY) return;
     setTimeout(() => e.defaultPrevented || ipcRenderer.send('page:pinch', e.deltaY)); // once the page has had its say
   }, { passive: true });
+}
+
+// ---- What the page paints behind everything, for the view under it (main.js): its rounded corners are
+// drawn soft, and white from below would show there as a thin line around a dark page.
+if (web && process.isMainFrame) {
+  const hex = (el) => {
+    const m = el && /^rgb\((\d+), (\d+), (\d+)\)$/.exec(getComputedStyle(el).backgroundColor); // (see-through ones are rgba)
+    return m ? `#${m.slice(1).map((v) => Number(v).toString(16).padStart(2, '0')).join('')}` : '';
+  };
+  let told = '#ffffff';
+  let timer = null;
+  const tell = () => {
+    timer = null;
+    const color = hex(document.documentElement) || hex(document.body) || '#ffffff';
+    if (color !== told) ipcRenderer.send('page:backing', color);
+    told = color;
+  };
+  const soon = () => { timer ||= setTimeout(tell, 60); };
+  window.addEventListener('DOMContentLoaded', () => {
+    tell();
+    const eyes = new MutationObserver(soon);
+    for (const el of [document.documentElement, document.body]) if (el) eyes.observe(el, { attributes: true });
+    if (document.head) eyes.observe(document.head, { childList: true });
+    document.addEventListener('transitionend', (e) => (e.target === document.body || e.target === document.documentElement) && soon());
+  });
+  window.addEventListener('load', soon);
+  window.addEventListener('pageshow', (e) => { if (e.persisted) { told = ''; tell(); } }); // (back to a page that was kept)
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', soon);
+}
+
+// ---- For lib/gate.js: a real click or key press happened, on which link, or on nothing at all
+if (web && process.isMainFrame) {
+  const THING = 'a[href], button, input, select, textarea, label, summary, canvas, area, object, embed, [onclick], [tabindex], [contenteditable], [role="button"], [role="link"], [role="menuitem"], [role="option"], [role="tab"], [role="checkbox"], [role="switch"]';
+  let keyAt = 0;
+  const say = (e, same) => {
+    if (!e.isTrusted) return;
+    if (e.type === 'keydown') {
+      if (/^(Shift|Control|Alt|Meta|Escape)/.test(e.key)) return;
+      if (e.key !== 'Enter' && e.key !== ' ' && e.timeStamp - keyAt < 400) return;
+      keyAt = e.timeStamp;
+    }
+    const path = e.composedPath().filter((n) => n instanceof Element);
+    const link = path.find((n) => (n instanceof HTMLAnchorElement || n instanceof HTMLAreaElement) && n.href);
+    let plain = false;
+    if (e.type !== 'keydown' && !link) {
+      const at = path[0];
+      const thing = path.find((n) => n.matches(THING)) || (at && getComputedStyle(at).cursor === 'pointer' ? at : null);
+      const r = thing && thing.getBoundingClientRect();
+      // (a see-through layer over the whole page is no button, whatever it says)
+      plain = !thing || (!/^(CANVAS|OBJECT|EMBED|TEXTAREA)$/.test(thing.tagName) && r.width > innerWidth * 0.8 && r.height > innerHeight * 0.8);
+    }
+    ipcRenderer.send('page:touched', { link: link ? link.href : '', plain, same });
+  };
+  for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, (e) => say(e, false), true);
+  for (const type of ['click', 'auxclick']) window.addEventListener(type, (e) => say(e, true), true);
 }

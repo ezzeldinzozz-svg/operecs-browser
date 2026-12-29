@@ -38,7 +38,7 @@ async function icons() {
 
   await t.main('colors.length = 0; return 1');
   const id = await t.open(t.at('a'));
-  check('a website stands on white, as sites expect', same(await t.main('return [...new Set(colors)]'), ['#ffffff']), await t.main('return colors.join()'));
+  check('a website stands on white, as sites expect, then on its own color', await t.until(async () => same(await t.main('return [...new Set(colors)]'), ['#ffffff', '#ccddee'])), await t.main('return colors.join()'));
   check('and has no icon of ours', await t.main(`return !${JSON.stringify(ICONS.map(pageIcon))}.includes(M.tabIcon(M.getTab(w, ${id})))`));
 
   const html = await t.inPage('browser://settings/', "return [getComputedStyle(document.documentElement).scrollbarWidth, !!document.querySelector('link[rel=preload][as=font]')]");
