@@ -319,7 +319,9 @@ setTimeout(() => {
     check('today’s tasks show, later ones don’t', !!(await until(async () => (await nt("return [...document.querySelectorAll('#today-list .what')].map((x) => x.textContent).join()")) === 'water plants', 6000)));
     check('so do the last notes', /Menu test/.test(await nt("return document.getElementById('today-note-list').innerText")));
     check('no weather is asked for without a place', (await main('return weatherAsked.length')) === 0);
-    await nt("document.getElementById('today-new').value = 'call Anna in 5 minutes'; document.getElementById('today-form').requestSubmit(); return 1");
+    // (in the day's last minutes "in 5 minutes" is tomorrow, which rightly isn't on today's list)
+    const soon = new Date(Date.now() + 6 * 60000).getDate() === new Date().getDate() ? ' in 5 minutes' : '';
+    await nt(`document.getElementById('today-new').value = 'call Anna${soon}'; document.getElementById('today-form').requestSubmit(); return 1`);
     check('a task can be added here', !!(await until(() => nt("return document.getElementById('today-list').innerText.includes('call Anna')"), 3000)));
     await nt("document.querySelector('#today-list input').click(); return 1");
     check('and ticked off', !!(await until(() => main('return M.store.data.todo.filter((t) => t.done).length === 1'), 3000)));
