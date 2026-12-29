@@ -149,7 +149,10 @@ setTimeout(() => {
     await inPage('browser://ui/', "for (const clientY of [200, 3]) document.dispatchEvent(new MouseEvent('mousemove', { clientX: 300, clientY, bubbles: true })); return 1");
     check('touching the edge brings them back, over the page', !!(await until(async () => (await inPage('browser://ui/', `return ${barsTop}`)) > 60 && (await main('return w.overlay')) === true, 4000)), `${await inPage('browser://ui/', `return ${barsTop} + ' ' + document.body.className + ' (resting pointer: ' + (resting.join(' ') || 'none') + ')'`)} ${await main('return w.overlay')}`);
     await inPage('browser://ui/', "document.dispatchEvent(new MouseEvent('mousemove', { clientX: 300, clientY: 400, bubbles: true })); return 1");
-    check('and moving away hides them again', !!(await until(async () => (await inPage('browser://ui/', `return ${barsTop}`)) <= 0 && (await main('return w.overlay')) === false, 4000)));
+    check('and moving away hides them again', !!(await until(async () => (await inPage('browser://ui/', `return ${barsTop}`)) <= 0 && (await main('return w.overlay')) === false, 4000)), await inPage('browser://ui/', `return ${barsTop} + ' ' + document.body.className + ' focus:' + (document.activeElement.id || document.activeElement.tagName) + ' out:' + POPUPS.concat('tabpreview', 'side-drop').filter((id) => !$(id).hidden).join() + ' overlay:' + overlayOpen + ' pointer:' + resting.join(' ')`));
+    // the pointer comes back into the window while they slide away (its "mouseenter" used to leave an unseen sheet over the page)
+    await inPage('browser://ui/', "for (const clientY of [200, 3, 400]) document.dispatchEvent(new MouseEvent('mousemove', { clientX: 300, clientY, bubbles: true })); document.dispatchEvent(new MouseEvent('mouseenter')); return 1");
+    check('…and the page can be clicked again, whatever the pointer does then', !!(await until(async () => (await main('return w.overlay')) === false && (await inPage('browser://ui/', 'return !overlayOpen')), 3000)));
     await inPage('browser://ui/', "for (const n of ['mousemove', 'mouseleave']) window.removeEventListener(n, onlyOurs, true); return 1");
     await main("M.toggleBare(w); return 1");
     await sleep(300);

@@ -1007,6 +1007,7 @@ function setOverlay(now = false) {
 // or while the address bar is in use
 
 let bareTimer = null;
+let bareGone = null; // the page comes back on top once they've slid away; nothing but their return may stop that
 let bareArmed = false; // the pointer was away from the edge since the bars went: they don't come right back
 const POPUPS = ['suggest', 'sitepopup', 'dlpanel', 'bmpopup', 'laterpopup', 'palette', 'dialog', 'screenpicker', 'devicepicker', 'sidesize'];
 function setBarePeek(on) {
@@ -1022,7 +1023,8 @@ function setBarePeek(on) {
     return setOverlay();
   }
   document.body.classList.remove('bare-peek');
-  bareTimer = setTimeout(setOverlay, 180); // the page comes back on top once they've slid away
+  clearTimeout(bareGone);
+  bareGone = setTimeout(setOverlay, 180);
 }
 const bareBusy = () => document.activeElement === $('address') || dragId !== null || POPUPS.some((id) => !$(id).hidden);
 function barePointer(x, y) {
