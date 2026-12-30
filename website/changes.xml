@@ -5,12 +5,12 @@
   <link href="https://browser.operecs.com/changes.xml" rel="self"/>
   <link href="https://browser.operecs.com/changes"/>
   <id>https://browser.operecs.com/changes</id>
-  <updated>2026-12-29T12:00:00Z</updated>
+  <updated>2026-12-30T12:00:00Z</updated>
   <entry>
     <title>Operecs 0.36.5</title>
     <link href="https://browser.operecs.com/changes#v0.36.5"/>
     <id>https://browser.operecs.com/changes#v0.36.5</id>
-    <updated>2026-12-29T12:00:00Z</updated>
+    <updated>2026-12-30T12:00:00Z</updated>
     <content type="html">&lt;ul&gt;&lt;li&gt;&lt;strong&gt;On Windows&lt;/strong&gt; — The iCloud Passwords extension said to download iCloud for Windows although it was installed&lt;/li&gt;&lt;li&gt;&lt;strong&gt;On Windows&lt;/strong&gt; — Minimize, maximize and close did nothing with vertical tabs&lt;/li&gt;&lt;li&gt;With the bars hidden, a page could stop taking clicks after they had slid in and out&lt;/li&gt;&lt;li&gt;Signing in to Cloudflare and other strict sites with Google could start over again and again&lt;/li&gt;&lt;/ul&gt;</content>
   </entry>
   <entry>

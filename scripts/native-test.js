@@ -1,8 +1,8 @@
 'use strict';
 
 // Extensions that talk to an app on this computer (lib/nativehost.js): a real extension and a small real
-// app on this system, and what Windows would answer, pretended.
-//   node scripts/native-test.js [talk | windows]   (after `npm run build`)
+// app on this system, and what Windows would answer, pretended. And who opens web links (lib/defaultbrowser.js).
+//   node scripts/native-test.js [talk | windows | links]   (after `npm run build`)
 
 const { execFileSync } = require('child_process');
 const fs = require('fs');
@@ -99,5 +99,34 @@ async function windows() {
   check('nothing there is nothing', same(await find({}), []));
 }
 
-const t = harness({ file: __filename, ports: 9560, site, parts: { talk, windows } });
+// Whether Operecs is the default browser: what Windows says, not what Electron's own check says
+async function links() {
+  const ask = (answers, old = false) => t.main(`const { isDefault } = req('./lib/defaultbrowser'); const answers = ${JSON.stringify(answers)};
+    return isDefault({ isDefaultProtocolClient: () => ${old}, getApplicationInfoForProtocol: async (url) => { const path = answers[url.split(':')[0]]; if (!path) throw new Error('nobody'); return { path }; } }, { platform: 'win32', exe: ${JSON.stringify('C:\\Users\\me\\AppData\\Local\\Programs\\browser\\Operecs.exe')} })`);
+  const [ours, edge] = ['c:\\users\\me\\appdata\\local\\programs\\BROWSER\\operecs.exe', 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe'];
+  check('picked in Windows’ settings, it is the default browser', (await ask({ http: ours, https: ours })) === true);
+  check('…also when the path comes in quotes', (await ask({ http: `"${ours}"`, https: ours })) === true);
+  check('another browser is not', (await ask({ http: edge, https: edge }, true)) === false);
+  check('nor when only half the links come here', (await ask({ http: ours, https: edge }, true)) === false);
+  check('where Windows has no answer, the old check counts', (await ask({}, true)) === true && (await ask({}, false)) === false);
+  if (!isWin) return;
+  // the real thing, with a kind of link of our own (Windows lets no program choose the browser)
+  const [mine, other] = ['operecs-test-mine', 'operecs-test-other'];
+  const exe = await t.main('return process.execPath');
+  const reg = (...args) => execFileSync('reg', args, { stdio: 'ignore' });
+  try {
+    for (const [scheme, command] of [[mine, `"${exe}" --opened "%1"`], [other, '"C:\\Windows\\System32\\notepad.exe" "%1"']]) {
+      reg('add', `HKCU\\Software\\Classes\\${scheme}`, '/v', 'URL Protocol', '/d', '', '/f');
+      reg('add', `HKCU\\Software\\Classes\\${scheme}\\shell\\open\\command`, '/ve', '/d', command, '/f');
+    }
+    const real = (protocols) => t.main(`return req('./lib/defaultbrowser').isDefault(E.app, { protocols: ${JSON.stringify(protocols)} })`);
+    check('Windows itself: links that open here', (await real([mine])) === true, await t.main(`return JSON.stringify([E.app.isDefaultProtocolClient('${mine}'), await E.app.getApplicationInfoForProtocol('${mine}://').then((i) => i.path, (e) => e.message)])`));
+    check('…and ones that don’t', (await real([other])) === false && (await real([mine, other])) === false);
+    check('…and this computer’s browser is another', (await real(['http', 'https'])) === false, await t.main("return E.app.getApplicationInfoForProtocol('https://').then((i) => i.path, (e) => e.message)"));
+  } finally {
+    for (const scheme of [mine, other]) reg('delete', `HKCU\\Software\\Classes\\${scheme}`, '/f');
+  }
+}
+
+const t = harness({ file: __filename, ports: 9560, site, parts: { talk, windows, links } });
 t.start();

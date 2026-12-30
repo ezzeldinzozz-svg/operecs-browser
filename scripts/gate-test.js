@@ -138,7 +138,15 @@ async function sidebar() {
     const open = await places();
     check('…and nothing moves when it opens', shut[0].length >= 2 && shut[1].length === 1 && shut.flat().every((p, i) => p.every((v, k) => Math.abs(v - open.flat()[i][k]) < 1)), JSON.stringify([shut, open]));
     await t.shot(`rail-open-${name}`);
-    await t.ui("document.body.classList.remove('sidebar-hover'); return 1");
+    // …nor while it slides open or shut: every frame of it is looked at
+    for (const [how, move] of [['shuts', 'remove'], ['opens', 'add'], ['is let go of', 'remove']]) {
+      const far = await t.ui(`const icons = () => [...document.querySelectorAll('.tab .letter, .tab img, #newtab svg, #stepback svg')].filter((e) => e.getBoundingClientRect().width).map((e) => { const b = e.getBoundingClientRect(); return b.x + b.width / 2; });
+        const from = icons(); let far = 0; let frames = 0; const strip = document.getElementById('tabstrip'); const widths = [strip.offsetWidth];
+        document.body.classList.${move}('sidebar-hover');
+        for (const end = performance.now() + 400; performance.now() < end; frames++) { icons().forEach((x, i) => { far = Math.max(far, Math.abs(x - from[i])); }); widths.push(strip.offsetWidth); await new Promise((r) => setTimeout(r, 8)); }
+        return { far: Math.round(far * 10) / 10, frames, between: new Set(widths).size }`);
+      check(`…and no icon jumps aside while it ${how}`, far.far < 1 && far.between > 2, JSON.stringify(far));
+    }
   }
 }
 

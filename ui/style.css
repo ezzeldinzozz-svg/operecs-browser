@@ -1003,8 +1003,10 @@ body.vertical.collapsed #prompt, body.vertical.collapsed #dlwarn, body.vertical.
 body.vertical.collapsed #tabstrip { padding: 6px 0 10px; }
 body.vertical.collapsed #tablist { gap: 4px; }
 body.vertical.collapsed #newtab { margin-top: 4px; }
-body.vertical.collapsed:not(.sidebar-hover) #tabstrip { width: calc(var(--rail) + 8px); align-items: center; }
-body.vertical.collapsed:not(.sidebar-hover) #tablist { width: 100%; align-items: center; padding: 0; }
+/* centered in the width it ends up with, not in the one it has: that is still wide while it slides shut */
+body.vertical.collapsed:not(.sidebar-hover) #tabstrip { width: calc(var(--rail) + 8px); align-items: flex-start; }
+body.vertical.collapsed:not(.sidebar-hover) #tablist { width: calc(var(--rail) + 8px); align-items: center; padding: 0; }
+body.vertical.collapsed:not(.sidebar-hover) :is(#newtab, #stepback) { margin-left: calc((var(--rail) + 8px - var(--tab)) / 2); }
 body.vertical.collapsed:not(.sidebar-hover) .tab,
 body.vertical.collapsed:not(.sidebar-hover) .tab.pinned {
   width: var(--tab); height: var(--tab); min-width: 0; padding: 0; gap: 0; justify-content: center;
@@ -1031,7 +1033,7 @@ body.vertical.collapsed:not(.sidebar-hover) .tab .audio {
 }
 body.vertical.collapsed:not(.sidebar-hover) .tab .audio .ico, body.vertical.collapsed:not(.sidebar-hover) .tab .audio svg { width: 10px; height: 10px; }
 body.vertical.collapsed:not(.sidebar-hover) .tab .rec { position: absolute; left: calc(50% + 5px); top: calc(50% - 11px); width: 7px; height: 7px; }
-body.vertical.collapsed:not(.sidebar-hover) #newtab { width: var(--tab); margin-left: 0; height: var(--tab); padding: 0; justify-content: center; }
+body.vertical.collapsed:not(.sidebar-hover) #newtab { width: var(--tab); height: var(--tab); padding: 0; justify-content: center; }
 body.vertical.collapsed.sidebar-hover #tabstrip {
   --in: calc(var(--rail) / 2 - 12px); /* puts the icons on the same line */
   width: calc(var(--side) + 8px); padding: 5px 8px 9px var(--in); background: var(--canvas);
