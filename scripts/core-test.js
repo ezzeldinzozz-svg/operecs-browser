@@ -132,7 +132,8 @@ async function pages() {
   check('another site sees a different one', one.picture !== two.picture && one.pixels !== two.pixels);
   check('a few pixels are read exactly', one.few === '51,102,153,255', one.few);
   check('reading an empty canvas doesn’t spoil it for 3D', one.late === true);
-  check('the graphics chip isn’t named', /Apple M1, Unspecified Version|^$/.test(one.chip), one.chip);
+  const apple = process.platform === 'darwin' && process.arch === 'arm64';
+  check(apple ? 'the graphics chip isn’t named' : 'the graphics chip is one this computer can have', apple ? /Apple M1, Unspecified Version|^$/.test(one.chip) : !/Apple M\d/.test(one.chip), one.chip);
   check('…nor the number of processors', one.cores === 8, String(one.cores));
   check('everything Operecs replaces looks built in', one.code.length === 0 && one.ownMedia === '', `${one.code.join()} ${one.ownMedia}`);
   check('pages are told not to sell your data', one.gpc === true);

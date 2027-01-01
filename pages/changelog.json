@@ -2,7 +2,8 @@
   "_comment": "Shown on browser://whatsnew after an update. Add user-visible changes to \"next\" as they land; `npm run release` renames \"next\" to the version it releases (and refuses to release without notes).",
   "next": [
     "Fixed on Windows: Settings said Operecs is not your default browser although you had picked it",
-    "Collapsed vertical tabs: the icons no longer jump to the right for a moment when the pointer leaves"
+    "Collapsed vertical tabs: the icons no longer jump to the right for a moment when the pointer leaves",
+    "Fixed on Windows and Intel Macs: fingerprinting protection told websites the computer has an Apple M1 graphics chip"
   ],
   "0.36.5": [
     "Fixed on Windows: the iCloud Passwords extension said to download iCloud for Windows although it was installed",

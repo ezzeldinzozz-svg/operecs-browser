@@ -774,7 +774,7 @@ if (web) {
   if (start.site) {
     try {
       contextBridge.executeInMainWorld({
-        func: (seed, blockAutoplay, reportProtocol) => {
+        func: (seed, blockAutoplay, reportProtocol, appleChip) => {
           const native = window[Symbol.for('operecs.native')] || ((f) => f);
           if (seed !== null) {
             // What a site reads back differs a little from what was drawn or played, in the same way for
@@ -815,8 +815,9 @@ if (web) {
               return toDataURL.apply(this, arguments);
             } }.toDataURL;
             native(HTMLCanvasElement.prototype.toDataURL);
-            // the graphics chip, as Chrome names it, without saying which
-            const CHIP = { 0x9245: 'Google Inc. (Apple)', 0x9246: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)' };
+            // the graphics chip, as Chrome names it, without saying which. Only where it can be true: a PC that
+            // says it has Apple's looks like a fake browser, and there is no one name that fits all PCs
+            const CHIP = !appleChip ? {} : { 0x9245: 'Google Inc. (Apple)', 0x9246: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)' };
             for (const gl of [window.WebGLRenderingContext?.prototype, window.WebGL2RenderingContext?.prototype]) {
               if (!gl) continue;
               const { getParameter } = gl;
@@ -878,6 +879,7 @@ if (web) {
           start.site.fingerprintSeed,
           start.site.blockAutoplay,
           (scheme, url) => ipcRenderer.send('protocol:register', { scheme, url }),
+          process.platform === 'darwin' && process.arch === 'arm64',
         ],
       });
     } catch {

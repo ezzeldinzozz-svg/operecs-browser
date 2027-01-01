@@ -144,8 +144,8 @@ async function sidebar() {
         const from = icons(); let far = 0; let frames = 0; const strip = document.getElementById('tabstrip'); const widths = [strip.offsetWidth];
         document.body.classList.${move}('sidebar-hover');
         for (const end = performance.now() + 400; performance.now() < end; frames++) { icons().forEach((x, i) => { far = Math.max(far, Math.abs(x - from[i])); }); widths.push(strip.offsetWidth); await new Promise((r) => setTimeout(r, 8)); }
-        return { far: Math.round(far * 10) / 10, frames, between: new Set(widths).size }`);
-      check(`…and no icon jumps aside while it ${how}`, far.far < 1 && far.between > 2, JSON.stringify(far));
+        return { far: Math.round(far * 10) / 10, frames, between: new Set(widths).size, still: matchMedia('(prefers-reduced-motion: reduce)').matches }`);
+      check(`…and no icon jumps aside while it ${how}`, far.far < 1 && (far.between > 2 || far.still), JSON.stringify(far));
     }
   }
 }
